@@ -1,0 +1,192 @@
+const BATTER_KEYS = ['1B', '2B', '3B', 'hr', 'bb', 'hbp', 'so', 'go', 'fo', 'sf', 'sh', 'r', 'rbi'];
+
+function transformBatterStats(row) {
+  if (!row) return null;
+  const stats = {};
+  const rest = { ...row };
+  BATTER_KEYS.forEach((key) => {
+    if (key in rest) {
+      stats[key] = rest[key];
+      delete rest[key];
+    }
+  });
+  return { ...rest, stats };
+}
+
+function flattenBatterStats(data) {
+  const { stats, ...rest } = data;
+  if (!stats) return rest;
+  const { pa, ...values } = stats;
+  return { ...rest, ...values };
+}
+
+function mapPlayerSeason(row, name, teamIds = []) {
+  const item = transformBatterStats(row);
+  if (!item) return null;
+  return {
+    id: item.id,
+    playerId: item.player_id,
+    name: name || item.name || '알 수 없음',
+    yearlyTeamIds: teamIds,
+    year: item.year,
+    yearlyLeagueId: item.league_season_id,
+    stats: item.stats,
+    creatorId: item.creator_id || '',
+  };
+}
+
+async function rows(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+async function byIds(client, table, column, ids, fields) {
+  if (!ids.length) return [];
+  return rows(client.from(table).select(fields).in(column, ids));
+}
+
+async function related(client, seasons) {
+  const [players, teams] = await Promise.all([
+    byIds(client, 'players', 'id', seasons.map((row) => row.player_id), 'id, name'),
+    byIds(client, 'player_team_seasons', 'player_season_id', seasons.map((row) => row.id), 'player_season_id, team_season_id'),
+  ]);
+  const names = new Map(players.map((player) => [player.id, player.name]));
+  const teamIds = new Map();
+  teams.forEach(({ player_season_id, team_season_id }) => {
+    teamIds.set(player_season_id, [...(teamIds.get(player_season_id) || []), team_season_id]);
+  });
+  return seasons.map((row) => mapPlayerSeason(row, names.get(row.player_id), teamIds.get(row.id) || [])).filter(Boolean);
+}
+
+async function requireUser(client, accessToken) {
+  const { data: { user }, error } = await client.auth.getUser(accessToken);
+  if (error || !user) {
+    const failure = new Error('로그인이 필요합니다.');
+    failure.status = 401;
+    throw failure;
+  }
+  return user;
+}
+
+export async function handlePlayerOperation(client, operation, args = {}, accessToken) {
+  switch (operation) {
+    case 'getYearlyPlayerById': {
+      const data = await rows(client.from('player_seasons').select('*').eq('id', args.id).limit(1));
+      if (!data[0]) return null;
+      return (await related(client, data))[0];
+    }
+    case 'saveYearlyPlayer': {
+      const user = await requireUser(client, accessToken);
+      const { name, yearlyTeamIds = [], ...tableData } = args.data;
+      if (name) {
+        const { error } = await client.from('players').upsert({ id: args.data.playerId, name });
+        if (error) throw error;
+      }
+      const existing = args.data.id ? await handlePlayerOperation(client, 'getYearlyPlayerById', { id: args.data.id }) : null;
+      const payload = {
+        ...flattenBatterStats(tableData), player_id: args.data.playerId,
+        league_season_id: args.data.yearlyLeagueId || null, creator_id: user.id,
+      };
+      const ownsExisting = existing?.creatorId === user.id;
+      const targetId = ownsExisting ? args.data.id : `${args.data.playerId}-${args.data.year}-${Date.now()}`;
+      const write = ownsExisting
+        ? client.from('player_seasons').update(payload).eq('id', targetId).eq('creator_id', user.id)
+        : client.from('player_seasons').insert([{ ...payload, id: targetId }]);
+      const { error } = await write;
+      if (error) throw error;
+      const { error: deleteError } = await client.from('player_team_seasons').delete().eq('player_season_id', targetId);
+      if (deleteError) throw deleteError;
+      if (yearlyTeamIds.length) {
+        const links = yearlyTeamIds.map((teamSeasonId, index) => ({
+          id: `${targetId}-${index}`, player_season_id: targetId, team_season_id: teamSeasonId,
+        }));
+        const { error: insertError } = await client.from('player_team_seasons').insert(links);
+        if (insertError) throw insertError;
+      }
+      return { mode: ownsExisting ? 'modify' : 'fork', id: targetId };
+    }
+    case 'deleteYearlyPlayer': {
+      const user = await requireUser(client, accessToken);
+      const { error } = await client.from('player_seasons').delete().eq('id', args.id).eq('creator_id', user.id);
+      if (error) throw error;
+      return null;
+    }
+    case 'search': {
+      const q = `%${args.query}%`;
+      const numericYear = Number.parseInt(args.query, 10) || 0;
+      const [players, teams, leagues] = await Promise.all([
+        rows(client.from('players').select('*').ilike('name', q)),
+        rows(client.from('teams').select('*').ilike('name', q)),
+        rows(client.from('league_seasons').select('*').or(`league_id.ilike.${q},year.eq.${numericYear}`)),
+      ]);
+      return { players, teams, yearlyLeagues: leagues.map((row) => ({
+        id: row.id, leagueId: row.league_id, year: row.year,
+        stats: transformBatterStats(row)?.stats, creatorId: row.creator_id || '',
+      })) };
+    }
+    case 'getYearlyPlayerData': {
+      const players = await rows(client.from('players').select('*').eq('id', args.playerId).limit(1));
+      if (!players[0]) return null;
+      const seasons = await rows(client.from('player_seasons').select('*').eq('player_id', args.playerId).eq('year', args.year).limit(1));
+      if (!seasons[0]) return null;
+      const leagues = await rows(client.from('league_seasons').select('*').eq('year', args.year).eq('league_id', 'league-kbo').limit(1));
+      return {
+        player: players[0], playerStats: mapPlayerSeason(seasons[0], players[0].name),
+        leagueStats: leagues[0] ? {
+          id: leagues[0].id, leagueId: leagues[0].league_id, year: leagues[0].year,
+          stats: transformBatterStats(leagues[0])?.stats, runnerStats: undefined, creatorId: leagues[0].creator_id || '',
+        } : null,
+      };
+    }
+    case 'getPlayersWithYearlyStats': {
+      const seasons = await rows(client.from('player_seasons').select('*').eq('year', args.year));
+      return related(client, seasons);
+    }
+    case 'getAllYearlyPlayersWithNames': {
+      const seasons = await rows(client.from('player_seasons').select('*'));
+      return related(client, seasons);
+    }
+    case 'getRecentYearlyPlayersWithNames': {
+      const seasons = await rows(client.from('player_seasons').select('*').order('year', { ascending: false }).order('id', { ascending: false }).limit(args.limit ?? 5));
+      return related(client, seasons);
+    }
+    case 'getMyYearlyPlayersWithNames': {
+      const user = await requireUser(client, accessToken);
+      const seasons = await rows(client.from('player_seasons').select('*').eq('creator_id', user.id)
+        .order('year', { ascending: false }).order('id', { ascending: false }).limit(args.limit ?? 5));
+      return related(client, seasons);
+    }
+    case 'getTeamWithPlayers': {
+      const teams = await rows(client.from('team_seasons').select('*').eq('team_id', args.teamId).eq('year', args.year).limit(1));
+      const teamSeason = teams[0];
+      if (!teamSeason) return { team: null, players: [] };
+      const joins = await rows(client.from('player_team_seasons').select('player_season_id').eq('team_season_id', teamSeason.id));
+      const seasons = await byIds(client, 'player_seasons', 'id', joins.map((row) => row.player_season_id), '*');
+      const players = await related(client, seasons);
+      return {
+        team: { id: teamSeason.id, teamId: teamSeason.team_id, yearlyLeagueId: teamSeason.league_season_id,
+          year: teamSeason.year, runnerStats: undefined, creatorId: teamSeason.creator_id || '',
+          defaultLineupId: teamSeason.default_lineup_id || null },
+        players: players.map((player) => ({ ...player, yearlyTeamIds: [teamSeason.id] })),
+      };
+    }
+    case 'getPlayers': {
+      const players = await rows(client.from('players').select('*'));
+      return players.map(({ id, name, position, bats, throws }) => ({ id, name, position, bats, throws }));
+    }
+    case 'addPlayer': {
+      await requireUser(client, accessToken);
+      const { error } = await client.from('players').insert([args.player]);
+      if (error) throw error;
+      return null;
+    }
+    case 'getYearlyPlayers':
+      return handlePlayerOperation(client, 'getPlayersWithYearlyStats', args, accessToken);
+    default: {
+      const failure = new Error('지원하지 않는 선수 데이터 작업입니다.');
+      failure.status = 404;
+      throw failure;
+    }
+  }
+}
