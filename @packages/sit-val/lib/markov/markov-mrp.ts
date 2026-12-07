@@ -67,20 +67,3 @@ export function getVariance(
     return variance.toArray() as number[];
 }
 
-/**
- * 4단계: 무득점 확률을 이용한 성공 확률(Success Probability) 계산
- * 1 - (무득점 상태로 흡수될 확률)
- */
-export function getSuccessProbability(P_zero: number[][], transientCount: number): number[] {
-    const Q_zero = math.matrix(
-        P_zero.slice(0, transientCount).map(row => row.slice(0, transientCount))
-    );
-    const I = math.identity(transientCount) as math.Matrix;
-    const N_zero = math.inv(math.subtract(I, Q_zero)) as math.Matrix;
-
-    // N_zero * (I - Q_zero) * 1_vector를 하면 각 상태에서 
-    // 보상 없이 흡수 상태(이닝 종료)에 도달할 확률이 나옵니다.
-    // 단순화된 구현: 1 - (무득점 경로의 생존율)
-    const survivalRate = math.multiply(N_zero, math.subtract(I, Q_zero)) as math.Matrix;
-    return (math.flatten(survivalRate) as math.Matrix).toArray() as number[]; 
-}
