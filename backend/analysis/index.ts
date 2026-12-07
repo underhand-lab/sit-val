@@ -1,0 +1,57 @@
+export { calculateRE } from './calculate-re';
+export type { RECalculationResult } from './calculate-re';
+export { calculateLineupRE } from './calculate-lineup-re';
+export type { LineupCalculationResult } from './calculate-lineup-re';
+
+import * as TransitionEngine from '@sit-val/lib/transition-engine';
+import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import { calculateRE } from './calculate-re';
+import { calculateLineupRE } from './calculate-lineup-re';
+
+export type AnalysisInput =
+  | { type: 'calculate-re'; batterAbility: Record<string, number>; runnerAbility: RunnerStats }
+  | { type: 'calculate-lineup-re'; lineupAbilities: Record<string, number>[]; runnerAbility: RunnerStats };
+
+export type AnalysisRequest = AnalysisInput & { id: number };
+
+export type AnalysisResponse = { id: number; result: unknown } | { id: number; error: string };
+
+const runnerKeys: (keyof RunnerStats)[] = [
+  'passedball', 's_r1_r2_safe', 's_r1_r2_out', 's_r2_r3_safe', 's_r2_r3_out',
+  '1B_r2_home_safe', '1B_r2_home_out', '1B_r2_r3_safe', '1B_r1_r3_safe',
+  '1B_r1_r3_out', '1B_r1_r2_safe', '2B_r1_home_safe', '2B_r1_home_out',
+  '2B_r1_r3_safe', 'fo_r3_home_safe', 'fo_r3_home_out', 'fo_r3_r3_safe',
+  'go_r1_r2_out', 'go_b_r1_out',
+];
+
+function validateRunnerAbility(value: RunnerStats) {
+  if (!value || runnerKeys.some((key) => !Number.isFinite(value[key]) || value[key] < 0 || value[key] > 1)) {
+    throw new Error('주루 능력 값은 0과 1 사이의 숫자여야 합니다.');
+  }
+}
+
+function validateBatterAbility(value: Record<string, number>) {
+  const keys = ['bb', '1B', '2B', '3B', 'hr', 'so', 'fo', 'go'];
+  if (!value || keys.some((key) => !Number.isFinite(value[key]) || value[key] < 0)) {
+    throw new Error('타격 능력 값이 올바르지 않습니다.');
+  }
+  if (keys.reduce((sum, key) => sum + value[key], 0) <= 0) {
+    throw new Error('타격 능력 값의 합은 0보다 커야 합니다.');
+  }
+}
+
+export function runAnalysis(request: AnalysisRequest): AnalysisResponse {
+  try {
+    validateRunnerAbility(request.runnerAbility);
+    const engine = new TransitionEngine.Standard();
+    if (request.type === 'calculate-re') {
+      validateBatterAbility(request.batterAbility);
+      return { id: request.id, result: calculateRE(request.batterAbility, request.runnerAbility, engine) };
+    }
+    if (request.lineupAbilities.length !== 9) throw new Error('라인업은 9명의 타자로 구성해야 합니다.');
+    request.lineupAbilities.forEach(validateBatterAbility);
+    return { id: request.id, result: calculateLineupRE(request.lineupAbilities, request.runnerAbility) };
+  } catch (error) {
+    return { id: request.id, error: error instanceof Error ? error.message : '분석 계산에 실패했습니다.' };
+  }
+}

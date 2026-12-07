@@ -12,9 +12,12 @@ export default defineConfig({
       '@shared': resolve(__dirname, './@shared'),
       '@packages': resolve(__dirname, './@packages'),
       '@sit-val': resolve(__dirname, './@packages/sit-val'),
-      '@apps': resolve(__dirname, './@apps'),
-      '@app': resolve(__dirname, './@apps/app'),
+      '@front/apps': resolve(__dirname, './front/apps'),
+      '@app': resolve(__dirname, './front/apps/app'),
     },
+  },
+  server: {
+    proxy: { '/api': 'http://localhost:3001' },
   },
   build: {
     outDir: 'dist',

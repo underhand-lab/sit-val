@@ -22,14 +22,15 @@
       "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision"],
       "@packages/*": ["./@packages/*"],
       "@sit-val/*": ["./@packages/sit-val/*"],
-      "@apps/*": ["./@apps/*"],
+      "@front/apps/*": ["./front/apps/*"],
       "@shared/*": ["./@shared/*"]
     }
   },
   "include": [
     "src/**/*",
     "@packages/**/*",
-    "@apps/**/*",
+    "front/apps/**/*",
+    "backend/**/*",
     "@shared/**/*",
   ]
 }
