@@ -1,46 +1,45 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Separator } from 'react-resizable-panels';
-import { Div, vars } from "@shared/bridges/UIBridge";
+import { panelTokens as uiTokens } from '../theme';
+
+const Div = 'div';
+
+import './ResizeHandle.css';
+
+export const panelGap = uiTokens.space.xs;
 
 interface ResizeHandleProps {
   direction: 'horizontal' | 'vertical';
-  onDraggingChange?: (isDragging: boolean) => void;
 }
 
-export const ResizeHandle: React.FC<ResizeHandleProps> = ({ direction, onDraggingChange }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [isActive, setIsActive] = useState(false);
+export const ResizeHandle: React.FC<ResizeHandleProps> = ({ direction }) => {
   const isHorizontal = direction === 'horizontal';
 
   return (
     <Separator
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onPointerDown={() => {
-        setIsActive(true);
-        onDraggingChange?.(true);
-      }}
-      onPointerUp={() => {
-        setIsActive(false);
-        onDraggingChange?.(false);
-      }}
+      className="panel-resize-handle"
       style={{
-        height: isHorizontal ? '2px' : '',
-        width: isHorizontal ? '100%' : '2px',
+        height: isHorizontal ? '12px' : undefined, // 터치 영역 확장
+        width: isHorizontal ? '100%' : '12px',
+        margin: isHorizontal ? '-4px 0' : '0 -4px', // 12px 터치 영역, 4px 분할 간격
         backgroundColor: 'transparent',
         cursor: isHorizontal ? 'row-resize' : 'col-resize',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: 10,
-        outline: 'none'
+        zIndex: 1000, // 탭 바(100)보다 확실히 높게 설정하여 터치/클릭 차단 방지
+        outline: 'none',
+        touchAction: 'none', // 리사이즈 중 브라우저 스크롤 방지
+        pointerEvents: isHorizontal ? 'auto' : 'none', // 열 구분선 뒤의 행 핸들도 문서 단위 히트 테스트에 포함한다.
       }}
     >
-      <Div style={{
-        height: '100%',
-        width: '100%',
-        backgroundColor: isHovered || isActive ? vars.primary : '',
-        transition: isActive ? 'none' : 'all 0.15s'
+      <Div className="panel-resize-handle-line" style={{
+        height: isHorizontal ? panelGap : undefined,
+        width: isHorizontal ? '100%' : panelGap,
+        alignSelf: isHorizontal ? undefined : 'stretch',
+        marginTop: isHorizontal ? undefined : uiTokens.radius.sm,
+        borderRadius: uiTokens.radius.md,
+        pointerEvents: 'none',
       }} />
     </Separator>
   );

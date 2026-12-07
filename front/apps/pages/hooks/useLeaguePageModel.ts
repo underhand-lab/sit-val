@@ -1,0 +1,160 @@
+import * as Calc from '@sit-val/lib/sabermetrics/calc';
+import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
+import { RunnerStats } from '@sit-val/types/RunnerStats';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { calculateBasicStats } from '@front/apps/common/api/baseball';
+import { calculateBatterAbility } from '@front/apps/common/api/stats';
+import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
+import type { RECalculationResult } from '../../../../backend/analysis';
+import { db } from '@front/apps/services/db';
+import { BasicStats } from '@front/apps/types/BasicStats';
+import { YearlyLeague } from '@front/apps/types/Database';
+import { PageToolOption } from '@front/apps/pages/types/pageTools';
+import { openLoginModal } from '@front/apps/services/authModal';
+
+const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr: 56, bb: 111, so: 89, go: 117, fo: 135, sf: 6, sh: 0, hbp: 0 };
+const INITIAL_RUNNER_STATS: RunnerStats = { passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03, s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40, '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30, '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7, '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85, fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3 };
+
+interface PendingLeagueEdit {
+  leagueIdInput: string;
+  selectedYear: number;
+  leagueBatterStats: BatterStatsData;
+  leagueRunnerStats: RunnerStats;
+}
+
+export type LeagueVizData = [RECalculationResult, Calc.WOBAWeights, number, number, number, BasicStats] | null;
+
+export function useLeaguePageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
+  const navigate = useNavigate();
+  const [yearlyLeagueData, setYearlyLeagueData] = useState<YearlyLeague | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [leagueBatterStats, setLeagueBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
+  const [leagueRunnerStats, setLeagueRunnerStats] = useState(INITIAL_RUNNER_STATS);
+  const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
+  const [selectedYear, setSelectedYear] = useState<number>(2024);
+  const [leagueIdInput, setLeagueIdInput] = useState<string>('kbo');
+  const [activeTools, setActiveTools] = useState<PageToolOption[]>(initialTools);
+  const [analysisResult, setAnalysisResult] = useState<RECalculationResult | null>(null);
+  const [analysisError, setAnalysisError] = useState('');
+  const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const targetId = id === 'new' ? fromId : id;
+      if (!id) return;
+
+      const cached = targetId ? db.getSyncCache<YearlyLeague>(`yearlyLeague_${targetId}`) : null;
+      if (cached) {
+        setYearlyLeagueData(cached);
+        setLeagueBatterStats(cached.stats);
+        setLeagueRunnerStats(cached.runnerStats || INITIAL_RUNNER_STATS);
+        setSelectedYear(cached.year);
+        setLeagueIdInput(cached.leagueId);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
+
+      const data = targetId ? await db.getYearlyLeagueById(targetId) : null;
+      if (data) {
+        setYearlyLeagueData(data);
+        setLeagueBatterStats(data.stats);
+        setLeagueRunnerStats(data.runnerStats || INITIAL_RUNNER_STATS);
+        setSelectedYear(data.year);
+        setLeagueIdInput(data.leagueId);
+      }
+      setIsEditMode(id === 'new');
+
+      const pending = localStorage.getItem('pending_league_edit');
+      if (pending) {
+        const pendingData = JSON.parse(pending) as PendingLeagueEdit;
+        setLeagueBatterStats(pendingData.leagueBatterStats);
+        setSelectedYear(pendingData.selectedYear);
+        setLeagueIdInput(pendingData.leagueIdInput);
+        setLeagueRunnerStats(pendingData.leagueRunnerStats);
+        localStorage.removeItem('pending_league_edit');
+      }
+      setIsLoading(false);
+    };
+
+    fetchData();
+  }, [fromId, id]);
+
+  const addTool = useCallback((option: PageToolOption) => {
+    setActiveTools((prev) => [...prev, option]);
+    setIsToolMenuOpen(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const batterStats = new BatterStats(leagueBatterStats);
+    const ability = calculateBatterAbility(batterStats);
+    setIsAnalysisLoading(true);
+    setAnalysisResult(null);
+    setAnalysisError('');
+    requestAnalysis<RECalculationResult>({ type: 'calculate-re', batterAbility: ability, runnerAbility: leagueRunnerStats })
+      .then((result) => { if (active) setAnalysisResult(result); })
+      .catch((error: Error) => { if (active) setAnalysisError(error.message); })
+      .finally(() => { if (active) setIsAnalysisLoading(false); });
+    return () => { active = false; };
+  }, [leagueBatterStats, leagueRunnerStats]);
+
+  const vizData = useMemo<LeagueVizData>(() => {
+    if (!analysisResult) return null;
+    const batterStats = new BatterStats(leagueBatterStats);
+    const basic = calculateBasicStats(batterStats);
+    const weights = Calc.calculateWeightedRunValue(batterStats, analysisResult.runValue);
+    const lgWobaRaw = Calc.calculateCustomWOBA(weights, batterStats);
+    return [analysisResult, weights, lgWobaRaw, 0.33 / lgWobaRaw, Calc.calculateLeagueRunPerPA(analysisResult.R[0], batterStats), basic];
+  }, [analysisResult, leagueBatterStats]);
+
+  const handleSave = useCallback(async () => {
+    const user = await db.getCurrentUser();
+    if (!user) {
+      if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
+        const pendingData: PendingLeagueEdit = { leagueIdInput, selectedYear, leagueBatterStats, leagueRunnerStats };
+        localStorage.setItem('pending_league_edit', JSON.stringify(pendingData));
+        openLoginModal();
+      }
+      return null;
+    }
+
+    const actualId = id === 'new' ? (fromId || '') : id || '';
+    const leagueData = {
+      id: actualId,
+      leagueId: leagueIdInput,
+      year: selectedYear,
+      stats: { ...leagueBatterStats, r: 0, rbi: 0 },
+      runnerStats: leagueRunnerStats,
+    };
+    const result = await db.saveYearlyLeague(leagueData);
+    return result.id;
+  }, [fromId, id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, selectedYear]);
+
+  return {
+    yearlyLeagueData,
+    isLoading,
+    isEditMode,
+    setIsEditMode,
+    leagueBatterStats,
+    setLeagueBatterStats,
+    leagueRunnerStats,
+    setLeagueRunnerStats,
+    isToolMenuOpen,
+    setIsToolMenuOpen,
+    selectedYear,
+    setSelectedYear,
+    leagueIdInput,
+    setLeagueIdInput,
+    activeTools,
+    setActiveTools,
+    addTool,
+    vizData,
+    analysisError,
+    isAnalysisLoading,
+    handleSave,
+    isMetaValid: leagueIdInput.trim() !== '' && !isNaN(selectedYear) && selectedYear > 0,
+  };
+}

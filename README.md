@@ -29,10 +29,12 @@
 
 ## 📂 프로젝트 구조
 ```text
-@packages/sit-val    # 흡수 마르코프 연쇄 모델
-@apps/              # Domain Applications (선수, 리그, 라인업)
-@shared/            # Shared Utilities (공통 컴포넌트)
-public/             # 정적 자원 (앱 아이콘, 가이드 마크다운 등)
+front/apps/          # React/Vite 앱과 브라우저 어댑터
+backend/players/     # 선수 데이터 HTTP API
+backend/analysis/    # UI 비종속 분석 로직
+@packages/sit-val/   # Markov 계산 엔진과 도메인 타입
+@shared/             # 공용 UI와 유틸리티
+public/              # 정적 자원
 ```
 
 ## 🛠 Technology Stack
@@ -41,8 +43,19 @@ public/             # 정적 자원 (앱 아이콘, 가이드 마크다운 등)
 - **Backend/DB**: Supabase (RLS 기반 보안 및 소유권 관리)
 - **Sabermetric Engine**: Absorbing Markov Chain Model (Custom Implementation)
 
+## Local development
+
+선수 데이터 API를 먼저 실행합니다. 기존 `.env`의 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY` 값을 서버도 읽습니다:
+
+```sh
+npm run backend:players
+npm run dev
+```
+
+브라우저 계산은 `backend/analysis` 모듈을 Web Worker에서 실행하며 별도 API 서버가 필요하지 않습니다. 선수 API의 기본 주소는 Vite 개발 프록시(`/api/players`)이며, 배포 환경에서는 `VITE_PLAYERS_API_URL`을 API 주소로, API 서버에는 `PLAYERS_CORS_ORIGIN`을 프론트엔드 도메인으로 지정해야 합니다.
+
 ## Deployment
-GitHub Actions를 통해 메인 브랜치 푸시 시 GitHub Pages로 자동 빌드 및 배포됩니다.
+GitHub Actions를 통해 태그 푸시 시 프론트엔드를 GitHub Pages로 빌드 및 배포합니다. 선수 API는 별도로 호스팅해야 하며, GitHub Pages 빌드에 `VITE_PLAYERS_API_URL`을 설정해야 합니다.
 
 ---
 © 2026 Underland Lab. All rights reserved.
