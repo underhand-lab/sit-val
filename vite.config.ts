@@ -13,6 +13,7 @@ export default defineConfig({
       '@packages': resolve(__dirname, './@packages'),
       '@sit-val': resolve(__dirname, './@packages/sit-val'),
       '@apps': resolve(__dirname, './@apps'),
+      '@app': resolve(__dirname, './@apps/app'),
     },
   },
   build: {
