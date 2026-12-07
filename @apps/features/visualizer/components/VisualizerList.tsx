@@ -203,8 +203,6 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
             display: "flex",
             flexDirection: "column",
             flex: 1,
-            border: `1px solid ${vars.surface}`,
-            borderRadius: "8px",
             overflow: "hidden",
             position: "relative",
             height: "100%",
