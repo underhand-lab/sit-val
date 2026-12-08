@@ -1,68 +1,67 @@
-import { Player, YearlyLeague, YearlyPlayer, YearlyTeam } from '@packages/sit-val/types/Database';
 import { cacheStore } from './cache';
-import { callPlayerApi } from '../playerApi';
-
-type NamedYearlyPlayer = YearlyPlayer & { name: string };
+import { getPlayerDataProvider } from './playerDataProvider';
+import type { Player, YearlyPlayer } from '@packages/sit-val/types/Database';
+import type { PlayerSaveData } from './playerDataProvider';
 
 export const playerRepository = {
   async getYearlyPlayerById(id: string) {
-    const result = await callPlayerApi<NamedYearlyPlayer | null>('getYearlyPlayerById', { id });
+    const result = await getPlayerDataProvider().getYearlyPlayerById(id);
     if (result) cacheStore.set(`yearlyPlayer_${id}`, result);
     return result;
   },
 
-  async saveYearlyPlayer(data: Omit<YearlyPlayer, 'creatorId' | 'yearlyLeagueId'> & { name?: string; playerId: string; yearlyLeagueId?: string | null }) {
-    const result = await callPlayerApi<{ mode: 'modify' | 'fork'; id: string }>('saveYearlyPlayer', { data });
+  async saveYearlyPlayer(data: PlayerSaveData) {
+    const result = await getPlayerDataProvider().saveYearlyPlayer(data);
     cacheStore.clear(`yearlyPlayer_${result.id}`);
     cacheStore.clear('allYearlyPlayersWithNames');
     return result;
   },
 
   async deleteYearlyPlayer(id: string) {
-    await callPlayerApi('deleteYearlyPlayer', { id });
+    await getPlayerDataProvider().deleteYearlyPlayer(id);
     cacheStore.clear(`yearlyPlayer_${id}`);
     cacheStore.clear('allYearlyPlayersWithNames');
   },
 
   search(query: string) {
-    return callPlayerApi<{ players: Player[]; teams: unknown[]; yearlyLeagues: YearlyLeague[] }>('search', { query });
+    return getPlayerDataProvider().search(query);
   },
 
   getYearlyPlayerData(playerId: string, year: number) {
-    return callPlayerApi<{ player: Player; playerStats: YearlyPlayer; leagueStats: YearlyLeague | null } | null>('getYearlyPlayerData', { playerId, year });
+    return getPlayerDataProvider().getYearlyPlayerData(playerId, year);
   },
 
   getPlayersWithYearlyStats(year: number) {
-    return callPlayerApi<NamedYearlyPlayer[]>('getPlayersWithYearlyStats', { year });
+    return getPlayerDataProvider().getPlayersWithYearlyStats(year);
   },
 
   async getAllYearlyPlayersWithNames() {
-    const result = await callPlayerApi<NamedYearlyPlayer[], 'getAllYearlyPlayersWithNames'>('getAllYearlyPlayersWithNames', {});
+    const result = await getPlayerDataProvider().getAllYearlyPlayersWithNames();
     cacheStore.set('allYearlyPlayersWithNames', result);
     return result;
   },
 
   getRecentYearlyPlayersWithNames(limit = 5) {
-    return callPlayerApi<NamedYearlyPlayer[]>('getRecentYearlyPlayersWithNames', { limit });
+    return getPlayerDataProvider().getRecentYearlyPlayersWithNames(limit);
   },
 
   getMyYearlyPlayersWithNames(limit = 5) {
-    return callPlayerApi<NamedYearlyPlayer[]>('getMyYearlyPlayersWithNames', { limit });
+    return getPlayerDataProvider().getMyYearlyPlayersWithNames(limit);
   },
 
   getTeamWithPlayers(teamId: string, year: number) {
-    return callPlayerApi<{ team: YearlyTeam | null; players: YearlyPlayer[] }>('getTeamWithPlayers', { teamId, year });
+    return getPlayerDataProvider().getTeamWithPlayers(teamId, year);
   },
 
   getPlayers() {
-    return callPlayerApi<Player[], 'getPlayers'>('getPlayers', {});
+    return getPlayerDataProvider().getPlayers();
   },
 
   addPlayer(player: Player) {
-    return callPlayerApi<void>('addPlayer', { player });
+    return getPlayerDataProvider().addPlayer(player);
   },
 
   getYearlyPlayers(year: number) {
-    return callPlayerApi<YearlyPlayer[]>('getYearlyPlayers', { year });
+    return getPlayerDataProvider().getYearlyPlayers(year) as Promise<YearlyPlayer[]>;
   },
 };

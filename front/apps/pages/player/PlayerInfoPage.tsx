@@ -1,7 +1,9 @@
 import { createPageTool } from '../types/pageTools';
 import { YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
 import { Button, Div, InputNumber, SearchableSelect } from '@shared/bridges/UIBridge';
-import { BatterAbilityEditor } from '../../features/visualizer/components/BatterAbilityEditor';
+import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
+import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import type { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -20,6 +22,9 @@ interface PlayerInfoPageProps {
   leagueData: YearlyLeague | null;
   currentBatterStats: any;
   setCurrentBatterStats: (stats: any) => void;
+  currentRunnerStats: IndividualRunnerStats;
+  setCurrentRunnerStats: (stats: IndividualRunnerStats) => void;
+  commonRunnerStats: RunnerStats;
   yearlyLeagueId: string;
   setYearlyLeagueId: (id: string) => void;
   activeTools: Array<{ type: string; name: string; Component: React.ComponentType<any>; props?: any }>;
@@ -38,7 +43,8 @@ interface PlayerInfoPageProps {
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   id, playerName, playerInfo, selectedYear, setSelectedYear, setPlayerName, leagueData,
-  currentBatterStats, setCurrentBatterStats, yearlyLeagueId, setYearlyLeagueId,
+  currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
+  yearlyLeagueId, setYearlyLeagueId,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
   handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false,
 }) => {
@@ -105,9 +111,12 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
 
     return [
       { type: 'player-meta-editor', name: '기본 정보 편집', Component: PlayerMetaEditor },
-      { type: 'player-batter-editor', name: '타격 능력 편집', Component: BatterAbilityEditor, liveProps: { stats: currentBatterStats, onChange: setCurrentBatterStats, onSave: handleEditorSave, canSave: isMetaValid } },
+      { type: 'player-batter-editor', name: '선수 능력 편집', Component: PlayerAbilityEditor, liveProps: {
+        stats: currentBatterStats, onChange: setCurrentBatterStats, runnerStats: currentRunnerStats,
+        onRunnerChange: setCurrentRunnerStats, common: commonRunnerStats, onSave: handleEditorSave, canSave: isMetaValid,
+      } },
     ];
-  }, [currentBatterStats, handleEditorSave, isMetaValid, leagueOptions, playerName, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
+  }, [commonRunnerStats, currentBatterStats, currentRunnerStats, setCurrentRunnerStats, handleEditorSave, isMetaValid, leagueOptions, playerName, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
 
   const allToolOptions = useMemo(
     () => [...toolOptions, ...editorToolOptions],

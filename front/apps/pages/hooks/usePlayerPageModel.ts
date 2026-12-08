@@ -1,5 +1,7 @@
 import * as Calc from '@sit-val/lib/sabermetrics/calc';
 import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
+import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
@@ -27,6 +29,7 @@ interface PendingPlayerEdit {
   playerName: string;
   selectedYear: number;
   currentBatterStats: BatterStatsData;
+  currentRunnerStats?: IndividualRunnerStats;
   yearlyLeagueId: string;
 }
 
@@ -37,6 +40,8 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [leagueData, setLeagueData] = useState<YearlyLeague | null>(null);
   const [yearlyLeagueId, setYearlyLeagueId] = useState('');
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
+  const [currentRunnerStats, setCurrentRunnerStats] = useState<IndividualRunnerStats>({});
+  const commonRunnerStats = leagueData?.runnerStats ?? INITIAL_RUNNER_STATS;
   const [selectedYear, setSelectedYear] = useState(2024);
   const [playerName, setPlayerName] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
@@ -50,10 +55,12 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     const fetchData = async () => {
       const targetId = id === 'new' ? fromId : id;
       if (!id) return;
+      setCurrentRunnerStats({});
 
       const cached = targetId ? db.getSyncCache<YearlyPlayerWithName>(`yearlyPlayer_${targetId}`) : null;
       if (cached) {
         setPlayerYearlyStats(cached);
+        setCurrentRunnerStats(resolvePlayerRunnerStats(cached));
         setCurrentBatterStats(cached.stats || INITIAL_BATTER_STATS);
         setSelectedYear(cached.year);
         setYearlyLeagueId(cached.yearlyLeagueId || '');
@@ -68,6 +75,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
       const data = targetId ? await db.getYearlyPlayerById(targetId) : null;
       if (data) {
         setPlayerYearlyStats(data);
+        setCurrentRunnerStats(resolvePlayerRunnerStats(data));
         setCurrentBatterStats(data.stats || INITIAL_BATTER_STATS);
         setSelectedYear(data.year);
         setYearlyLeagueId(data.yearlyLeagueId || '');
@@ -88,6 +96,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setPlayerName(pendingData.playerName);
         setSelectedYear(pendingData.selectedYear);
         setCurrentBatterStats(pendingData.currentBatterStats);
+        setCurrentRunnerStats(pendingData.currentRunnerStats ?? {});
         setYearlyLeagueId(pendingData.yearlyLeagueId);
         localStorage.removeItem('pending_player_edit');
       }
@@ -119,12 +128,12 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     setIsAnalysisLoading(true);
     setAnalysisResult(null);
     setAnalysisError('');
-    requestAnalysis<RECalculationResult>({ type: 'calculate-re', batterAbility: ability, runnerAbility: INITIAL_RUNNER_STATS })
+    requestAnalysis<RECalculationResult>({ type: 'calculate-re', batterAbility: ability, runnerAbility: { ...commonRunnerStats, ...currentRunnerStats, passedball: commonRunnerStats.passedball } })
       .then((result) => { if (active) setAnalysisResult(result); })
       .catch((error: Error) => { if (active) setAnalysisError(error.message); })
       .finally(() => { if (active) setIsAnalysisLoading(false); });
     return () => { active = false; };
-  }, [currentBatterStats, leagueData]);
+  }, [commonRunnerStats, currentBatterStats, currentRunnerStats, leagueData]);
 
   const vizData = useMemo<PlayerVizData>(() => {
     if (!analysisResult || !leagueData) return null;
@@ -144,7 +153,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     const user = await db.getCurrentUser();
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
-        const pendingData: PendingPlayerEdit = { playerName, selectedYear, currentBatterStats, yearlyLeagueId };
+        const pendingData: PendingPlayerEdit = { playerName, selectedYear, currentBatterStats, currentRunnerStats, yearlyLeagueId };
         localStorage.setItem('pending_player_edit', JSON.stringify(pendingData));
         openLoginModal();
       }
@@ -159,13 +168,14 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
       year: selectedYear,
       stats: { ...(currentBatterStats || INITIAL_BATTER_STATS), pa: statsInstance.pa, r: 0, rbi: 0 } as any,
       name: playerName || '',
+      runnerStats: currentRunnerStats,
       yearlyLeagueId: yearlyLeagueId || null,
       yearlyTeamIds: playerYearlyStats?.yearlyTeamIds || ([] as string[])
     };
 
     const result = await db.saveYearlyPlayer(dataToSave);
     return result.id;
-  }, [currentBatterStats, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
+  }, [currentBatterStats, currentRunnerStats, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
 
   return {
     playerYearlyStats,
@@ -175,6 +185,9 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     setYearlyLeagueId,
     currentBatterStats,
     setCurrentBatterStats,
+    currentRunnerStats,
+    setCurrentRunnerStats,
+    commonRunnerStats,
     selectedYear,
     setSelectedYear,
     playerName,
