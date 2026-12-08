@@ -50,8 +50,12 @@ export function RunnerAbilityInput({ runnerStats, onRunnerChange, common, includ
                         const input = row.inputs[index];
                         if (!input) return <td key={index} style={{ width: '112px', padding: '4px 3px' }} />;
                         const [key, description] = input;
-                        return <td key={key} style={{ width: '112px', padding: '4px 3px' }}>
-                          <InputNumber min="0" max="1" step="any" style={{ width: '100%', boxSizing: 'border-box' }}
+                        return <td key={key} style={{ position: 'relative', width: '112px', height: '2.125rem', padding: 0 }}>
+                          <InputNumber min="0" max="1" step="any"
+                            style={{
+                              position: 'absolute', inset: 0, width: '100%', height: '100%',
+                              boxSizing: 'border-box', borderRadius: 0, outlineOffset: '-2px',
+                            }}
                             aria-label={`${row.label} ${description}`} value={runnerStats[key] ?? ''}
                             placeholder={common ? String(common[key]) : undefined}
                             onChange={event => {

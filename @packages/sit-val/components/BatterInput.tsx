@@ -93,9 +93,9 @@ const BatterInput = forwardRef<BatterInputHandle, BatterInputProps>(({ onDataCha
                   <tr>{group.fields.map(([name, label]) => <th key={name} style={{ width: '64px', minWidth: '64px', padding: '4px', textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr>
                 </thead>
                 <tbody><tr>{group.fields.map(([name]) => (
-                  <td key={name} style={{ width: '64px', minWidth: '64px', padding: '4px' }}>
+                  <td key={name} style={{ width: '64px', minWidth: '64px', padding: 0 }}>
                     <InputNumber name={name} value={stats[name] || 0} onChange={handleChange} min="0"
-                      aria-label={group.fields.find(([field]) => field === name)?.[1]} style={{ width: '100%', boxSizing: 'border-box' }} />
+                      aria-label={group.fields.find(([field]) => field === name)?.[1]} style={{ width: '100%', boxSizing: 'border-box', borderRadius: 0, outlineOffset: '-2px' }} />
                   </td>
                 ))}</tr></tbody>
               </table>
