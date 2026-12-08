@@ -63,7 +63,7 @@ export function PlayerAbilityEditor({
             <section key={label} style={{ width: '100%', minWidth: 0, display: 'grid', justifyItems: 'start' }}>
               <strong>{label}</strong>
               <TableScrollFade style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
-                <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0 0', borderCollapse: 'collapse', tableLayout: 'fixed', textAlign: 'left' }}>
+                <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0 0', tableLayout: 'fixed', textAlign: 'left' }}>
                   <thead><tr>
                     <th style={{ minWidth: '120px', padding: '4px 8px', backgroundColor: 'var(--panel-box)', textAlign: 'center' }}>상황</th>
                     {Array.from({ length: Math.max(...rows.map(row => row.inputs.length)) }, (_, index) => (

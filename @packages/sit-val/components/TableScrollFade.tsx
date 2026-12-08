@@ -13,6 +13,9 @@ export function TableScrollFade({ children, className, style }: {
     if (!element) return;
     const update = () => {
       const max = element.scrollWidth - element.clientWidth;
+      const scrollOffset = Math.max(0, Math.min(element.scrollLeft, max));
+      element.style.setProperty('--table-scroll-offset', `${scrollOffset}px`);
+      element.style.setProperty('--table-scroll-width', `${element.clientWidth}px`);
       if (max <= 1) return setOverflow('none');
       const left = element.scrollLeft > 1;
       const right = element.scrollLeft < max - 1;
