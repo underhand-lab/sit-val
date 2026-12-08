@@ -70,8 +70,6 @@ export function useGenericPanelLayout<T>(
   const {
     wrappedItems,
     idRegistry,
-    newlyAddedIdRef,
-    prevItemsRef,
     handleRemoveItem: registryRemoveItem
   } = usePanelRegistry(items, onRemoveItem, onReorderItems);
 
@@ -82,7 +80,7 @@ export function useGenericPanelLayout<T>(
   const state = usePanelLayoutState(wrappedItems, handleReorder, maxColumns, maxRows, layout);
   const { 
     groups, itemsMap, activeTabMap, setActiveTabMap, 
-    lastInteractedItemId, onPanelDrop: originalOnPanelDrop, getPanelDropZone
+    onPanelDrop: originalOnPanelDrop, getPanelDropZone
   } = state;
 
   const placeAddedItem = useAddedPanelPlacement(wrappedItems, groups, state.setGroups, setActiveTabMap, handleReorder);
@@ -125,16 +123,6 @@ export function useGenericPanelLayout<T>(
   useEffect(() => {
     lastStructureRef.current = { colCount: groups.length, rowCounts: groups.map(g => g.length) };
   }, [groups]);
-
-  // [동기 포커싱] 렌더링 도중 발견된 신규 ID를 hook에서 반환한 ref에 즉시 주입
-  if (newlyAddedIdRef.current) {
-    lastInteractedItemId.current = newlyAddedIdRef.current;
-    newlyAddedIdRef.current = null;
-  }
-
-  useEffect(() => {
-    prevItemsRef.current = items;
-  }, [items, prevItemsRef]);
 
   const getItemByInternalId = useCallback((id: string) => itemsMap[id]?.data, [itemsMap]);
 

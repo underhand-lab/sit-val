@@ -1,8 +1,9 @@
-import { createFundamentalMatrix, getExpectedRewards, getVariance } 
+import { createTransientSystem, solveExpectedRewards, solveExpectedVisits, getVariance }
     from "@sit-val/lib/markov/markov-mrp";
 import { matrixBuilder, StateManager } from "@sit-val/lib/matrix-builder";
 import { ActionType, ITransitionEngine } from "@sit-val/lib/transition-engine/types";
 import { RunnerStats } from "@sit-val/types/RunnerStats";
+import type { MatrixCalculator } from "@sit-val/lib/markov/matrix-calculator";
 
 const stateManager: StateManager = {
     getIndex(b_idx: number, out: number, b3: number, b2: number, b1: number): number {
@@ -31,12 +32,9 @@ const stateManager: StateManager = {
     }
 };
 
-function getSituationWeights(N_data: number[][]): number[] {
+function getSituationWeights(expectedVisits: number[]): number[] {
     // 1번 타자(0), 0아웃, 무주자 상태에서 시작하는 행을 찾습니다.
     // N_data[i][j]는 i에서 시작해 j에 머무는 횟수의 기댓값입니다.
-    const startNodeIdx = 0; // 보통 첫 번째 상태가 0아웃 무주자입니다.
-    const expectedVisits = N_data[startNodeIdx];
-
     const situationWeights = Array(24).fill(0);
     for (let j = 0; j < expectedVisits.length; j++) {
         const situationIdx = j % 24; // 타순을 무시하고 24개 상황으로 압축
@@ -57,10 +55,10 @@ function getRunValue(
     runnerAbility: RunnerStats, 
     engine: ITransitionEngine,
     RE_data: number[], 
-    N_data: number[][]
+    expectedVisits: number[]
 ): number {
     let totalWeightedValue = 0;
-    const weights = getSituationWeights(N_data);
+    const weights = getSituationWeights(expectedVisits);
 
     for (let i = 0; i < 24; i++) {
         // 상황별 전이 결과 가져오기
@@ -87,12 +85,10 @@ function getRunValue(
     return totalWeightedValue;
 }
 
-function calcRZero(P_zero: number[][]): number[] {
-    const N_zero = createFundamentalMatrix(P_zero, 24);
-    // 이닝 종료 상태(인덱스 24)로 전이될 확률 추출
+async function calcRZero(P_zero: number[][], calculator: MatrixCalculator): Promise<number[]> {
+    const factorization = await calculator.factor(createTransientSystem(P_zero, 24));
     const zeroOutProb = P_zero.slice(0, 24).map(row => row[24]);
-
-    return getExpectedRewards(N_zero, zeroOutProb);
+    return solveExpectedRewards(factorization, zeroOutProb);
 }
 
 export interface RECalculationResult {
@@ -106,31 +102,32 @@ export interface RECalculationResult {
 /**
  * 리그 평균 타자와 주자 능력을 바탕으로 기대 득점 행렬 및 지표를 계산합니다.
  */
-export function calculateRE(
+export async function calculateRE(
     batterAbility: Record<string, number>, 
     runnerAbility: RunnerStats, 
-    transitionEngine: ITransitionEngine
-): RECalculationResult {
+    transitionEngine: ITransitionEngine,
+    calculator: MatrixCalculator
+): Promise<RECalculationResult> {
 
     const { P, P_zero, R, R_sq } = matrixBuilder(
         [batterAbility], runnerAbility,
         stateManager, transitionEngine);
 
-    const N_mat = createFundamentalMatrix(P, 24);
+    const factorization = await calculator.factor(createTransientSystem(P, 24));
     
     // matrixBuilder에서 생성된 R, R_sq는 [N][1] 형태이므로 1차원 배열로 변환
     const R_flat = R.map(r => r[0]);
     const R_sq_flat = R_sq.map(r => r[0]);
 
-    const RE = getExpectedRewards(N_mat, R_flat);
-    const R_zero = calcRZero(P_zero);
-    const variance = getVariance(P, N_mat, R_flat, R_sq_flat, RE, 24);
+    const RE = await solveExpectedRewards(factorization, R_flat);
+    const R_zero = await calcRZero(P_zero, calculator);
+    const variance = await getVariance(P, factorization, R_flat, R_sq_flat, RE, 24, calculator);
     
-    const fundamentalMatrix = N_mat.toArray() as number[][];
+    const expectedVisits = await solveExpectedVisits(factorization, 24, 0);
 
     const actions: ActionType[] = ['bb', '1B', '2B', '3B', 'hr', 'so', 'fo', 'go'];
     const runValue = actions.reduce((acc, action) => {
-        const value = getRunValue(action, runnerAbility, transitionEngine, RE, fundamentalMatrix);
+        const value = getRunValue(action, runnerAbility, transitionEngine, RE, expectedVisits);
         acc[action] = { name: action, value: value };
         return acc;
     }, {} as Record<string, { name: string; value: number }>);

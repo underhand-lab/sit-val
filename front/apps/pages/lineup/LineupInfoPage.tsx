@@ -1,9 +1,12 @@
+import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { Div } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../../common/components/PageHeader';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
 interface LineupInfoPageProps {
@@ -19,7 +22,8 @@ interface LineupInfoPageProps {
 	lineupOrder: string[];
 	setLineupOrder: React.Dispatch<React.SetStateAction<string[]>>;
 	lineupRunnerStats: RunnerStats;
-	setLineupRunnerStats: (val: RunnerStats) => void;
+	runnerProfiles: Record<string, IndividualRunnerStats>;
+	setRunnerProfiles: React.Dispatch<React.SetStateAction<Record<string, IndividualRunnerStats>>>;
 	handleInlineSave: () => Promise<void>;
 	isMetaValid: boolean;
 	activeTools: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
@@ -37,78 +41,24 @@ interface LineupInfoPageProps {
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	id, lineupName, setLineupName, selectedYear, setSelectedYear,
 	availablePlayers, setAvailablePlayers, currentLineupPlayers, setCurrentLineupPlayers,
-	lineupOrder, setLineupOrder, lineupRunnerStats, setLineupRunnerStats,
+	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	startInEditMode = false
 }) => {
 	const editorToolOptions = React.useMemo(() => {
-		const LineupEditor: React.FC = () => (
-			<LineupInlineEditor
-				section="lineup"
-				lineupName={lineupName}
-				setLineupName={setLineupName}
-				selectedYear={selectedYear}
-				setSelectedYear={setSelectedYear}
-				availablePlayers={availablePlayers}
-				setAvailablePlayers={setAvailablePlayers}
-				currentLineupPlayers={currentLineupPlayers}
-				setCurrentLineupPlayers={setCurrentLineupPlayers}
-				lineupOrder={lineupOrder}
-				setLineupOrder={setLineupOrder}
-				lineupRunnerStats={lineupRunnerStats}
-				setLineupRunnerStats={setLineupRunnerStats}
-				handleSave={handleInlineSave}
-				isSaveDisabled={!isMetaValid}
-			/>
-		);
-
-		const PlayerEditor: React.FC = () => (
-			<LineupInlineEditor
-				section="player"
-				lineupName={lineupName}
-				setLineupName={setLineupName}
-				selectedYear={selectedYear}
-				setSelectedYear={setSelectedYear}
-				availablePlayers={availablePlayers}
-				setAvailablePlayers={setAvailablePlayers}
-				currentLineupPlayers={currentLineupPlayers}
-				setCurrentLineupPlayers={setCurrentLineupPlayers}
-				lineupOrder={lineupOrder}
-				setLineupOrder={setLineupOrder}
-				lineupRunnerStats={lineupRunnerStats}
-				setLineupRunnerStats={setLineupRunnerStats}
-				handleSave={handleInlineSave}
-				isSaveDisabled={!isMetaValid}
-			/>
-		);
-
-		const LineupRunnerEditor: React.FC = () => (
-			<LineupInlineEditor
-				section="runner"
-				lineupName={lineupName}
-				setLineupName={setLineupName}
-				selectedYear={selectedYear}
-				setSelectedYear={setSelectedYear}
-				availablePlayers={availablePlayers}
-				setAvailablePlayers={setAvailablePlayers}
-				currentLineupPlayers={currentLineupPlayers}
-				setCurrentLineupPlayers={setCurrentLineupPlayers}
-				lineupOrder={lineupOrder}
-				setLineupOrder={setLineupOrder}
-				lineupRunnerStats={lineupRunnerStats}
-				setLineupRunnerStats={setLineupRunnerStats}
-				handleSave={handleInlineSave}
-				isSaveDisabled={!isMetaValid}
-			/>
-		);
-
 		return [
-			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupEditor },
-			{ type: 'lineup-player-editor', name: '선수 정보 편집', Component: PlayerEditor },
-			{ type: 'lineup-runner-editor', name: '주루 능력 편집', Component: LineupRunnerEditor },
+			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
+				lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
+				currentLineupPlayers, setCurrentLineupPlayers, lineupOrder, setLineupOrder,
+				handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
+			} },
+			{ type: 'lineup-player-editor', name: '선수 능력 편집', Component: LineupPlayerAbilityEditor, liveProps: {
+				currentLineupPlayers, setCurrentLineupPlayers, setAvailablePlayers, setLineupOrder,
+				runnerProfiles, setRunnerProfiles, common: lineupRunnerStats,
+			} },
 		];
-	}, [availablePlayers, currentLineupPlayers, handleInlineSave, isMetaValid, lineupName, lineupOrder, lineupRunnerStats, selectedYear, setAvailablePlayers, setCurrentLineupPlayers, setLineupName, setLineupOrder, setLineupRunnerStats, setSelectedYear]);
+	}, [availablePlayers, currentLineupPlayers, handleInlineSave, isMetaValid, lineupName, lineupOrder, lineupRunnerStats, selectedYear, setAvailablePlayers, setCurrentLineupPlayers, setLineupName, setLineupOrder, runnerProfiles, setRunnerProfiles, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],
@@ -117,15 +67,19 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;
-		if (activeTools.some((tool) => ['lineup-editor', 'lineup-player-editor', 'lineup-runner-editor'].includes(tool.type))) return;
-		setActiveTools([...activeTools, ...editorToolOptions]);
-	}, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
+		const editorTools = editorToolOptions.map(createPageTool);
+		setActiveTools((previous: typeof activeTools) => (
+		  previous.some((tool) => ['lineup-editor', 'lineup-player-editor'].includes(tool.type))
+		    ? previous
+		    : [...previous, ...editorTools]
+		));
+	}, [editorToolOptions, setActiveTools, startInEditMode]);
 
 	React.useEffect(() => {
 		setActiveTools((prev: any[]) =>
-			prev.map((tool) => {
+			prev.filter(tool => tool.type !== 'lineup-runner-editor').map((tool) => {
 				const latestOption = editorToolOptions.find((option) => option.type === tool.type);
-				return latestOption ? { ...tool, ...latestOption } : tool;
+				return latestOption ? { ...tool, ...latestOption, id: tool.id } : tool;
 			})
 		);
 	}, [editorToolOptions, setActiveTools]);
@@ -134,10 +88,11 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 		<Div id="wrapper">
 			<PageHeader
 				title={`${lineupName} (${selectedYear})`}
-				subTitle={id}
+				subTitle={id === 'new' ? '' : id}
+				loading={isAnalysisLoading}
+				error={analysisError}
 			/> 
-			{isAnalysisLoading ? <Div role="status">분석 계산 중...</Div> : null}
-			{analysisError ? <Div role="alert" style={{ color: '#c0392b' }}>{analysisError}</Div> : null}
+
 			<VisualizerList 
 				tools={activeTools} 
 				data={vizData} 

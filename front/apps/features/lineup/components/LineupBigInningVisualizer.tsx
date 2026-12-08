@@ -1,4 +1,5 @@
-import { Div, Select, InputNumber, vars } from '@shared/bridges/UIBridge';
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
+import { Div, Select, InputNumber } from '@shared/bridges/UIBridge';
 import React, { useState } from 'react';
 import { LineupCalculationResult } from '../api/re-line-up';
 
@@ -48,7 +49,7 @@ const LineupBigInningVisualizer: React.FC<LineupBigInningVisualizerProps> = ({ d
 
   if (!R || !varData) return null;
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
   return (
     <Div className="result-big-inning">
@@ -76,33 +77,37 @@ const LineupBigInningVisualizer: React.FC<LineupBigInningVisualizerProps> = ({ d
         <span>점 이상 확률</span>
       </Div>
 
-      <table className="re-table">
-        <thead>
-          <tr>
-            <th style={{ backgroundColor: vars.background }}>주자 상태</th>
-            <th style={{ backgroundColor: vars.background }}>0 아웃</th>
-            <th style={{ backgroundColor: vars.background }}>1 아웃</th>
-            <th style={{ backgroundColor: vars.background }}>2 아웃</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 8 }).map((_, j) => {
-            const getProb = (idx: number) => {
-              const mu = Array.isArray(R[idx]) ? (R[idx] as any)[0] : R[idx];
-              const v = Array.isArray(varData[idx]) ? (varData[idx] as any)[0] : varData[idx];
-              return (getBigInningProb(mu, v, goalRun) * 100).toFixed(2);
-            };
-            return (
-              <tr key={j}>
-                <td className="runner-state">{runnerStates[j]}</td>
-                <td>{getProb(j)}%</td>
-                <td>{getProb(j + 8)}%</td>
-                <td>{getProb(j + 16)}%</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableScrollFade>
+        <table className="re-table">
+          <thead>
+            <tr>
+              <th>주자 상태</th>
+              <th>0 아웃</th>
+              <th>1 아웃</th>
+              <th>2 아웃</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }).map((_, j) => {
+              const getProb = (idx: number) => {
+                const mu = R[idx];
+                const v = varData[idx];
+                return Number.isFinite(mu) && Number.isFinite(v)
+                  ? `${(getBigInningProb(mu, v, goalRun) * 100).toFixed(2)}%`
+                  : '—';
+              };
+              return (
+                <tr key={j}>
+                  <td className="runner-state">{runnerStates[j]}</td>
+                  <td>{getProb(j)}</td>
+                  <td>{getProb(j + 8)}</td>
+                  <td>{getProb(j + 16)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScrollFade>
     </Div>
   );
 };

@@ -53,7 +53,8 @@ const NewLineupPage: React.FC = () => {
 			lineupOrder={model.lineupOrder}
 			setLineupOrder={model.setLineupOrder}
 			lineupRunnerStats={model.lineupRunnerStats}
-			setLineupRunnerStats={model.setLineupRunnerStats}
+			runnerProfiles={model.runnerProfiles}
+			setRunnerProfiles={model.setRunnerProfiles}
 			handleInlineSave={handleInlineSave}
 			isMetaValid={model.isMetaValid}
 			activeTools={model.activeTools}

@@ -3,6 +3,10 @@ import { cacheStore } from './db/cache';
 import { leagueRepository } from './db/leagueRepository';
 import { lineupRepository } from './db/lineupRepository';
 import { playerRepository } from './db/playerRepository';
+import { configurePlayerDataProvider } from './db/playerDataProvider';
+import { supabasePlayerDataProvider } from './db/supabasePlayerDataProvider';
+
+configurePlayerDataProvider(supabasePlayerDataProvider);
 
 export const db = {
   getSyncCache: cacheStore.get,

@@ -10,7 +10,7 @@ import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { YearlyLeague } from '@front/apps/types/Database';
-import { PageToolOption } from '@front/apps/pages/types/pageTools';
+import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 import { openLoginModal } from '@front/apps/services/authModal';
 
 const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr: 56, bb: 111, so: 89, go: 117, fo: 135, sf: 6, sh: 0, hbp: 0 };
@@ -35,7 +35,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [selectedYear, setSelectedYear] = useState<number>(2024);
   const [leagueIdInput, setLeagueIdInput] = useState<string>('kbo');
-  const [activeTools, setActiveTools] = useState<PageToolOption[]>(initialTools);
+  const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
   const [analysisResult, setAnalysisResult] = useState<RECalculationResult | null>(null);
   const [analysisError, setAnalysisError] = useState('');
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
@@ -83,7 +83,8 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
   }, [fromId, id]);
 
   const addTool = useCallback((option: PageToolOption) => {
-    setActiveTools((prev) => [...prev, option]);
+    const tool = createPageTool(option);
+    setActiveTools((prev) => [...prev, tool]);
     setIsToolMenuOpen(false);
   }, []);
 

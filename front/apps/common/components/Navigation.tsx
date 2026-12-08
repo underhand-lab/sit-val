@@ -5,6 +5,8 @@ import { db } from '../../services/db';
 import { supabase } from '../../services/supabaseClient';
 import { openLoginModal } from '../../services/authModal';
 
+export const analysisNavigationSlotId = 'analysis-navigation-slot';
+
 interface NavItemData {
     name: string;
     path: string;
@@ -36,13 +38,14 @@ const Navigation = () => {
     ];
 
     return (
-        <Div style={styles.navContainer}>
+        <nav aria-label="주 내비게이션" style={styles.navContainer}>
             <Div style={styles.navContent}>
                 <style>
                     {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
                 </style>
                 <Div style={styles.brandContainer}>
                     <Link to="/" style={styles.brandLink}>Sit-Val</Link>
+                    <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
                 </Div>
                 <Div className="hide-scrollbar" style={styles.scrollContainer}>
                     <Div style={styles.navLinksContainer}>
@@ -52,7 +55,7 @@ const Navigation = () => {
                     </Div>
                 </Div>
             </Div>
-        </Div>
+        </nav>
     );
 };
 
@@ -95,7 +98,7 @@ const styles: Record<string, React.CSSProperties> = {
         width: '100%',
         maxWidth: '100vw',
         boxSizing: 'border-box',
-        backgroundColor: vars.secondary,
+        backgroundColor: 'transparent',
         color: '#aaaaaa',
         fontSize: '15px',
         margin: 0,
@@ -115,9 +118,15 @@ const styles: Record<string, React.CSSProperties> = {
         gap: '50px'
     },
     brandContainer: {
-        flexShrink: 0
+        display: 'flex',
+        alignItems: 'center',
+        columnGap: 8,
+        maxWidth: '60%',
+        minWidth: 0,
     },
     brandLink: {
+        flexShrink: 0,
+        whiteSpace: 'nowrap',
         textDecoration: 'none',
         color: 'inherit',
         fontWeight: 'bold'

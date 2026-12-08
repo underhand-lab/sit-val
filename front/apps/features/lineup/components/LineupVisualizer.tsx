@@ -1,27 +1,44 @@
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { LineupCalculationResult } from '../api/re-line-up';
 import { BasicStats } from '../../../types/BasicStats';
+import type { BatterStatsData } from '@sit-val/types/BatterStats';
 
 interface LineupVisualizerProps {
-  data: [LineupCalculationResult, BasicStats] | null;
+  data: [LineupCalculationResult, BasicStats, BatterStatsData] | null;
 }
 
 const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
-  if (!data) return null;
-  const [ret, basic] = data;
+  const [ret, basic, batting] = data ?? [];
+  const bbRate = basic?.pa && batting ? batting.bb / basic.pa : 0;
+  const strikeoutRate = basic?.pa && batting ? batting.so / basic.pa : 0;
+  const iso = basic?.ab ? basic.slg - basic.avg : 0;
+  const babipDenominator = basic && batting ? basic.ab - batting.so - batting.hr + batting.sf : 0;
+  const babip = basic && batting && babipDenominator > 0 ? (basic.h - batting.hr) / babipDenominator : 0;
 
-  const expectedRuns = ret.total_re ? ret.total_re.toFixed(3) : '0.000';
+  const expectedRuns = ret?.total_re.toFixed(3) ?? '—';
 
-  const StatItem = ({ label, value, color }: { label: string; value: string | number; color?: string }) => (
-    <Div style={{ textAlign: 'center', padding: '10px' }}>
-      <span style={{ fontSize: '0.85em', color: '#666', display: 'block', marginBottom: '4px' }}>{label}</span>
-      <Div style={{ fontWeight: 'bold', color: color || vars.text, fontSize: '1.1em' }}>{value}</Div>
-    </Div>
-  );
+  const basicMetrics = [
+    ['타석', basic?.pa],
+    ['타수', basic?.ab],
+    ['안타', basic?.h],
+    ['출루', basic?.ob],
+    ['루타수', basic?.tb],
+    ['타율', basic?.avg.toFixed(3)],
+    ['출루율', basic?.obp.toFixed(3)],
+    ['장타율', basic?.slg.toFixed(3)],
+    ['OPS', basic?.ops.toFixed(3)],
+  ] as const;
+  const extendedMetrics = [
+    ['BB%', data ? `${(bbRate * 100).toFixed(1)}%` : undefined],
+    ['K%', data ? `${(strikeoutRate * 100).toFixed(1)}%` : undefined],
+    ['ISO', data ? iso.toFixed(3) : undefined],
+    ['BABIP', data ? babip.toFixed(3) : undefined],
+  ] as const;
 
   return (
-    <Div className="result-visualizer" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <Div className="result-visualizer" style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, overflowX: 'hidden' }}>
       <Div style={{ padding: '20px', textAlign: 'center' }}>
         <span style={{ fontSize: '0.9em', color: '#666' }}>9이닝당 팀 기대 득점</span>
         <Div style={{ fontSize: '2.4em', fontWeight: 'bold', color: '#e74c3c', marginTop: '5px' }}>
@@ -29,28 +46,28 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
         </Div>
       </Div>
 
-      {basic && (
-        <Div style={{ padding: '15px' }}>
-          <H3 style={{ margin: '0 0 15px 0', fontSize: '1em' }}>기본 통계</H3>
-          <Div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(3, 1fr)', 
-            gap: '10px', 
-            borderTop: `1px solid ${vars.surface}`, 
-            paddingTop: '10px' 
-          }}>
-            <StatItem label="타석" value={basic.pa} />
-            <StatItem label="타수" value={basic.ab} />
-            <StatItem label="안타" value={basic.h} />
-            <StatItem label="출루" value={basic.ob} />
-            <StatItem label="루타수" value={basic.tb} />
-            <StatItem label="타율" value={basic.avg.toFixed(3)} />
-            <StatItem label="출루율" value={basic.obp.toFixed(3)} />
-            <StatItem label="장타율" value={basic.slg.toFixed(3)} />
-            <StatItem label="OPS" value={basic.ops.toFixed(3)} color={vars.primary} />
-          </Div>
+      {[
+        { title: '기본 통계', metrics: basicMetrics },
+        { title: '확장 타격 지표', metrics: extendedMetrics },
+      ].map(({ title, metrics }) => (
+        <Div key={title} style={{ padding: '15px' }}>
+          <H3 style={{ margin: '0 0 15px 0', fontSize: '1em', textAlign: 'left' }}>{title}</H3>
+          <TableScrollFade style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+            <table aria-label={title} style={{ width: 'max-content', minWidth: '100%', margin: 0, tableLayout: 'auto' }}>
+              <thead>
+                <tr>{metrics.map(([label]) => <th key={label} scope="col" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                <tr>{metrics.map(([label, value]) => (
+                  <td key={label} style={{ color: vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                    {value ?? '—'}
+                  </td>
+                ))}</tr>
+              </tbody>
+            </table>
+          </TableScrollFade>
         </Div>
-      )}
+      ))}
     </Div>
   );
 };

@@ -24,7 +24,7 @@ export const darkTheme: ThemeVars = {
     background: '#101010',
     surface: '#313131',
     box: '#212121',
-    text: '#ddd',
+    text: '#c4c4c4',
     font: "'Giants', Arial, sans-serif",
 };
 

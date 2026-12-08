@@ -1,0 +1,43 @@
+.editor-tabs-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.table-scroll-fade.editor-tabs-overflow {
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+.editor-tabs-list {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+}
+
+.editor-tabs-save {
+  flex: none;
+  white-space: nowrap;
+}
+
+.table-scroll-fade.editor-tabs-overflow[data-overflow] {
+  padding-bottom: 0;
+}
+
+.editor-tabs-overflow::-webkit-scrollbar {
+  display: none;
+}
+
+.editor-tabs-overflow > .editor-tabs-list {
+  --fade-width: min(20px, 50%);
+  --editor-tabs-left-fade: min(var(--table-scroll-offset, 0px), var(--fade-width));
+  --editor-tabs-mask: linear-gradient(to right, transparent 0, black var(--editor-tabs-left-fade),
+    black calc(100% - var(--fade-width)), var(--fade-right, black));
+  -webkit-mask-image: var(--editor-tabs-mask);
+  mask-image: var(--editor-tabs-mask);
+  mask-size: var(--table-scroll-width, 100%) 100%;
+  mask-position: var(--table-scroll-offset, 0px) 0;
+  mask-repeat: no-repeat;
+}

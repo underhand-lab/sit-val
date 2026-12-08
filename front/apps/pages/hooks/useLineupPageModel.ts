@@ -10,7 +10,10 @@ import { openLoginModal } from '@front/apps/services/authModal';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { useNavigate } from 'react-router-dom';
-import { PageToolOption } from '@front/apps/pages/types/pageTools';
+import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
+
+import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 
 export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
@@ -32,7 +35,7 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
   fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
 };
 
-export type LineupVizData = [LineupCalculationResult, BasicStats] | null;
+export type LineupVizData = [LineupCalculationResult, BasicStats, YearlyPlayer['stats']] | null;
 
 function createPlaceholderPlayer(pageId: string | undefined, slot: number, year: number): LineupPlayerDisplay {
   return {
@@ -49,7 +52,7 @@ function createPlaceholderPlayer(pageId: string | undefined, slot: number, year:
 export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTools, setActiveTools] = useState<PageToolOption[]>(initialTools);
+  const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
   const [availablePlayers, setAvailablePlayers] = useState<LineupPlayerDisplay[]>(db.getSyncCache<LineupPlayerDisplay[]>('allYearlyPlayersWithNames') || []);
   const [currentLineupPlayers, setCurrentLineupPlayers] = useState<LineupPlayerDisplay[]>([]);
   const [lineupOrder, setLineupOrder] = useState<string[]>([]);
@@ -57,6 +60,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [selectedYear, setSelectedYear] = useState(2024);
   const [isEditMode, setIsEditMode] = useState(false);
   const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
+  const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<LineupCalculationResult | null>(null);
   const [analysisError, setAnalysisError] = useState('');
@@ -99,6 +103,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       setIsLoading(false);
     };
 
+    setRunnerProfiles({});
     fetchData();
   }, [fromId, id]);
 
@@ -160,20 +165,25 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setIsAnalysisLoading(true);
     setAnalysisResult(null);
     setAnalysisError('');
-    requestAnalysis<LineupCalculationResult>({ type: 'calculate-lineup-re', lineupAbilities: lineupInputs.abilities, runnerAbility: lineupRunnerStats })
+    const individualRunnerStats = normalizedLineupOrder.map(playerId => {
+      const player = currentLineupPlayers.find(candidate => candidate.id === playerId);
+      return runnerProfiles[playerId] ?? (player && resolvePlayerRunnerStats(player)) ?? null;
+    });
+    requestAnalysis<LineupCalculationResult>({ individualRunnerStats, type: 'calculate-lineup-re', lineupAbilities: lineupInputs.abilities, runnerAbility: lineupRunnerStats })
       .then((result) => { if (active) setAnalysisResult(result); })
       .catch((error: Error) => { if (active) setAnalysisError(error.message); })
       .finally(() => { if (active) setIsAnalysisLoading(false); });
     return () => { active = false; };
-  }, [lineupInputs, lineupRunnerStats]);
+  }, [currentLineupPlayers, lineupInputs, lineupRunnerStats, normalizedLineupOrder, runnerProfiles]);
 
   const vizData = useMemo<LineupVizData>(() => {
     if (!lineupInputs || !analysisResult) return null;
-    return [analysisResult, calculateBasicStats(new BatterStats(lineupInputs.teamStats))];
+    return [analysisResult, calculateBasicStats(new BatterStats(lineupInputs.teamStats)), lineupInputs.teamStats];
   }, [analysisResult, lineupInputs]);
 
   const addTool = useCallback((option: PageToolOption) => {
-    setActiveTools((prev) => [...prev, option]);
+    const tool = createPageTool(option);
+    setActiveTools((prev) => [...prev, tool]);
     setIsToolMenuOpen(false);
   }, []);
 
@@ -218,7 +228,8 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setSelectedYear,
     isEditMode,
     lineupRunnerStats,
-    setLineupRunnerStats,
+    runnerProfiles,
+    setRunnerProfiles,
     isToolMenuOpen,
     setIsToolMenuOpen,
     addTool,

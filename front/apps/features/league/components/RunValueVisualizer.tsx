@@ -1,5 +1,5 @@
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import React from 'react';
-import { vars } from "@shared/bridges/UIBridge";
 import { RECalculationResult } from '../api/re-league';
 
 interface RunValueVisualizerProps {
@@ -27,25 +27,27 @@ const RunValueVisualizer: React.FC<RunValueVisualizerProps> = ({ data }) => {
 
   return (
     <div className="result-run-value">
-      <h3 style={{ margin: '0 0 10px 0' }}>리그 타구 가치</h3>
-      <table className="re-table">
-        <thead>
-          <tr>
-            <th style={{backgroundColor: vars.background}}>타구</th>
-            <th style={{backgroundColor: vars.background}}>가치</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sortedItems.map(item => (
-            <tr key={item.name}>
-              <td className="runner-state">
-                {labels[item.name]}
-              </td>
-              <td>{item.value.toFixed(3)}</td>
+      <h3 className="league-table-heading">리그 타구 가치</h3>
+      <TableScrollFade>
+        <table className="re-table">
+          <thead>
+            <tr>
+              <th>타구</th>
+              <th>가치</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sortedItems.map(item => (
+              <tr key={item.name}>
+                <td className="runner-state">
+                  {labels[item.name]}
+                </td>
+                <td>{item.value.toFixed(3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScrollFade>
     </div>
   );
 };

@@ -1,4 +1,5 @@
-import { Div, Select, vars } from '@shared/bridges/UIBridge';
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
+import { Div, Select } from '@shared/bridges/UIBridge';
 import React, { useState } from 'react';
 import { LineupCalculationResult } from '../api/re-line-up';
 
@@ -13,7 +14,7 @@ const LineupRE24: React.FC<LineupRE24Props> = ({ data }) => {
   const ret = data[0];
   const R = ret.R[batterIdx];
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
   return (
     <Div className="result-re">
@@ -33,35 +34,37 @@ const LineupRE24: React.FC<LineupRE24Props> = ({ data }) => {
 
       </Div>
 
-      <table className="re-table">
-        <thead>
-          <tr>
-            <th style={{ backgroundColor: vars.background }}>주자 상태</th>
-            <th style={{ backgroundColor: vars.background }}>0 아웃</th>
-            <th style={{ backgroundColor: vars.background }}>1 아웃</th>
-            <th style={{ backgroundColor: vars.background }}>2 아웃</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 8 }).map((_, j) => {
-            const getVal = (offset: number) => {
-              const val = R[j + offset];
-              return (Array.isArray(val) ? (val as any)[0] : val).toFixed(3);
-            };
+      <TableScrollFade>
+        <table className="re-table">
+          <thead>
+            <tr>
+              <th>주자 상태</th>
+              <th>0 아웃</th>
+              <th>1 아웃</th>
+              <th>2 아웃</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }).map((_, j) => {
+              const getVal = (offset: number) => {
+                const val = R[j + offset];
+                return Number.isFinite(val) ? val.toFixed(3) : '—';
+              };
 
-            return (
-              <tr key={j}>
-                <td className="runner-state">
-                  {runnerStates[j]}
-                </td>
-                <td>{getVal(0)}</td>
-                <td>{getVal(8)}</td>
-                <td>{getVal(16)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+              return (
+                <tr key={j}>
+                  <td className="runner-state">
+                    {runnerStates[j]}
+                  </td>
+                  <td>{getVal(0)}</td>
+                  <td>{getVal(8)}</td>
+                  <td>{getVal(16)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScrollFade>
     </Div>
   );
 };

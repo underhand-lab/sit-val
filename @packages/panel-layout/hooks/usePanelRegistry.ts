@@ -7,8 +7,6 @@ export function usePanelRegistry<T>(
   onReorderItems?: (newItems: T[]) => void,
 ) {
   const idRegistry = useRef(new Map<T, string>());
-  const prevItemsRef = useRef<T[]>([]);
-  const newlyAddedIdRef = useRef<string | null>(null);
 
   const wrappedItems = useMemo((): LayoutItem<T>[] => {
     return items.map(item => {
@@ -16,10 +14,6 @@ export function usePanelRegistry<T>(
       if (!id) {
         id = String((item as any).id || (item as any).uuid || Math.random().toString(36).substring(2, 11));
         idRegistry.current.set(item, id);
-
-        if (prevItemsRef.current.length > 0 && !prevItemsRef.current.includes(item)) {
-          newlyAddedIdRef.current = id;
-        }
       }
       return { id, data: item };
     });
@@ -55,8 +49,6 @@ export function usePanelRegistry<T>(
   return {
     wrappedItems,
     idRegistry,
-    newlyAddedIdRef,
-    prevItemsRef,
     handleRemoveItem,
   };
 }

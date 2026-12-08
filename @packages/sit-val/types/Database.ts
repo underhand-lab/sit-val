@@ -1,5 +1,6 @@
 import { BatterStatsData } from './BatterStats';
 import { RunnerStats } from './RunnerStats';
+import type { IndividualRunnerStats } from './IndividualRunnerStats';
 
 export interface ExtendedBatterStats extends BatterStatsData {
   r: number;
@@ -53,6 +54,7 @@ export interface YearlyPlayer {
   year: number;
   yearlyLeagueId?: string;
   stats: ExtendedBatterStats;
+  runnerStats?: IndividualRunnerStats | null;
   creatorId: string;
 }
 

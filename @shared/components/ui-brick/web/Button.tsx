@@ -15,7 +15,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ children, style, no
             style={{ 
                 ...styles.button, 
                 fontFamily: vars.font,
-                backgroundColor: vars.primary,
                 ...(isHovered && !noHover ? styles.buttonHover : {}), // noHover가 아닐 때만 hover 스타일 추가
                 ...style 
             }}
@@ -32,19 +31,21 @@ const styles: { [key: string]: React.CSSProperties } = {
     button: {
         fontFamily: vars.font,
         fontSize: '15px',
-        color: 'white',
-        border: 'none',
+        color: 'var(--panel-text)',
+        border: '1px solid color-mix(in srgb, var(--panel-text) 18%, transparent)',
         borderRadius: '10px', // Box.jsx와 일치
         padding: '8px 16px',
         margin: 0,
-        boxShadow: '0 4px 6px rgba(103, 153, 250, 0.3)', // 브랜드 색상에 맞춘 부드러운 그림자
+        backgroundColor: 'color-mix(in srgb, var(--panel-surface) 72%, transparent)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
         cursor: 'pointer',
     },
     buttonHover: {
-        backgroundColor: '#5a8be0', // hover 시 약간 더 어두운 색상
-        boxShadow: '0 6px 10px rgba(103, 153, 250, 0.6)', // hover 시 그림자 강조
-        transform: 'translateY(-3px)', // 약간 위로 올라가는 효과
-        transition: 'background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease',
+        backgroundColor: 'color-mix(in srgb, var(--panel-surface) 90%, transparent)',
+        boxShadow: '0 6px 14px rgba(0, 0, 0, 0.18)',
+        transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
     }
 };
 

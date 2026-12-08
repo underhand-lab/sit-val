@@ -1,5 +1,6 @@
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import React, { useState } from 'react';
-import { Box, Select, vars } from '@shared/bridges/UIBridge';
+import { Box, Select } from '@shared/bridges/UIBridge';
 import { RECalculationResult } from '../api/re-league';
 
 interface RE24VisualizerProps {
@@ -20,7 +21,7 @@ const RE24Visualizer: React.FC<RE24VisualizerProps> = ({ data, isLineup = false 
 
   return (
     <>
-      <h3 style={{ margin: '0 0 10px 0' }}>RE24</h3>
+      <h3 className="league-table-heading">RE24</h3>
       
       {isLineup && (
         <Box style={{ marginBottom: '10px' }}>
@@ -36,33 +37,35 @@ const RE24Visualizer: React.FC<RE24VisualizerProps> = ({ data, isLineup = false 
         </Box>
       )}
 
-      <table className="re-table">
-        <thead>
-          <tr>
-            <th style={{backgroundColor: vars.background}}>주자 상태</th>
-            <th style={{backgroundColor: vars.background}}>0 아웃</th>
-            <th style={{backgroundColor: vars.background}}>1 아웃</th>
-            <th style={{backgroundColor: vars.background}}>2 아웃</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 8 }).map((_, j) => {
-            const getValue = (idx: number) => {
-                const val = R[idx];
-                return (Array.isArray(val) ? val[0] : val).toFixed(3);
-            };
-
-            return (
-              <tr key={j}>
-                <td className="runner-state">{runnerStates[j]}</td>
-                <td>{getValue(j)}</td>
-                <td>{getValue(j + 8)}</td>
-                <td>{getValue(j + 16)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <TableScrollFade>
+        <table className="re-table">
+          <thead>
+            <tr>
+              <th>주자 상태</th>
+              <th>0 아웃</th>
+              <th>1 아웃</th>
+              <th>2 아웃</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 8 }).map((_, j) => {
+              const getValue = (idx: number) => {
+                  const val = R[idx];
+                  return (Array.isArray(val) ? val[0] : val).toFixed(3);
+              };
+  
+              return (
+                <tr key={j}>
+                  <td className="runner-state">{runnerStates[j]}</td>
+                  <td>{getValue(j)}</td>
+                  <td>{getValue(j + 8)}</td>
+                  <td>{getValue(j + 16)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScrollFade>
     </>
   );
 };

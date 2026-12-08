@@ -93,7 +93,7 @@ function GenericPanelLayoutComponent<T>(
   }), [groups, rowSizesMap]);
 
   return (
-    <Div className="generic-panel-container" data-resize-locked={popupOpen || undefined} {...tabPointerHandlers} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative', backgroundColor: vars.background, boxSizing: 'border-box', paddingInline: panelGap, paddingBottom: panelGap, ...props.style }}>
+    <Div className="generic-panel-container" data-resize-locked={popupOpen || undefined} {...tabPointerHandlers} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative', backgroundColor: vars.background, boxSizing: 'border-box', paddingInline: panelGap / 4, paddingBottom: panelGap / 4, ...props.style }}>
       <Group
         orientation="horizontal"
         disabled={popupOpen}

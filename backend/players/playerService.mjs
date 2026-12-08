@@ -31,6 +31,7 @@ function mapPlayerSeason(row, name, teamIds = []) {
     year: item.year,
     yearlyLeagueId: item.league_season_id,
     stats: item.stats,
+    runnerStats: row.runner_stats ?? null,
     creatorId: item.creator_id || '',
   };
 }
@@ -78,7 +79,7 @@ export async function handlePlayerOperation(client, operation, args = {}, access
     }
     case 'saveYearlyPlayer': {
       const user = await requireUser(client, accessToken);
-      const { name, yearlyTeamIds = [], ...tableData } = args.data;
+      const { name, yearlyTeamIds = [], runnerStats, ...tableData } = args.data;
       if (name) {
         const { error } = await client.from('players').upsert({ id: args.data.playerId, name });
         if (error) throw error;
@@ -87,6 +88,7 @@ export async function handlePlayerOperation(client, operation, args = {}, access
       const payload = {
         ...flattenBatterStats(tableData), player_id: args.data.playerId,
         league_season_id: args.data.yearlyLeagueId || null, creator_id: user.id,
+        ...(runnerStats === undefined ? {} : { runner_stats: runnerStats }),
       };
       const ownsExisting = existing?.creatorId === user.id;
       const targetId = ownsExisting ? args.data.id : `${args.data.playerId}-${args.data.year}-${Date.now()}`;

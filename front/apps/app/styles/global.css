@@ -132,22 +132,101 @@ summary h1 {
   font-size: 20px;
 }
 
+.league-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0;
+}
+
+.league-table-heading + .table-scroll-fade {
+  margin-top: 12px;
+}
+
+.league-table-heading + .table-scroll-fade > table {
+  margin: 0;
+}
+
 table {
   width: 100%;
   margin: 20px 0;
   table-layout: fixed;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--panel-border, #ccc);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table-scroll-fade {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll-fade[data-overflow]:not([data-overflow="none"]) {
+  padding-bottom: 12px;
+}
+
+.table-scroll-fade[data-overflow]:not([data-overflow="none"]) > table {
+  mask-size: var(--table-scroll-width) 100%;
+  mask-position: var(--table-scroll-offset) 0;
+  mask-repeat: no-repeat;
+  --fade-width: min(20px, 50%);
+  -webkit-mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
+    black calc(100% - var(--fade-width)), var(--fade-right, black));
+  mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
+    black calc(100% - var(--fade-width)), var(--fade-right, black));
+}
+
+.table-scroll-fade[data-overflow="left"],
+.table-scroll-fade[data-overflow="both"] {
+  --fade-left: transparent;
+}
+
+.table-scroll-fade[data-overflow="right"],
+.table-scroll-fade[data-overflow="both"] {
+  --fade-right: transparent;
+}
+
+.table-scroll-fade > table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+  border: 1px solid var(--panel-border, #ccc);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table-scroll-fade th,
+.table-scroll-fade td {
+  white-space: nowrap;
+  border-top: 0;
+  border-left: 0;
+}
+
+.table-scroll-fade tr > :last-child {
+  border-right: 0;
+}
+
+.table-scroll-fade table > :last-child > tr:last-child > * {
+  border-bottom: 0;
 }
 
 th,
 td {
-  border: 1px solid #ddd;
+  border: 1px solid var(--panel-border, #ccc);
   padding: 8px;
   overflow-x: auto;
+  text-align: center;
 }
 
 th {
-  background-color: #f2f2f2;
+  background-color: #2c384b;
+  color: #fff;
+  text-align: center;
 }
 
 .text-left {

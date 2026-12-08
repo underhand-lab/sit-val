@@ -1,8 +1,9 @@
-import { createFundamentalMatrix, getExpectedRewards, getVariance }
+import { createTransientSystem, solveExpectedRewards, solveExpectedVisits, getVariance }
     from "@sit-val/lib/markov/markov-mrp";
 import { matrixBuilder, StateManager } from "@sit-val/lib/matrix-builder";
 import * as TransitionEngine from "@sit-val/lib/transition-engine";
 import { RunnerStats } from "@sit-val/types/RunnerStats";
+import type { MatrixCalculator } from "@sit-val/lib/markov/matrix-calculator";
 
 const stateManager: StateManager = {
     getIndex(b_idx: number, out: number, b3: number, b2: number, b1: number): number {
@@ -37,15 +38,21 @@ export interface LineupCalculationResult {
     pa_vector: number[];
     leadoff_vector: number[];
     total_re: number;
+    individualRunnerAnalysis?: {
+        stateCount: number;
+        transitionCount: number;
+        inningEndProbabilities: number[][];
+    };
 }
 
 /**
  * 9인 라인업의 기대 득점(RE) 및 관련 통계 지표를 계산합니다.
  */
-export function calculateLineupRE(
+export async function calculateLineupRE(
     lineup_abilities: Record<string, number>[], 
-    runner_ability: RunnerStats
-): LineupCalculationResult {
+    runner_ability: RunnerStats,
+    calculator: MatrixCalculator
+): Promise<LineupCalculationResult> {
     const transitionEngine = new TransitionEngine.Standard();
     const { P, R, R_sq } = matrixBuilder(
         lineup_abilities,
@@ -58,16 +65,24 @@ export function calculateLineupRE(
     const N_SIZE = 216;
     const END_STATE = N_SIZE;
 
-    const N_mat = createFundamentalMatrix(P, N_SIZE);
-    
-    // matrixBuilder에서 생성된 R, R_sq는 [N][1] 형태이므로 1차원 배열로 변환하여 MRP 엔진에 전달
-    const R_flat = R.map(r => r[0]);
-    const R_sq_flat = R_sq.map(r => r[0]);
-
-    const RE = getExpectedRewards(N_mat, R_flat);
-    const variance = getVariance(P, N_mat, R_flat, R_sq_flat, RE, N_SIZE);
-
-    const N = N_mat.toArray() as number[][];
+    const factorization = await calculator.factor(createTransientSystem(P, N_SIZE));
+    const { RE, variance, startVisitRows } = await (async () => {
+        try {
+            const rewards = R.map(row => row[0]);
+            const RE = await solveExpectedRewards(factorization, rewards);
+            const variance = await getVariance(P, factorization, rewards, R_sq.map(row => row[0]), RE, N_SIZE, calculator);
+            const visits = await Promise.allSettled(Array.from({ length: L }, (_, batter) =>
+                solveExpectedVisits(factorization, N_SIZE, stateManager.getIndex(batter, 0, 0, 0, 0))
+            ));
+            const startVisitRows = visits.map(result => {
+                if (result.status === 'rejected') throw result.reason;
+                return result.value;
+            });
+            return { RE, variance, startVisitRows };
+        } finally {
+            factorization.dispose?.();
+        }
+    })();
 
     /* ================================
      * [0] 상태 캐싱
@@ -112,7 +127,7 @@ export function calculateLineupRE(
             const currBatter = batterIndexOfState[i];
             const nextLeadoff = (currBatter + 1) % L;
 
-            T[b][nextLeadoff] += N[startNode][i] * probEnd;
+            T[b][nextLeadoff] += startVisitRows[b][i] * probEnd;
         }
     }
 
@@ -139,7 +154,7 @@ export function calculateLineupRE(
             const startNode = stateManager.getIndex(b, 0, 0, 0, 0);
             totalRE += pStart * RE[startNode];
 
-            const N_row = N[startNode];
+            const N_row = startVisitRows[b];
             for (let j = 0; j < N_SIZE; j++) {
                 pa_vector[batterIndexOfState[j]] += pStart * N_row[j];
             }

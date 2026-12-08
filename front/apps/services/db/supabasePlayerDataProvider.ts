@@ -1,0 +1,168 @@
+import type { Player, YearlyLeague, YearlyPlayer, YearlyTeam } from '@packages/sit-val/types/Database';
+import { supabase } from '../supabaseClient';
+import { authRepository } from './authRepository';
+import { flattenBatterStats, transformBatterStats } from './mappers';
+import type { NamedYearlyPlayer, PlayerDataProvider, PlayerSaveData } from './playerDataProvider';
+
+const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = []): NamedYearlyPlayer => {
+  const transformed = transformBatterStats(row)!;
+  return {
+    id: transformed.id,
+    playerId: transformed.player_id,
+    name: name || transformed.name || '알 수 없음',
+    yearlyTeamIds: teamIds,
+    year: transformed.year,
+    yearlyLeagueId: transformed.league_season_id,
+    stats: transformed.stats,
+    runnerStats: row.runner_stats ?? null,
+    creatorId: transformed.creator_id || '',
+  } as NamedYearlyPlayer;
+};
+
+const rows = async <T>(query: PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> => {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+};
+
+async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer[]> {
+  if (!seasons.length) return [];
+  const ids = seasons.map((row) => row.player_id);
+  const seasonIds = seasons.map((row) => row.id);
+  const [players, links] = await Promise.all([
+    rows(supabase.from('players').select('id, name').in('id', ids)),
+    rows(supabase.from('player_team_seasons').select('player_season_id, team_season_id').in('player_season_id', seasonIds)),
+  ]);
+  const names = new Map(players.map((item) => [item.id, item.name]));
+  const teams = new Map<string, string[]>();
+  links.forEach((link) => teams.set(link.player_season_id, [...(teams.get(link.player_season_id) || []), link.team_season_id]));
+  return seasons.map((row) => mapSeason(row, names.get(row.player_id), teams.get(row.id) || []));
+}
+
+const requireUser = async () => {
+  const user = await authRepository.getCurrentUser();
+  if (!user) throw new Error('로그인이 필요합니다.');
+  return user;
+};
+
+export const supabasePlayerDataProvider: PlayerDataProvider = {
+  async getYearlyPlayerById(id) {
+    const seasons = await rows(supabase.from('player_seasons').select('*').eq('id', id).limit(1));
+    return (await relate(seasons))[0] || null;
+  },
+
+  async saveYearlyPlayer(data: PlayerSaveData) {
+    const user = await requireUser();
+    const existing = data.id ? await this.getYearlyPlayerById(data.id) : null;
+    if (data.name) {
+      const { error } = await supabase.from('players').upsert({ id: data.playerId, name: data.name });
+      if (error) throw error;
+    }
+    const { name: _name, yearlyTeamIds = [], runnerStats, ...tableData } = data;
+    const payload = {
+      ...flattenBatterStats(tableData), player_id: data.playerId,
+      league_season_id: data.yearlyLeagueId || null, creator_id: user.id,
+      ...(runnerStats === undefined ? {} : { runner_stats: runnerStats }),
+    };
+    const ownsExisting = existing?.creatorId === user.id;
+    const targetId = ownsExisting ? data.id : `${data.playerId}-${data.year}-${Date.now()}`;
+    const write = ownsExisting
+      ? supabase.from('player_seasons').update(payload).eq('id', targetId).eq('creator_id', user.id)
+      : supabase.from('player_seasons').insert([{ ...payload, id: targetId }]);
+    const { error } = await write;
+    if (error) throw error;
+    const { error: deleteError } = await supabase.from('player_team_seasons').delete().eq('player_season_id', targetId);
+    if (deleteError) throw deleteError;
+    if (yearlyTeamIds.length) {
+      const links = yearlyTeamIds.map((teamSeasonId, index) => ({
+        id: `${targetId}-${index}`, player_season_id: targetId, team_season_id: teamSeasonId,
+      }));
+      const { error: insertError } = await supabase.from('player_team_seasons').insert(links);
+      if (insertError) throw insertError;
+    }
+    return { mode: ownsExisting ? 'modify' : 'fork', id: targetId };
+  },
+
+  async deleteYearlyPlayer(id) {
+    const user = await requireUser();
+    const { error } = await supabase.from('player_seasons').delete().eq('id', id).eq('creator_id', user.id);
+    if (error) throw error;
+  },
+
+  async search(query) {
+    const pattern = `%${query}%`;
+    const numericYear = Number.parseInt(query, 10) || 0;
+    const [players, teams, leagues] = await Promise.all([
+      rows(supabase.from('players').select('*').ilike('name', pattern)),
+      rows(supabase.from('teams').select('*').ilike('name', pattern)),
+      rows(supabase.from('league_seasons').select('*').or(`league_id.ilike.${pattern},year.eq.${numericYear}`)),
+    ]);
+    return { players, teams, yearlyLeagues: leagues.map((row) => ({
+      id: row.id, leagueId: row.league_id, year: row.year,
+      stats: transformBatterStats(row)?.stats, creatorId: row.creator_id || '',
+    } as YearlyLeague)) };
+  },
+
+  async getYearlyPlayerData(playerId, year) {
+    const players = await rows(supabase.from('players').select('*').eq('id', playerId).limit(1));
+    if (!players[0]) return null;
+    const seasons = await rows(supabase.from('player_seasons').select('*').eq('player_id', playerId).eq('year', year).limit(1));
+    if (!seasons[0]) return null;
+    const leagues = await rows(supabase.from('league_seasons').select('*').eq('year', year).eq('league_id', 'league-kbo').limit(1));
+    return {
+      player: players[0] as Player,
+      playerStats: mapSeason(seasons[0], players[0].name),
+      leagueStats: leagues[0] ? {
+        id: leagues[0].id, leagueId: leagues[0].league_id, year: leagues[0].year,
+        stats: transformBatterStats(leagues[0])?.stats, creatorId: leagues[0].creator_id || '',
+      } as YearlyLeague : null,
+    };
+  },
+
+  async getPlayersWithYearlyStats(year) {
+    return relate(await rows(supabase.from('player_seasons').select('*').eq('year', year)));
+  },
+
+  async getAllYearlyPlayersWithNames() {
+    return relate(await rows(supabase.from('player_seasons').select('*')));
+  },
+
+  async getRecentYearlyPlayersWithNames(limit = 5) {
+    return relate(await rows(supabase.from('player_seasons').select('*').order('year', { ascending: false }).order('id', { ascending: false }).limit(limit)));
+  },
+
+  async getMyYearlyPlayersWithNames(limit = 5) {
+    const user = await requireUser();
+    return relate(await rows(supabase.from('player_seasons').select('*').eq('creator_id', user.id)
+      .order('year', { ascending: false }).order('id', { ascending: false }).limit(limit)));
+  },
+
+  async getTeamWithPlayers(teamId, year) {
+    const teamSeasons = await rows(supabase.from('team_seasons').select('*').eq('team_id', teamId).eq('year', year).limit(1));
+    const team = teamSeasons[0];
+    if (!team) return { team: null, players: [] };
+    const links = await rows(supabase.from('player_team_seasons').select('player_season_id').eq('team_season_id', team.id));
+    const seasons = links.length ? await rows(supabase.from('player_seasons').select('*').in('id', links.map((link) => link.player_season_id))) : [];
+    const players = await relate(seasons);
+    return {
+      team: { id: team.id, teamId: team.team_id, yearlyLeagueId: team.league_season_id, year: team.year,
+        creatorId: team.creator_id || '', defaultLineupId: team.default_lineup_id || null } as YearlyTeam,
+      players: players.map((player) => ({ ...player, yearlyTeamIds: [team.id] })),
+    };
+  },
+
+  async getPlayers() {
+    const players = await rows(supabase.from('players').select('*'));
+    return players.map(({ id, name, position, bats, throws }) => ({ id, name, position, bats, throws } as Player));
+  },
+
+  async addPlayer(player) {
+    await requireUser();
+    const { error } = await supabase.from('players').insert([player]);
+    if (error) throw error;
+  },
+
+  getYearlyPlayers(year) {
+    return this.getPlayersWithYearlyStats(year);
+  },
+};

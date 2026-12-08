@@ -1,35 +1,68 @@
-import React from 'react';
-import { Div, H3, Button, vars } from '@shared/bridges/UIBridge';
+import React, { useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { analysisNavigationSlotId } from './Navigation';
+import { AnalysisStatus } from './AnalysisStatus';
+import { H3, vars } from '@shared/bridges/UIBridge';
 
 interface PageHeaderProps {
   title: string;
   subTitle: string;
-  onSave?: () => void;
-  showSave?: boolean;
-  isSaveDisabled?: boolean;
-  showEditToggle?: boolean;
-  onEditToggle?: () => void;
-  isEditMode?: boolean;
+  loading: boolean;
+  error: string;
 }
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, subTitle, isEditMode = false, onEditToggle, onSave, showSave, isSaveDisabled, showEditToggle = false }) => (
-  <Div style={{ padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-    <Div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px', flex: 1 }}> {/* 텍스트 컨테이너가 줄어들 수 있도록 설정 */}
-      <H3 style={{ margin: 0, whiteSpace: 'normal', overflowWrap: 'break-word' }}>{title}</H3> {/* 제목 텍스트 줄 바꿈 허용 */}
-      <p style={{ color: '#666', fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{subTitle}</p> {/* 부제목 텍스트 줄 바꿈 허용 */}
-    </Div>
-    <Div style={{ display: 'flex', gap: '8px' }}>
-      {showSave && (
-        <Button onClick={onSave} disabled={isSaveDisabled} style={{ backgroundColor: isSaveDisabled ? '#ccc' : vars.primary, color: 'white', cursor: isSaveDisabled ? 'not-allowed' : 'pointer' }}>저장</Button>
-      )}
-      {showEditToggle && onEditToggle ? (
-        <Button 
-          onClick={onEditToggle} 
-          style={{ backgroundColor: isEditMode ? '#666' : vars.primary, color: 'white' }}
-        >
-          {isEditMode ? '취소' : '편집'}
-        </Button>
-      ) : null}
-    </Div>
-  </Div>
-);
+function CopyId({ id }: { id: string }) {
+  const [message, setMessage] = useState('');
+
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setMessage('ID를 복사했습니다.');
+    } catch {
+      setMessage('ID를 복사하지 못했습니다.');
+    }
+  }
+
+  return (
+    <span style={{ display: 'inline-flex', flexShrink: 0 }}>
+      <button
+        type="button"
+        aria-label="ID 복사"
+        title={message || 'ID 복사'}
+        onClick={copyId}
+        style={{
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0, width: 28, height: 28, margin: 0, padding: 0,
+          background: 'transparent', color: 'inherit', cursor: 'pointer',
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="8" y="8" width="13" height="13" rx="2" />
+          <path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2" />
+        </svg>
+      </button>
+      <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
+        {message}
+      </span>
+    </span>
+  );
+}
+
+export function PageHeader({ title, subTitle, loading, error }: PageHeaderProps) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    setSlot(document.getElementById(analysisNavigationSlotId));
+  }, []);
+
+  if (!slot) return null;
+
+  return createPortal(
+    <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: vars.text }}>
+      <H3 title={title} style={{ margin: 0, fontSize: 15, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{title}</H3>
+      {subTitle && <CopyId key={subTitle} id={subTitle} />}
+      <AnalysisStatus loading={loading} error={error} />
+    </div>,
+    slot,
+  );
+}

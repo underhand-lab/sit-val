@@ -1,9 +1,6 @@
 import React, {
-  useState,
-  useEffect,
   useRef,
   useCallback,
-  useMemo,
   memo,
 } from "react";
 import { Button, Div, vars, Modal } from "@shared/bridges/UIBridge";
@@ -11,7 +8,6 @@ import {
   GenericPanelLayout,
   SerializedPanelLayout,
   GenericPanelLayoutHandle,
-  PanelLayout,
 } from "@packages/panel-layout/components/GenericPanelLayout";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
@@ -75,10 +71,8 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     });
 
     const {
-      initialLayout,
       reconciledTools,
       isLayoutReady,
-      setIsLayoutReady,
       handleLayoutChange,
       layoutToInject,
     } = useVisualizerToolsAndLayout({
@@ -109,6 +103,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
                 width: "100%",
                 height: "100%",
                 overflowY: "auto",
+                scrollbarGutter: "stable",
                 backgroundColor: vars.box,
                 padding: "24px",
                 boxSizing: "border-box",
@@ -134,6 +129,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
                 width: "100%",
                 height: "100%",
                 overflowY: "auto",
+                scrollbarGutter: "stable",
                 backgroundColor: vars.box,
                 padding: "24px",
                 boxSizing: "border-box",
@@ -143,6 +139,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
                 data={data}
                 {...(tool.props || {})}
                 {...commonItemProps}
+                {...tool.liveProps}
               />
             </Div>
           );
@@ -225,7 +222,6 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
             // 엔진이 내부 상태(현재 배치)를 유지하도록 합니다.
             layout={layoutToInject}
             onLayoutChange={handleLayoutChange}
-            onLayoutChangeEnd={handleLayoutChange}
           />
         </Div>
 
