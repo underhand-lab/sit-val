@@ -10,7 +10,7 @@ import { openLoginModal } from '@front/apps/services/authModal';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { useNavigate } from 'react-router-dom';
-import { PageToolOption } from '@front/apps/pages/types/pageTools';
+import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 
 export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
@@ -49,7 +49,7 @@ function createPlaceholderPlayer(pageId: string | undefined, slot: number, year:
 export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTools, setActiveTools] = useState<PageToolOption[]>(initialTools);
+  const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
   const [availablePlayers, setAvailablePlayers] = useState<LineupPlayerDisplay[]>(db.getSyncCache<LineupPlayerDisplay[]>('allYearlyPlayersWithNames') || []);
   const [currentLineupPlayers, setCurrentLineupPlayers] = useState<LineupPlayerDisplay[]>([]);
   const [lineupOrder, setLineupOrder] = useState<string[]>([]);
@@ -173,7 +173,8 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   }, [analysisResult, lineupInputs]);
 
   const addTool = useCallback((option: PageToolOption) => {
-    setActiveTools((prev) => [...prev, option]);
+    const tool = createPageTool(option);
+    setActiveTools((prev) => [...prev, tool]);
     setIsToolMenuOpen(false);
   }, []);
 

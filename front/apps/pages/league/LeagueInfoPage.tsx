@@ -1,3 +1,4 @@
+import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Div, Button, InputNumber } from '@shared/bridges/UIBridge';
@@ -107,14 +108,14 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	React.useEffect(() => {
 		if (!startInEditMode) return;
 		if (activeTools.some((tool) => tool.type.startsWith('league-') && tool.type.endsWith('-editor'))) return;
-		setActiveTools([...activeTools, ...editorToolOptions]);
+		setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
 	}, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
 
 	React.useEffect(() => {
 		setActiveTools((prev: any[]) =>
 			prev.map((tool) => {
 				const latestOption = editorToolOptions.find((option) => option.type === tool.type);
-				return latestOption ? { ...tool, ...latestOption } : tool;
+				return latestOption ? { ...tool, ...latestOption, id: tool.id } : tool;
 			})
 		);
 	}, [editorToolOptions, setActiveTools]);

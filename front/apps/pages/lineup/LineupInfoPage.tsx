@@ -1,3 +1,4 @@
+import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { Div } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../../common/components/PageHeader';
@@ -118,14 +119,14 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	React.useEffect(() => {
 		if (!startInEditMode) return;
 		if (activeTools.some((tool) => ['lineup-editor', 'lineup-player-editor', 'lineup-runner-editor'].includes(tool.type))) return;
-		setActiveTools([...activeTools, ...editorToolOptions]);
+		setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
 	}, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
 
 	React.useEffect(() => {
 		setActiveTools((prev: any[]) =>
 			prev.map((tool) => {
 				const latestOption = editorToolOptions.find((option) => option.type === tool.type);
-				return latestOption ? { ...tool, ...latestOption } : tool;
+				return latestOption ? { ...tool, ...latestOption, id: tool.id } : tool;
 			})
 		);
 	}, [editorToolOptions, setActiveTools]);

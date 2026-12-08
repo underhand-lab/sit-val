@@ -7,7 +7,7 @@ import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
 import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
 import { YearlyLeague, YearlyPlayer } from '@front/apps/types/Database';
-import { PageToolOption } from '@front/apps/pages/types/pageTools';
+import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 import { useNavigate } from 'react-router-dom';
 import { openLoginModal } from '@front/apps/services/authModal';
 
@@ -41,7 +41,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [playerName, setPlayerName] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
-  const [activeTools, setActiveTools] = useState<PageToolOption[]>(initialTools);
+  const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
   const [analysisResult, setAnalysisResult] = useState<RECalculationResult | null>(null);
   const [analysisError, setAnalysisError] = useState('');
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
@@ -135,7 +135,8 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   }, [analysisResult, leagueData]);
 
   const addTool = useCallback((option: PageToolOption) => {
-    setActiveTools((prev) => [...prev, option]);
+    const tool = createPageTool(option);
+    setActiveTools((prev) => [...prev, tool]);
     setIsToolMenuOpen(false);
   }, []);
 

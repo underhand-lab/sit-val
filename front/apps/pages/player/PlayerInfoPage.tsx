@@ -1,3 +1,4 @@
+import { createPageTool } from '../types/pageTools';
 import { YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
 import { Button, Div, InputNumber, SearchableSelect } from '@shared/bridges/UIBridge';
 import BatterInput from '@sit-val/components/BatterInput';
@@ -125,14 +126,14 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   useEffect(() => {
     if (!startInEditMode) return;
     if (activeTools.some((tool) => tool.type === 'player-meta-editor' || tool.type === 'player-batter-editor')) return;
-    setActiveTools([...activeTools, ...editorToolOptions]);
+    setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
   }, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
 
   useEffect(() => {
     setActiveTools((prev: any[]) =>
       prev.map((tool) => {
         const latestOption = editorToolOptions.find((option) => option.type === tool.type);
-        return latestOption ? { ...tool, ...latestOption } : tool;
+        return latestOption ? { ...tool, ...latestOption, id: tool.id } : tool;
       })
     );
   }, [editorToolOptions, setActiveTools]);
