@@ -11,6 +11,7 @@ import { PageHeader } from '../../common/components/PageHeader';
 import { db } from '../../services/db';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 import { INITIAL_BATTER_STATS } from '../hooks/usePlayerPageModel';
+import { calculateBasicStats } from '../../common/api/baseball';
 
 interface PlayerInfoPageProps {
   id: string;
@@ -67,8 +68,9 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   }, []);
 
   const commonItemProps = useMemo(() => ({
-    batterStats: new BatterStats(currentBatterStats || playerInfo?.stats || INITIAL_BATTER_STATS)
-  }), [currentBatterStats, playerInfo]);
+    batterStats: new BatterStats(currentBatterStats || playerInfo?.stats || INITIAL_BATTER_STATS),
+    leagueBasic: leagueData ? calculateBasicStats(new BatterStats(leagueData.stats)) : undefined,
+  }), [currentBatterStats, playerInfo, leagueData]);
 
   const leagueOptions = useMemo(() => [
     { label: '선택 안함', value: '' },
