@@ -28,7 +28,7 @@ const PlayerBasicVisualizer: React.FC<PlayerBasicVisualizerProps> = ({ batterSta
         <H3 style={{ margin: '0 0 15px 0', fontSize: '1em', textAlign: 'left' }}>기본 타격 지표</H3>
         <TableScrollFade style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
           <table style={{ width: 'max-content', minWidth: '100%', margin: 0, tableLayout: 'auto' }}>
-            <thead><tr>{labels.map(label => <th key={label} style={{ backgroundColor: 'var(--panel-box)', textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
+            <thead><tr>{labels.map(label => <th key={label} style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
             <tbody><tr>{values.map((value, index) => <td key={index} style={{ color: colors[index], fontWeight: 'bold', whiteSpace: 'nowrap' }}>{value}</td>)}</tr></tbody>
           </table>
         </TableScrollFade>

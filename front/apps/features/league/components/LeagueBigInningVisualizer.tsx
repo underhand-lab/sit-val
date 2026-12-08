@@ -61,10 +61,10 @@ const LeagueBigInningVisualizer: React.FC<LeagueBigInningVisualizerProps> = ({ d
         <table className="re-table">
           <thead>
             <tr>
-              <th style={{ backgroundColor: 'var(--panel-background)', color: 'var(--panel-text)' }}>주자 상태</th>
-              <th style={{ backgroundColor: 'var(--panel-background)', color: 'var(--panel-text)' }}>0 아웃</th>
-              <th style={{ backgroundColor: 'var(--panel-background)', color: 'var(--panel-text)' }}>1 아웃</th>
-              <th style={{ backgroundColor: 'var(--panel-background)', color: 'var(--panel-text)' }}>2 아웃</th>
+              <th>주자 상태</th>
+              <th>0 아웃</th>
+              <th>1 아웃</th>
+              <th>2 아웃</th>
             </tr>
           </thead>
           <tbody>

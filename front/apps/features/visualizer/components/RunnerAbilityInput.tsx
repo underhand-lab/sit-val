@@ -36,16 +36,16 @@ export function RunnerAbilityInput({ runnerStats, onRunnerChange, common, includ
               <TableScrollFade style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
                 <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0 0', tableLayout: 'fixed', textAlign: 'left' }}>
                   <thead><tr>
-                    <th style={{ minWidth: '120px', padding: '4px 8px', backgroundColor: 'var(--panel-box)', textAlign: 'center' }}>상황</th>
+                    <th style={{ minWidth: '120px', padding: '4px 8px', textAlign: 'center' }}>상황</th>
                     {Array.from({ length: Math.max(...rows.map(row => row.inputs.length)) }, (_, index) => (
-                      <th key={index} style={{ width: '112px', padding: '4px 3px', backgroundColor: 'var(--panel-box)', textAlign: 'center' }}>
+                      <th key={index} style={{ width: '112px', padding: '4px 3px', textAlign: 'center' }}>
                         {rows.find(row => row.inputs[index])?.inputs[index][1] ?? ''}
                       </th>
                     ))}
                   </tr></thead>
                   <tbody>{rows.map(row => (
                     <tr key={row.label}>
-                      <th scope="row" style={{ padding: '4px 8px', backgroundColor: 'var(--panel-box)', textAlign: 'center' }}>{row.label}</th>
+                      <th scope="row" style={{ padding: '4px 8px', textAlign: 'center' }}>{row.label}</th>
                       {Array.from({ length: Math.max(...rows.map(item => item.inputs.length)) }, (_, index) => {
                         const input = row.inputs[index];
                         if (!input) return <td key={index} style={{ width: '112px', padding: '4px 3px' }} />;

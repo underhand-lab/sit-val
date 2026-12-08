@@ -1,6 +1,5 @@
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import React from 'react';
-import { vars } from "@shared/bridges/UIBridge";
 import { RECalculationResult } from '../api/re-league';
 
 interface RunValueVisualizerProps {
@@ -33,8 +32,8 @@ const RunValueVisualizer: React.FC<RunValueVisualizerProps> = ({ data }) => {
         <table className="re-table">
           <thead>
             <tr>
-              <th style={{backgroundColor: vars.background}}>타구</th>
-              <th style={{backgroundColor: vars.background}}>가치</th>
+              <th>타구</th>
+              <th>가치</th>
             </tr>
           </thead>
           <tbody>
