@@ -7,6 +7,8 @@ import * as TransitionEngine from '@sit-val/lib/transition-engine';
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
 import { calculateRE } from './calculate-re';
 import { calculateLineupRE } from './calculate-lineup-re';
+import { selectMatrixCalculator } from '@sit-val/lib/markov/select-matrix-calculator';
+import type { MatrixCalculator } from '@sit-val/lib/markov/matrix-calculator';
 
 export type AnalysisInput =
   | { type: 'calculate-re'; batterAbility: Record<string, number>; runnerAbility: RunnerStats }
@@ -40,18 +42,22 @@ function validateBatterAbility(value: Record<string, number>) {
   }
 }
 
-export function runAnalysis(request: AnalysisRequest): AnalysisResponse {
+async function calculateAnalysis(request: AnalysisRequest, calculator: MatrixCalculator): Promise<AnalysisResponse> {
   try {
     validateRunnerAbility(request.runnerAbility);
     const engine = new TransitionEngine.Standard();
     if (request.type === 'calculate-re') {
       validateBatterAbility(request.batterAbility);
-      return { id: request.id, result: calculateRE(request.batterAbility, request.runnerAbility, engine) };
+      return { id: request.id, result: await calculateRE(request.batterAbility, request.runnerAbility, engine, calculator) };
     }
     if (request.lineupAbilities.length !== 9) throw new Error('라인업은 9명의 타자로 구성해야 합니다.');
     request.lineupAbilities.forEach(validateBatterAbility);
-    return { id: request.id, result: calculateLineupRE(request.lineupAbilities, request.runnerAbility) };
+    return { id: request.id, result: await calculateLineupRE(request.lineupAbilities, request.runnerAbility, calculator) };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : '분석 계산에 실패했습니다.' };
   }
+}
+
+export async function runAnalysis(request: AnalysisRequest): Promise<AnalysisResponse> {
+  return calculateAnalysis(request, selectMatrixCalculator());
 }

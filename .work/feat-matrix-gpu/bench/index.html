@@ -1,0 +1,6 @@
+<!doctype html><title>GPU lineup benchmark</title><pre>Running</pre><script type="module">
+const out = document.querySelector('pre');
+const worker = new Worker(new URL('./lineup.ts', import.meta.url), {type:'module'});
+worker.onmessage = ({data}) => out.textContent = JSON.stringify(data,null,2);
+worker.onerror = event => out.textContent = event.message || 'Worker failed';
+</script>
