@@ -23,6 +23,7 @@ export default function AppShell(): React.JSX.Element {
           flexDirection: "column",
           background: vars.background,
           "--panel-background": vars.background,
+          "--panel-border": vars.surface,
           "--panel-surface": vars.surface,
           "--panel-box": vars.box,
           "--panel-text": vars.text,
