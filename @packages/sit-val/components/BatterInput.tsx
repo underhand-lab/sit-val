@@ -1,3 +1,4 @@
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import React, { useState, useImperativeHandle, forwardRef, useEffect, ChangeEvent, useMemo } from 'react';
 import { InputNumber } from '@shared/bridges/UIBridge';
 
@@ -36,19 +37,15 @@ const BatterInput = forwardRef<BatterInputHandle, BatterInputProps>(({ onDataCha
 
   // BatterStats 인스턴스를 통해 pa 자동 계산 활용
   const statsInstance = useMemo(() => new BatterStats(stats), [stats]);
-  const pa = statsInstance.pa;
+  const inputGroups = [
+    { label: '안타·출루', fields: [
+      ['bb', '볼넷'], ['hbp', '사구'], ['1B', '1루타'], ['2B', '2루타'], ['3B', '3루타'], ['hr', '홈런'],
+    ] },
+    { label: '아웃·희생', fields: [
+      ['so', '삼진 아웃'], ['go', '땅볼 아웃'], ['fo', '뜬공 아웃'], ['sf', '희생플라이'], ['sh', '희생번트'],
+    ] },
+  ] as const;
 
-  const hits = (statsInstance['1B'] || 0) + (statsInstance['2B'] || 0) + (statsInstance['3B'] || 0) + (statsInstance.hr || 0);
-  const ab_outs = (statsInstance.so || 0) + (statsInstance.go || 0) + ((statsInstance.fo || 0) - (statsInstance.sf || 0));
-  const ab = hits + ab_outs;
-
-  const ob = hits + (statsInstance.bb || 0) + (statsInstance.hbp || 0);
-  const tb = (statsInstance['1B'] || 0) + (statsInstance['2B'] || 0) * 2 + (statsInstance['3B'] || 0) * 3 + (statsInstance.hr || 0) * 4;
-
-  const avg = ab > 0 ? hits / ab : 0;
-  const obp = pa > 0 ? ob / pa : 0;
-  const slg = ab > 0 ? tb / ab : 0;
-  const ops = obp + slg;
 
   useImperativeHandle(ref, (): BatterInputHandle => ({
     setData: (newData) => setStats(newData),
@@ -84,89 +81,28 @@ const BatterInput = forwardRef<BatterInputHandle, BatterInputProps>(({ onDataCha
     <div
       id={id}
       className="batter-input-container"
-      style={{ flex: 1, overflowY: 'auto' }}
+      style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}
     >
-
-      <div style={{ display: 'flex', flexDirection: 'column', padding: '20px', gap: '20px' }}>
-        <div style={{
-          display: 'flex', flexDirection: 'row', flexWrap: 'wrap',
-          justifyContent: 'center', gap: '15px'
-        }}>
-          <div >타석: {pa}</div>
-          <div >타수: {ab}</div>
-          <div >안타: {hits}</div>
-          <div >출루: {ob}</div>
-          <div >장타수: {tb}</div>
-        </div>
-        <div style={{
-          display: 'flex', flexDirection: 'row', flexWrap: 'wrap',
-          justifyContent: 'center', gap: '15px'
-        }}>
-          <div >타율: {avg.toFixed(3)}</div>
-          <div >출루율: {obp.toFixed(3)}</div>
-          <div >장타율: {slg.toFixed(3)}</div>
-          <div >OPS: {ops.toFixed(3)}</div>
-        </div>
+      <div style={{ display: 'grid', gap: '12px', minWidth: 0 }}>
+        {inputGroups.map(group => (
+          <section key={group.label} style={{ textAlign: 'left', minWidth: 0 }}>
+            <strong>{group.label}</strong>
+            <TableScrollFade style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+              <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>{group.fields.map(([name, label]) => <th key={name} style={{ width: '64px', minWidth: '64px', padding: '4px', backgroundColor: 'var(--panel-box)', textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr>
+                </thead>
+                <tbody><tr>{group.fields.map(([name]) => (
+                  <td key={name} style={{ width: '64px', minWidth: '64px', padding: '4px' }}>
+                    <InputNumber name={name} value={stats[name] || 0} onChange={handleChange} min="0"
+                      aria-label={group.fields.find(([field]) => field === name)?.[1]} style={{ width: '100%', boxSizing: 'border-box' }} />
+                  </td>
+                ))}</tr></tbody>
+              </table>
+            </TableScrollFade>
+          </section>
+        ))}
       </div>
-      <hr />
-
-      {/* 안타 섹션 */}
-      <div>
-        <div className="input-form">
-          <div className="input-group">
-            볼넷
-            <InputNumber name="bb" value={stats.bb} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            사구(HBP)
-            <InputNumber name="hbp" value={stats.hbp || 0} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            1루타
-            <InputNumber name="1B" value={stats['1B']} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            2루타
-            <InputNumber name="2B" value={stats['2B']} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            3루타
-            <InputNumber name="3B" value={stats['3B']} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            홈런
-            <InputNumber name="hr" value={stats.hr} onChange={handleChange} min="0" />
-          </div>
-        </div>
-      </div>
-      <hr />
-
-      {/* 아웃 섹션 */}
-      <div>
-        <div className="input-form">
-          <div className="input-group">
-            삼진 아웃
-            <InputNumber name="so" value={stats.so} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            땅볼 아웃
-            <InputNumber name="go" value={stats.go} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            뜬공 아웃
-            <InputNumber name="fo" value={stats.fo} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            희생플라이
-            <InputNumber name="sf" value={stats.sf || 0} onChange={handleChange} min="0" />
-          </div>
-          <div className="input-group">
-            희생번트
-            <InputNumber name="sh" value={stats.sh || 0} onChange={handleChange} min="0" />
-          </div>
-        </div>
-      </div>
-
     </div>
   );
 });

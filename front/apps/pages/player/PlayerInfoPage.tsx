@@ -79,7 +79,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   ], [yearlyLeagues]);
 
   const editorToolOptions = useMemo(() => {
-    const PlayerMetaEditor: React.FC = () => (
+    const playerInfoContent = (
       <Div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
           <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
@@ -103,17 +103,14 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
             allowCustomValue={false}
           />
         </Div>
-        <Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button onClick={handleEditorSave} disabled={!isMetaValid}>저장</Button>
-        </Div>
       </Div>
     );
 
     return [
-      { type: 'player-meta-editor', name: '기본 정보 편집', Component: PlayerMetaEditor },
-      { type: 'player-batter-editor', name: '선수 능력 편집', Component: PlayerAbilityEditor, liveProps: {
+      { type: 'player-editor', name: '선수 편집', Component: PlayerAbilityEditor, liveProps: {
         stats: currentBatterStats, onChange: setCurrentBatterStats, runnerStats: currentRunnerStats,
         onRunnerChange: setCurrentRunnerStats, common: commonRunnerStats, onSave: handleEditorSave, canSave: isMetaValid,
+        infoContent: playerInfoContent,
       } },
     ];
   }, [commonRunnerStats, currentBatterStats, currentRunnerStats, setCurrentRunnerStats, handleEditorSave, isMetaValid, leagueOptions, playerName, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
@@ -125,7 +122,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
 
   useEffect(() => {
     if (!startInEditMode) return;
-    if (activeTools.some((tool) => tool.type === 'player-meta-editor' || tool.type === 'player-batter-editor')) return;
+    if (activeTools.some((tool) => tool.type === 'player-editor')) return;
     setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
   }, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
 
