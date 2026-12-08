@@ -1,3 +1,4 @@
+import { AnalysisStatus } from '../../common/components/AnalysisStatus';
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -110,8 +111,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 				subTitle={id}
 			/>
 
-			{isAnalysisLoading ? <Div role="status">분석 계산 중...</Div> : null}
-			{analysisError ? <Div role="alert" style={{ color: '#c0392b' }}>{analysisError}</Div> : null}
+			<AnalysisStatus loading={isAnalysisLoading} error={analysisError} />
 			<Div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
 					tools={activeTools} 

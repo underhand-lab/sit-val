@@ -1,3 +1,4 @@
+import { AnalysisStatus } from '../../common/components/AnalysisStatus';
 import { createPageTool } from '../types/pageTools';
 import { YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
 import { Button, Div, InputNumber, SearchableSelect } from '@shared/bridges/UIBridge';
@@ -168,8 +169,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
         title={`${playerName || playerInfo?.name || ''} (${selectedYear})`} 
         subTitle={id} 
       />
-      {isAnalysisLoading ? <Div role="status">분석 계산 중...</Div> : null}
-      {analysisError ? <Div role="alert" style={{ color: '#c0392b' }}>{analysisError}</Div> : null}
+      <AnalysisStatus loading={isAnalysisLoading} error={analysisError} />
       <VisualizerList 
         tools={activeTools} 
         data={mergedVizData} 

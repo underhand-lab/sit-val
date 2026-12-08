@@ -1,3 +1,4 @@
+import { AnalysisStatus } from '../../common/components/AnalysisStatus';
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { Div } from '@shared/bridges/UIBridge';
@@ -90,8 +91,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				title={`${lineupName} (${selectedYear})`}
 				subTitle={id}
 			/> 
-			{isAnalysisLoading ? <Div role="status">분석 계산 중...</Div> : null}
-			{analysisError ? <Div role="alert" style={{ color: '#c0392b' }}>{analysisError}</Div> : null}
+			<AnalysisStatus loading={isAnalysisLoading} error={analysisError} />
 			<VisualizerList 
 				tools={activeTools} 
 				data={vizData} 

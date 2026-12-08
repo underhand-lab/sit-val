@@ -10,32 +10,31 @@ interface LineupVisualizerProps {
 }
 
 const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
-  if (!data) return null;
-  const [ret, basic, batting] = data;
-  const bbRate = basic.pa ? batting.bb / basic.pa : 0;
-  const strikeoutRate = basic.pa ? batting.so / basic.pa : 0;
-  const iso = basic.ab ? basic.slg - basic.avg : 0;
-  const babipDenominator = basic.ab - batting.so - batting.hr + batting.sf;
-  const babip = babipDenominator > 0 ? (basic.h - batting.hr) / babipDenominator : 0;
+  const [ret, basic, batting] = data ?? [];
+  const bbRate = basic?.pa && batting ? batting.bb / basic.pa : 0;
+  const strikeoutRate = basic?.pa && batting ? batting.so / basic.pa : 0;
+  const iso = basic?.ab ? basic.slg - basic.avg : 0;
+  const babipDenominator = basic && batting ? basic.ab - batting.so - batting.hr + batting.sf : 0;
+  const babip = basic && batting && babipDenominator > 0 ? (basic.h - batting.hr) / babipDenominator : 0;
 
-  const expectedRuns = ret.total_re ? ret.total_re.toFixed(3) : '0.000';
+  const expectedRuns = ret?.total_re.toFixed(3) ?? '—';
 
   const basicMetrics = [
-    ['타석', basic.pa],
-    ['타수', basic.ab],
-    ['안타', basic.h],
-    ['출루', basic.ob],
-    ['루타수', basic.tb],
-    ['타율', basic.avg.toFixed(3)],
-    ['출루율', basic.obp.toFixed(3)],
-    ['장타율', basic.slg.toFixed(3)],
-    ['OPS', basic.ops.toFixed(3)],
+    ['타석', basic?.pa],
+    ['타수', basic?.ab],
+    ['안타', basic?.h],
+    ['출루', basic?.ob],
+    ['루타수', basic?.tb],
+    ['타율', basic?.avg.toFixed(3)],
+    ['출루율', basic?.obp.toFixed(3)],
+    ['장타율', basic?.slg.toFixed(3)],
+    ['OPS', basic?.ops.toFixed(3)],
   ] as const;
   const extendedMetrics = [
-    ['BB%', `${(bbRate * 100).toFixed(1)}%`],
-    ['K%', `${(strikeoutRate * 100).toFixed(1)}%`],
-    ['ISO', iso.toFixed(3)],
-    ['BABIP', babip.toFixed(3)],
+    ['BB%', data ? `${(bbRate * 100).toFixed(1)}%` : undefined],
+    ['K%', data ? `${(strikeoutRate * 100).toFixed(1)}%` : undefined],
+    ['ISO', data ? iso.toFixed(3) : undefined],
+    ['BABIP', data ? babip.toFixed(3) : undefined],
   ] as const;
 
   return (
@@ -61,7 +60,7 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
               <tbody>
                 <tr>{metrics.map(([label, value]) => (
                   <td key={label} style={{ color: label === 'OPS' ? vars.primary : vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                    {value}
+                    {value ?? '—'}
                   </td>
                 ))}</tr>
               </tbody>
