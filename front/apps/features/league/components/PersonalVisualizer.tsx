@@ -1,4 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { db } from '../../../services/db';
+import type { NamedYearlyPlayer } from '../../../services/db/playerDataProvider';
+import { SearchableSelect } from '@shared/bridges/UIBridge';
 import { Div, H3, vars } from '@shared/bridges/UIBridge';
 import { BatterStatsData, BatterStats } from '@sit-val/types/BatterStats';
 import { RECalculationResult } from '../api/re-league';
@@ -7,24 +10,43 @@ import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '
 interface PersonalVisualizerProps {
   data: [RECalculationResult, WOBAWeights, number, number, number] | null;
   batterStats?: BatterStatsData;
+  year?: number;
 }
 
-const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterStats: propsBatterStats }) => {
-  if (!propsBatterStats) {
+const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterStats: propsBatterStats, year }) => {
+  const [players, setPlayers] = useState<NamedYearlyPlayer[]>([]);
+  const [selectedPlayerId, setSelectedPlayerId] = useState('');
+
+  useEffect(() => {
+    if (!year) return;
+    db.getPlayersWithYearlyStats(year).then(setPlayers).catch(() => setPlayers([]));
+  }, [year]);
+
+  const selectedPlayer = players.find(player => player.id === selectedPlayerId);
+  if (!players.length) {
     return (
       <Div style={{ padding: '20px', textAlign: 'center' }}>
         <H3 style={{ fontSize: '1em', marginBottom: '10px' }}>개인 타격 가치</H3>
         <p style={{ color: '#666', fontSize: '0.9em' }}>
-          패널 편집에서 리그 타격 성적을 설정하면 개인 가치가 표시됩니다.
+          선택한 연도의 선수 기록을 불러올 수 없습니다.
         </p>
       </Div>
     );
   }
 
   if (!data || !data[0] || !data[1]) return null;
+  if (!selectedPlayer) return (
+    <Div style={{ padding: '16px', display: 'grid', gap: '12px' }}>
+      <H3 style={{ margin: 0 }}>개인 타격 가치</H3>
+      <SearchableSelect value={selectedPlayerId} onChange={setSelectedPlayerId}
+        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: player.name })) }]}
+        searchOptions={players.map(player => ({ value: player.id, label: `${player.name} ${player.year}` }))}
+        placeholder="선수 이름 검색..." allowCustomValue={false} />
+    </Div>
+  );
   const [ret, weights, lgWobaRaw, wOBAScale, runPerPa] = data;
 
-  const stats = useMemo(() => new BatterStats(propsBatterStats), [propsBatterStats]);
+  const stats = useMemo(() => new BatterStats(selectedPlayer.stats), [selectedPlayer]);
 
   const personalWoba = calculateCustomWOBA(weights, stats);
   const personalWobaScaled = personalWoba * wOBAScale;
@@ -42,7 +64,11 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
 
   return (
     <Div className="result-personal">
-      <H3 style={{ margin: '0 0 10px 0' }}>개인 타격 가치</H3>
+      <H3 style={{ margin: '0 0 10px 0' }}>개인 타격 가치 · {selectedPlayer.name}</H3>
+      <SearchableSelect value={selectedPlayerId} onChange={setSelectedPlayerId}
+        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: player.name })) }]}
+        searchOptions={players.map(player => ({ value: player.id, label: `${player.name} ${player.year}` }))}
+        placeholder="선수 이름 검색..." allowCustomValue={false} />
       <Div style={{display: 'flex', flexDirection: 'column', gap: '20px', padding: '20px'}}>
         <Div>
           <Div style={{ padding: '10px', display: 'flex', justifyContent: 'space-around', alignItems: 'center', textAlign: 'center' }}>
