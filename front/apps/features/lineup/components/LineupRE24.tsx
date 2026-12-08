@@ -13,7 +13,7 @@ const LineupRE24: React.FC<LineupRE24Props> = ({ data }) => {
   const ret = data[0];
   const R = ret.R[batterIdx];
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
   return (
     <Div className="result-re">
@@ -46,7 +46,7 @@ const LineupRE24: React.FC<LineupRE24Props> = ({ data }) => {
           {Array.from({ length: 8 }).map((_, j) => {
             const getVal = (offset: number) => {
               const val = R[j + offset];
-              return (Array.isArray(val) ? (val as any)[0] : val).toFixed(3);
+              return Number.isFinite(val) ? val.toFixed(3) : '—';
             };
 
             return (

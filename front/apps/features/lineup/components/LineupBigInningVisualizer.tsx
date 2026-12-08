@@ -48,7 +48,7 @@ const LineupBigInningVisualizer: React.FC<LineupBigInningVisualizerProps> = ({ d
 
   if (!R || !varData) return null;
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
   return (
     <Div className="result-big-inning">
@@ -88,16 +88,18 @@ const LineupBigInningVisualizer: React.FC<LineupBigInningVisualizerProps> = ({ d
         <tbody>
           {Array.from({ length: 8 }).map((_, j) => {
             const getProb = (idx: number) => {
-              const mu = Array.isArray(R[idx]) ? (R[idx] as any)[0] : R[idx];
-              const v = Array.isArray(varData[idx]) ? (varData[idx] as any)[0] : varData[idx];
-              return (getBigInningProb(mu, v, goalRun) * 100).toFixed(2);
+              const mu = R[idx];
+              const v = varData[idx];
+              return Number.isFinite(mu) && Number.isFinite(v)
+                ? `${(getBigInningProb(mu, v, goalRun) * 100).toFixed(2)}%`
+                : '—';
             };
             return (
               <tr key={j}>
                 <td className="runner-state">{runnerStates[j]}</td>
-                <td>{getProb(j)}%</td>
-                <td>{getProb(j + 8)}%</td>
-                <td>{getProb(j + 16)}%</td>
+                <td>{getProb(j)}</td>
+                <td>{getProb(j + 8)}</td>
+                <td>{getProb(j + 16)}</td>
               </tr>
             );
           })}

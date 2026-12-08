@@ -38,6 +38,11 @@ export interface LineupCalculationResult {
     pa_vector: number[];
     leadoff_vector: number[];
     total_re: number;
+    individualRunnerAnalysis?: {
+        stateCount: number;
+        transitionCount: number;
+        inningEndProbabilities: number[][];
+    };
 }
 
 /**
