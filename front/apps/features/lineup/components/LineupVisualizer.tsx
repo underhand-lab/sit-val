@@ -59,7 +59,7 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
               </thead>
               <tbody>
                 <tr>{metrics.map(([label, value]) => (
-                  <td key={label} style={{ color: label === 'OPS' ? vars.primary : vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                  <td key={label} style={{ color: vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                     {value ?? '—'}
                   </td>
                 ))}</tr>
