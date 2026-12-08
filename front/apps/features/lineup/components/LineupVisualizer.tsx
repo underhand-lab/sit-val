@@ -2,14 +2,20 @@ import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { LineupCalculationResult } from '../api/re-line-up';
 import { BasicStats } from '../../../types/BasicStats';
+import type { BatterStatsData } from '@sit-val/types/BatterStats';
 
 interface LineupVisualizerProps {
-  data: [LineupCalculationResult, BasicStats] | null;
+  data: [LineupCalculationResult, BasicStats, BatterStatsData] | null;
 }
 
 const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
   if (!data) return null;
-  const [ret, basic] = data;
+  const [ret, basic, batting] = data;
+  const bbRate = basic.pa ? batting.bb / basic.pa : 0;
+  const strikeoutRate = basic.pa ? batting.so / basic.pa : 0;
+  const iso = basic.ab ? basic.slg - basic.avg : 0;
+  const babipDenominator = basic.ab - batting.so - batting.hr + batting.sf;
+  const babip = babipDenominator > 0 ? (basic.h - batting.hr) / babipDenominator : 0;
 
   const expectedRuns = ret.total_re ? ret.total_re.toFixed(3) : '0.000';
 
@@ -48,6 +54,10 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
             <StatItem label="출루율" value={basic.obp.toFixed(3)} />
             <StatItem label="장타율" value={basic.slg.toFixed(3)} />
             <StatItem label="OPS" value={basic.ops.toFixed(3)} color={vars.primary} />
+            <StatItem label="BB%" value={`${(bbRate * 100).toFixed(1)}%`} />
+            <StatItem label="K%" value={`${(strikeoutRate * 100).toFixed(1)}%`} />
+            <StatItem label="ISO" value={iso.toFixed(3)} />
+            <StatItem label="BABIP" value={babip.toFixed(3)} />
           </Div>
         </Div>
       )}

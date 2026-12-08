@@ -35,7 +35,7 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
   fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
 };
 
-export type LineupVizData = [LineupCalculationResult, BasicStats] | null;
+export type LineupVizData = [LineupCalculationResult, BasicStats, YearlyPlayer['stats']] | null;
 
 function createPlaceholderPlayer(pageId: string | undefined, slot: number, year: number): LineupPlayerDisplay {
   return {
@@ -178,7 +178,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
 
   const vizData = useMemo<LineupVizData>(() => {
     if (!lineupInputs || !analysisResult) return null;
-    return [analysisResult, calculateBasicStats(new BatterStats(lineupInputs.teamStats))];
+    return [analysisResult, calculateBasicStats(new BatterStats(lineupInputs.teamStats)), lineupInputs.teamStats];
   }, [analysisResult, lineupInputs]);
 
   const addTool = useCallback((option: PageToolOption) => {

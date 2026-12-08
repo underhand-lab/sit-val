@@ -1,16 +1,14 @@
 import { Div } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import PlayerBasicVisualizer from '../features/player/components/PlayerBasicVisualizer';
-import PlayerPersonalVisualizer from '../features/player/components/PlayerPersonalVisualizer';
+import PlayerBattingVisualizer from '../features/player/components/PlayerBattingVisualizer';
 import { usePlayerPageModel } from './hooks/usePlayerPageModel';
 import PlayerInfoPage from './player/PlayerInfoPage';
 import PlayerSearchPage from './player/PlayerSearchPage';
 import { PageToolOption } from './types/pageTools';
 
 const TOOL_OPTIONS: PageToolOption[] = [
-  { type: 'player-basic', name: '기본 타격 지표', Component: PlayerBasicVisualizer },
-  { type: 'player-personal', name: '개인 확장 가치', Component: PlayerPersonalVisualizer },
+  { type: 'player-batting', name: '타격 지표', Component: PlayerBattingVisualizer },
 ];
 
 const PlayerPage: React.FC = () => {
