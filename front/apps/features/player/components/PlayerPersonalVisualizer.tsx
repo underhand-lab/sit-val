@@ -45,8 +45,11 @@ const PlayerPersonalVisualizer: React.FC<PlayerPersonalVisualizerProps> = ({ dat
   const labels = ['wOBA', 'wRC+', 'wRAA (표준)', 'wRAA (커스텀)', 'wRC+ (커스텀)', '타석당 가치'];
   const values = [personalWobaScaled.toFixed(3), Math.round(wrcPlus), (wraa > 0 ? '+' : '') + wraa.toFixed(2),
     (wraaCustom > 0 ? '+' : '') + wraaCustom.toFixed(2), Math.round(wrcPlusCustom), (wraaCustom / (stats.pa || 1)).toFixed(3)];
-  const colors = ['#e74c3c', vars.primary, wraa >= 0 ? '#e74c3c' : '#3498db',
-    wraaCustom >= 0 ? '#e74c3c' : '#3498db', vars.primary, vars.primary];
+  const aboveAverage = (value: number, average: number) =>
+    value > average ? '#e74c3c' : value < average ? '#3498db' : vars.primary;
+  const colors = [aboveAverage(personalWoba, lgWobaRaw), aboveAverage(wrcPlus, 100),
+    wraa >= 0 ? '#e74c3c' : '#3498db', wraaCustom >= 0 ? '#e74c3c' : '#3498db',
+    aboveAverage(wrcPlusCustom, 100), aboveAverage(wraaCustom / (stats.pa || 1), 0)];
 
   return (
     <Div className="result-personal" style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, overflowX: 'hidden' }}>
