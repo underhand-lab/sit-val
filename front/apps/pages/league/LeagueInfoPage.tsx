@@ -1,4 +1,3 @@
-import { AnalysisStatus } from '../../common/components/AnalysisStatus';
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -108,10 +107,11 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 		<Div id="wrapper">
 			<PageHeader
 				title={`${leagueIdInput} (${selectedYear})`}
-				subTitle={id}
+				subTitle={id === 'new' ? '' : id}
+				loading={isAnalysisLoading}
+				error={analysisError}
 			/>
 
-			<AnalysisStatus loading={isAnalysisLoading} error={analysisError} />
 			<Div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
 					tools={activeTools} 

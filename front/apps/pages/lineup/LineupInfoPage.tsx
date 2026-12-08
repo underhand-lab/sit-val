@@ -1,4 +1,3 @@
-import { AnalysisStatus } from '../../common/components/AnalysisStatus';
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { Div } from '@shared/bridges/UIBridge';
@@ -89,9 +88,11 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 		<Div id="wrapper">
 			<PageHeader
 				title={`${lineupName} (${selectedYear})`}
-				subTitle={id}
+				subTitle={id === 'new' ? '' : id}
+				loading={isAnalysisLoading}
+				error={analysisError}
 			/> 
-			<AnalysisStatus loading={isAnalysisLoading} error={analysisError} />
+
 			<VisualizerList 
 				tools={activeTools} 
 				data={vizData} 
