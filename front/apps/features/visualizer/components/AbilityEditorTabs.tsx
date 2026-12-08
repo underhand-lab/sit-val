@@ -4,36 +4,50 @@ import { Button, Div } from '@shared/bridges/UIBridge';
 interface AbilityEditorTabsProps {
   label: string;
   infoContent: ReactNode;
+  infoLabel?: string;
   batterContent: ReactNode;
   runnerContent: ReactNode;
   onSave: () => void;
   canSave: boolean;
 }
 
-export function AbilityEditorTabs({ label, infoContent, batterContent, runnerContent, onSave, canSave }: AbilityEditorTabsProps) {
-  const [activeTab, setActiveTab] = useState<'info' | 'batter' | 'runner'>('info');
+export function AbilityEditorTabs({ label, infoContent, infoLabel = '기본 정보', batterContent, runnerContent, onSave, canSave }: AbilityEditorTabsProps) {
+  return (
+    <EditorTabs label={label} onSave={onSave} canSave={canSave} tabs={[
+      { label: infoLabel, icon: <PlayerInfoIcon />, content: infoContent },
+      { label: '타격 능력', icon: <BatterIcon />, content: batterContent },
+      { label: '주루 능력', icon: <RunnerIcon />, content: runnerContent },
+    ]} />
+  );
+}
+
+interface EditorTabsProps {
+  label: string;
+  tabs: { label: string; icon?: ReactNode; content: ReactNode }[];
+  initialTabIndex?: number;
+  onSave: () => void;
+  canSave: boolean;
+}
+
+export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }: EditorTabsProps) {
+  const [activeTabIndex, setActiveTabIndex] = useState(initialTabIndex);
+  const activeTab = tabs[activeTabIndex];
 
   return (
     <Div style={{ display: 'grid', gap: '12px', textAlign: 'left', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
       <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
         <Div role="tablist" aria-label={label} style={{ display: 'flex', gap: '4px', minWidth: 0, overflowX: 'auto' }}>
-          <button type="button" role="tab" aria-selected={activeTab === 'info'}
-            onClick={() => setActiveTab('info')} style={tabStyle(activeTab === 'info')}>
-            <PlayerInfoIcon /> 기본 정보
-          </button>
-          <button type="button" role="tab" aria-selected={activeTab === 'batter'}
-            onClick={() => setActiveTab('batter')} style={tabStyle(activeTab === 'batter')}>
-            <BatterIcon /> 타격 능력
-          </button>
-          <button type="button" role="tab" aria-selected={activeTab === 'runner'}
-            onClick={() => setActiveTab('runner')} style={tabStyle(activeTab === 'runner')}>
-            <RunnerIcon /> 주루 능력
-          </button>
+          {tabs.map((tab, index) => (
+            <button key={tab.label} type="button" role="tab" aria-selected={activeTabIndex === index}
+              onClick={() => setActiveTabIndex(index)} style={tabStyle(activeTabIndex === index)}>
+              {tab.icon}{tab.label}
+            </button>
+          ))}
         </Div>
         <Button onClick={onSave} disabled={!canSave}>저장</Button>
       </Div>
-      <section role="tabpanel" aria-label={activeTab === 'info' ? '기본 정보' : activeTab === 'batter' ? '타격 능력' : '주루 능력'} style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
-        {activeTab === 'info' ? infoContent : activeTab === 'batter' ? batterContent : runnerContent}
+      <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+        {activeTab.content}
       </section>
     </Div>
   );

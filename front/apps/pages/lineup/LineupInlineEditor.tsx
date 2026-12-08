@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Div, InputNumber, SearchableSelect, vars } from '@shared/bridges/UIBridge';
+import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
 import { ListItemCard } from '../../common/components/ListItemCard';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
@@ -95,97 +96,98 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
     handleSelectPlayer(newYearlyPlayer as LineupPlayerDisplay);
   };
 
-  return (
-    <Div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-          <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-            <label style={{ minWidth: '88px' }}>라인업 이름</label>
-            <InputNumber type="text" value={lineupName} onChange={(e) => setLineupName(e.target.value)} />
-          </Div>
-          <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-            <label style={{ minWidth: '88px' }}>연도</label>
-            <InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
-          </Div>
-        </Div>
-        <Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button onClick={handleSave} disabled={isSaveDisabled}>저장</Button>
-        </Div>
+  const infoContent = (
+    <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+      <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
+        <label style={{ minWidth: '88px' }}>라인업 이름</label>
+        <InputNumber type="text" value={lineupName} onChange={(e) => setLineupName(e.target.value)} />
       </Div>
-
-      <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <strong>타순 설정</strong>
-        {lineupOrder.map((_, idx) => {
-          const player = currentLineupPlayers[idx];
-          const isEditingSlot = activeSlotIndex === idx;
-
-          return (
-            <Div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <ListItemCard style={{ padding: '12px', borderRadius: '10px' }}>
-                <Div style={{ display: 'flex', alignItems: 'center', gap: '15px', flex: 1 }}>
-                  <Div style={{
-                    backgroundColor: vars.secondary,
-                    color: 'white',
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: 'bold',
-                    flexShrink: 0
-                  }}>{idx + 1}</Div>
-                  <Div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                    <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{player?.name || '선수 선택'}</span>
-                    <span style={{ fontSize: '12px', opacity: 0.5 }}>({player?.year || selectedYear})</span>
-                  </Div>
-                </Div>
-                <Div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
-                  <Button onClick={() => {
-                    setActiveSlotIndex(isEditingSlot ? null : idx);
-                    setNewPlayerName('');
-                  }}>
-                    {isEditingSlot ? '선택 닫기' : '선수 추가'}
-                  </Button>
-                </Div>
-              </ListItemCard>
-
-              {isEditingSlot ? (
-                <Div style={{ border: `1px solid ${vars.surface}`, borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <SearchableSelect
-                    value={currentLineupPlayers[idx]?.id || ''}
-                    onChange={handleSelectSearchablePlayerId}
-                    sections={[{ label: '선수 목록', options: searchablePlayerOptions }]}
-                    searchOptions={searchablePlayerOptions}
-                    searchResultsLabel="검색 결과"
-                    placeholder="선수 이름 또는 연도 검색..."
-                    allowCustomValue={false}
-                    renderOption={(option) => {
-                      const searchPlayer = allSearchablePlayers.find((player) => player.id === option.value);
-                      if (!searchPlayer) return option.label;
-                      return (
-                        <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                          <Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>
-                              {searchPlayer.year}
-                            </Div>
-                            <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{searchPlayer.name}</span>
-                          </Div>
-                          <span style={{ fontSize: '11px', color: vars.text, opacity: 0.4 }}>{searchPlayer.id.split('-')[0]}...</span>
-                        </Div>
-                      );
-                    }}
-                  />
-                  <Div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                    <Button onClick={handleCreateAndSelectNewPlayer}>임시 선수 추가</Button>
-                  </Div>
-                </Div>
-              ) : null}
-            </Div>
-          );
-        })}
+      <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
+        <label style={{ minWidth: '88px' }}>연도</label>
+        <InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
       </Div>
     </Div>
+  );
+
+  const lineupContent = (
+    <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {lineupOrder.map((_, idx) => {
+        const player = currentLineupPlayers[idx];
+        const isEditingSlot = activeSlotIndex === idx;
+
+        return (
+          <Div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <ListItemCard style={{ padding: '12px', borderRadius: '10px' }}>
+              <Div style={{ display: 'flex', alignItems: 'center', gap: '15px', flex: 1 }}>
+                <Div style={{
+                  backgroundColor: vars.secondary,
+                  color: 'white',
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '13px',
+                  fontWeight: 'bold',
+                  flexShrink: 0
+                }}>{idx + 1}</Div>
+                <Div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                  <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{player?.name || '선수 선택'}</span>
+                  <span style={{ fontSize: '12px', opacity: 0.5 }}>({player?.year || selectedYear})</span>
+                </Div>
+              </Div>
+              <Div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
+                <Button onClick={() => {
+                  setActiveSlotIndex(isEditingSlot ? null : idx);
+                  setNewPlayerName('');
+                }}>
+                  {isEditingSlot ? '선택 닫기' : '선수 지정'}
+                </Button>
+              </Div>
+            </ListItemCard>
+
+            {isEditingSlot ? (
+              <Div style={{ border: `1px solid ${vars.surface}`, borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <SearchableSelect
+                  value={currentLineupPlayers[idx]?.id || ''}
+                  onChange={handleSelectSearchablePlayerId}
+                  sections={[{ label: '선수 목록', options: searchablePlayerOptions }]}
+                  searchOptions={searchablePlayerOptions}
+                  searchResultsLabel="검색 결과"
+                  placeholder="선수 이름 또는 연도 검색..."
+                  allowCustomValue={false}
+                  renderOption={(option) => {
+                    const searchPlayer = allSearchablePlayers.find((player) => player.id === option.value);
+                    if (!searchPlayer) return option.label;
+                    return (
+                      <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                        <Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>
+                            {searchPlayer.year}
+                          </Div>
+                          <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{searchPlayer.name}</span>
+                        </Div>
+                        <span style={{ fontSize: '11px', color: vars.text, opacity: 0.4 }}>{searchPlayer.id.split('-')[0]}...</span>
+                      </Div>
+                    );
+                  }}
+                />
+                <Div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                  <Button onClick={handleCreateAndSelectNewPlayer}>임시 선수 추가</Button>
+                </Div>
+              </Div>
+            ) : null}
+          </Div>
+        );
+      })}
+    </Div>
+  );
+
+  return (
+    <EditorTabs label="라인업 정보 편집" initialTabIndex={1} onSave={handleSave} canSave={!isSaveDisabled} tabs={[
+      { label: '기본 정보', content: infoContent },
+      { label: '라인업', content: lineupContent },
+    ]} />
   );
 };

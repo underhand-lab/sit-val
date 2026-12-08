@@ -47,25 +47,12 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	startInEditMode = false
 }) => {
 	const editorToolOptions = React.useMemo(() => {
-		const LineupEditor: React.FC = () => (
-			<LineupInlineEditor
-				lineupName={lineupName}
-				setLineupName={setLineupName}
-				selectedYear={selectedYear}
-				setSelectedYear={setSelectedYear}
-				availablePlayers={availablePlayers}
-				setAvailablePlayers={setAvailablePlayers}
-				currentLineupPlayers={currentLineupPlayers}
-				setCurrentLineupPlayers={setCurrentLineupPlayers}
-				lineupOrder={lineupOrder}
-				setLineupOrder={setLineupOrder}
-				handleSave={handleInlineSave}
-				isSaveDisabled={!isMetaValid}
-			/>
-		);
-
 		return [
-			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupEditor },
+			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
+				lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
+				currentLineupPlayers, setCurrentLineupPlayers, lineupOrder, setLineupOrder,
+				handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
+			} },
 			{ type: 'lineup-player-editor', name: '선수 능력 편집', Component: LineupPlayerAbilityEditor, liveProps: {
 				currentLineupPlayers, setCurrentLineupPlayers, setAvailablePlayers, setLineupOrder,
 				runnerProfiles, setRunnerProfiles, common: lineupRunnerStats,

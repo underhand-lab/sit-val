@@ -1,3 +1,4 @@
+import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Div, SearchableSelect } from '@shared/bridges/UIBridge';
 import type { BatterStatsData } from '@sit-val/types/BatterStats';
@@ -74,16 +75,22 @@ export function LineupPlayerAbilityEditor({
     }
   };
 
+  const infoContent = (
+    <TableScrollFade>
+      <table aria-label="타격 지표">
+        <thead><tr>{['타석', '타수', '안타', '타율', '출루율', '장타율', 'OPS'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+        <tbody><tr>{[stats.pa, atBats, hits, average, obp, slugging, obp + slugging].map((value, index) =>
+          <td key={index}>{index < 3 ? value : value.toFixed(3)}</td>)}</tr></tbody>
+      </table>
+    </TableScrollFade>
+  );
+
   return (
     <Div style={{ display: 'grid', gap: '12px' }}>
       <SearchableSelect value={slot} onChange={setSelectedSlot} searchOptions={options}
         sections={[{ label: '라인업 선수', options }]} allowCustomValue={false} />
-      <table style={{ width: '100%', borderCollapse: 'collapse' }} aria-label="타격 지표">
-        <thead><tr>{['타석', '타수', '안타', '타율', '출루율', '장타율', 'OPS'].map(label => <th key={label} style={{ textAlign: 'center' }}>{label}</th>)}</tr></thead>
-        <tbody><tr>{[stats.pa, atBats, hits, average, obp, slugging, obp + slugging].map((value, index) =>
-          <td key={index}>{index < 3 ? value : value.toFixed(3)}</td>)}</tr></tbody>
-      </table>
       <PlayerAbilityEditor key={player.id} stats={player.stats} onChange={updateBatter}
+        infoContent={infoContent} infoLabel="요약 보기"
         runnerStats={runnerStats} common={common} onSave={save} canSave={!saving}
         onRunnerChange={stats => setRunnerProfiles(previous => ({ ...previous, [player.id]: stats }))} />
     </Div>

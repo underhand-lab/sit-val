@@ -16,13 +16,14 @@ interface PlayerAbilityEditorProps {
   onSave: () => void;
   canSave: boolean;
   infoContent?: ReactNode;
+  infoLabel?: string;
 }
 
 export function PlayerAbilityEditor({
-  stats, onChange, runnerStats, onRunnerChange, common, onSave, canSave, infoContent,
+  stats, onChange, runnerStats, onRunnerChange, common, onSave, canSave, infoContent, infoLabel,
 }: PlayerAbilityEditorProps) {
   return (
-    <AbilityEditorTabs label="선수 편집" onSave={onSave} canSave={canSave} infoContent={infoContent}
+    <AbilityEditorTabs label="선수 편집" onSave={onSave} canSave={canSave} infoContent={infoContent} infoLabel={infoLabel}
       batterContent={<BatterInput initialStats={stats} onDataChange={onChange} />}
       runnerContent={
         <RunnerAbilityInput runnerStats={runnerStats} onRunnerChange={onRunnerChange} common={common} />
