@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Div, H3, vars } from '@shared/bridges/UIBridge';
 import { BatterStatsData, BatterStats } from '@sit-val/types/BatterStats';
 import { RECalculationResult } from '../api/re-league';
-import { WOBAWeights } from '@sit-val/lib/sabermetrics/calc';
+import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '@sit-val/lib/sabermetrics/calc';
 
 interface PersonalVisualizerProps {
   data: [RECalculationResult, WOBAWeights, number, number, number] | null;
@@ -26,34 +26,10 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
 
   const stats = useMemo(() => new BatterStats(propsBatterStats), [propsBatterStats]);
 
-  const calculateWoba = () => {
-    if (!weights || !stats) return 0;
-    const { bb, hbp, '1B': b1, '2B': b2, '3B': b3, hr } = stats;
-    const pa = stats.pa; // getter 명시적 호출
-    if (!pa) return 0;
-    const numerator =
-      (bb * (weights.bb || 0)) +
-      ((hbp || 0) * (weights.hbp || 0)) +
-      (b1 * (weights['1B'] || 0)) +
-      (b2 * (weights['2B'] || 0)) +
-      (b3 * (weights['3B'] || 0)) +
-      (hr * (weights.hr || 0));
-    return numerator / pa;
-  };
-
-  const calculateCustomWraa = () => {
-    if (!ret?.runValue || !stats) return 0;
-    const rv = ret.runValue;
-    const events = ['bb', 'hbp', '1B', '2B', '3B', 'hr', 'so', 'go', 'fo'];
-    return events.reduce((acc, event) => {
-      return acc + ((stats as any)[event] || 0) * (rv[event]?.value || 0);
-    }, 0);
-  };
-
-  const personalWoba = calculateWoba();
+  const personalWoba = calculateCustomWOBA(weights, stats);
   const personalWobaScaled = personalWoba * wOBAScale;
-  const wraa = wOBAScale > 0 ? ((personalWoba - lgWobaRaw) / wOBAScale) * (stats.pa || 0) : 0;
-  const wraaCustom = calculateCustomWraa();
+  const wraa = (personalWoba - lgWobaRaw) * stats.pa;
+  const wraaCustom = calculateCustomWRAAPlus(stats, ret.runValue);
 
   const calculateWrcPlus = (currentWraa: number, currentRunPerPa: number) => {
     if (!stats.pa || !currentRunPerPa) return 0;
