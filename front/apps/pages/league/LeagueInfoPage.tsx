@@ -1,10 +1,11 @@
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Div, Button, InputNumber } from '@shared/bridges/UIBridge';
+import { Div, InputNumber } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../../common/components/PageHeader';
-import { BatterAbilityEditor } from '../../features/visualizer/components/BatterAbilityEditor';
-import RunnerInput from '@sit-val/components/RunnerInput';
+import { AbilityEditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
+import BatterInput from '@sit-val/components/BatterInput';
+import { RunnerAbilityInput } from '../../features/visualizer/components/RunnerAbilityInput';
 import { BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
@@ -53,43 +54,30 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	}, [handleSave, navigate]);
 
 	const editorToolOptions = React.useMemo(() => {
-		const LeagueMetaEditor: React.FC = () => (
-			<Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-				<Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-					<Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-						<label style={{ minWidth: '72px' }}>리그 명칭</label>
-						<InputNumber type="text" value={leagueIdInput} onChange={(e) => setLeagueIdInput(e.target.value)} />
-					</Div>
-					<Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-						<label style={{ minWidth: '72px' }}>연도</label>
-						<InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
-					</Div>
-				</Div>
-				<Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-					<Button onClick={handleEditorSave} disabled={!isMetaValid}>저장</Button>
-				</Div>
-			</Div>
-		);
-
-		const LeagueRunnerEditor: React.FC = () => (
-			<Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-				<RunnerInput initialStats={leagueRunnerStats} onDataChange={setLeagueRunnerStats} />
-				<Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-					<Button onClick={handleEditorSave} disabled={!isMetaValid}>저장</Button>
-				</Div>
-			</Div>
-		);
-
-		return [
-			{ type: 'league-meta-editor', name: '기본 정보 편집', Component: LeagueMetaEditor },
-			{ type: 'league-batter-editor', name: '타격 능력 편집', Component: BatterAbilityEditor, liveProps: { stats: leagueBatterStats, onChange: setLeagueBatterStats, onSave: handleEditorSave, canSave: isMetaValid } },
-			{ type: 'league-runner-editor', name: '주루 능력 편집', Component: LeagueRunnerEditor },
-		];
+    const infoContent = (
+      <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+        <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
+          <label style={{ minWidth: '72px' }}>리그 명칭</label>
+          <InputNumber type="text" value={leagueIdInput} onChange={e => setLeagueIdInput(e.target.value)} />
+        </Div>
+        <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
+          <label style={{ minWidth: '72px' }}>연도</label>
+          <InputNumber value={selectedYear} onChange={e => setSelectedYear(parseInt(e.target.value))} />
+        </Div>
+      </Div>
+    );
+    return [{ type: 'league-editor', name: '리그 편집', Component: AbilityEditorTabs, liveProps: {
+      label: '리그 편집', infoContent,
+      batterContent: <BatterInput initialStats={leagueBatterStats} onDataChange={setLeagueBatterStats} />,
+      runnerContent: <RunnerAbilityInput runnerStats={leagueRunnerStats} includePassedball
+        onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
+      onSave: handleEditorSave, canSave: isMetaValid,
+    } }];
 	}, [handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
-		() => [...toolOptions, ...editorToolOptions],
-		[editorToolOptions, toolOptions]
+		() => [...toolOptions.map(option => option.type === 'league-personal' ? { ...option, liveProps: { year: selectedYear } } : option), ...editorToolOptions],
+		[editorToolOptions, selectedYear, toolOptions]
 	);
 
 	const commonItemProps = React.useMemo(() => ({
@@ -98,7 +86,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;
-		if (activeTools.some((tool) => tool.type.startsWith('league-') && tool.type.endsWith('-editor'))) return;
+		if (activeTools.some((tool) => tool.type === 'league-editor')) return;
 		setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
 	}, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
 

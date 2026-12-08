@@ -43,6 +43,27 @@ export const useVisualizerToolsAndLayout = ({
     try {
       const parsed = JSON.parse(saved);
 
+      if (storageKey === 'league-visualizer-layout' && parsed.groups) {
+        const legacyTypes = new Set(['league-meta-editor', 'league-batter-editor', 'league-runner-editor']);
+        const tabs = parsed.groups.flatMap((col: any) => col.flatMap((row: any) => row.tabs || []));
+        const existing = tabs.find((tab: any) => (tab.data || tab).type === 'league-editor');
+        const selected = existing || tabs.find((tab: any) => legacyTypes.has((tab.data || tab).type));
+        if (selected) {
+          parsed.groups = parsed.groups.map((col: any) => col.map((row: any) => ({
+            ...row,
+            tabs: (row.tabs || []).filter((tab: any) => {
+              const item = tab.data || tab;
+              return !legacyTypes.has(item.type) || tab === selected;
+            }).map((tab: any) => {
+              if (tab !== selected || existing) return tab;
+              return tab.data
+                ? { ...tab, data: { ...tab.data, type: 'league-editor', name: '리그 편집' } }
+                : { ...tab, type: 'league-editor', name: '리그 편집' };
+            }),
+          })));
+        }
+      }
+
       let savedItems: any[] = [];
       if (parsed.groups) {
         savedItems = parsed.groups.flatMap((col: any) =>
