@@ -132,12 +132,38 @@ summary h1 {
   font-size: 20px;
 }
 
+.league-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0;
+}
+
+.league-table-heading + .table-scroll-fade {
+  margin-top: 12px;
+}
+
+.league-table-heading + .table-scroll-fade > table {
+  margin: 0;
+}
+
 table {
   width: 100%;
   margin: 20px 0;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
+  border: 1px solid var(--panel-border, #ccc);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table-scroll-fade {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .table-scroll-fade[data-overflow]:not([data-overflow="none"]) {
@@ -166,6 +192,9 @@ table {
 }
 
 .table-scroll-fade > table {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
   border: 1px solid var(--panel-border, #ccc);
   border-radius: 10px;
   overflow: hidden;
@@ -173,6 +202,7 @@ table {
 
 .table-scroll-fade th,
 .table-scroll-fade td {
+  white-space: nowrap;
   border-top: 0;
   border-left: 0;
 }
