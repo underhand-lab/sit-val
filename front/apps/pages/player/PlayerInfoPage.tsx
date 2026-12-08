@@ -124,9 +124,13 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
 
   useEffect(() => {
     if (!startInEditMode) return;
-    if (activeTools.some((tool) => tool.type === 'player-editor')) return;
-    setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
-  }, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
+    const editorTools = editorToolOptions.map(createPageTool);
+    setActiveTools((previous: typeof activeTools) => (
+      previous.some((tool) => tool.type === 'player-editor')
+        ? previous
+        : [...previous, ...editorTools]
+    ));
+  }, [editorToolOptions, setActiveTools, startInEditMode]);
 
   useEffect(() => {
     setActiveTools((prev: any[]) =>

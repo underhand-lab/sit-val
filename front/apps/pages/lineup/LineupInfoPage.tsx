@@ -67,9 +67,13 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;
-		if (activeTools.some((tool) => ['lineup-editor', 'lineup-player-editor'].includes(tool.type))) return;
-		setActiveTools([...activeTools, ...editorToolOptions.map(createPageTool)]);
-	}, [activeTools, editorToolOptions, setActiveTools, startInEditMode]);
+		const editorTools = editorToolOptions.map(createPageTool);
+		setActiveTools((previous: typeof activeTools) => (
+		  previous.some((tool) => ['lineup-editor', 'lineup-player-editor'].includes(tool.type))
+		    ? previous
+		    : [...previous, ...editorTools]
+		));
+	}, [editorToolOptions, setActiveTools, startInEditMode]);
 
 	React.useEffect(() => {
 		setActiveTools((prev: any[]) =>

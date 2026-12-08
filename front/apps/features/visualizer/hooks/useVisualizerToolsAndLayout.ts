@@ -64,16 +64,20 @@ export const useVisualizerToolsAndLayout = ({
         }
       }
 
-      let savedItems: any[] = [];
-      if (parsed.groups) {
-        savedItems = parsed.groups.flatMap((col: any) =>
-          col.flatMap((row: any) => (row.tabs || []).map((tab: any) => tab.data || tab))
-        );
-      } else if (parsed.itemsMap) {
-        savedItems = Object.values(parsed.itemsMap).map((wrapped: any) => wrapped.data || wrapped);
-      } else if (parsed.items) {
-        savedItems = parsed.items;
+      const savedItemsById = new Map<string, any>(
+        Object.entries(parsed.itemsMap || {}).map(([id, wrapped]: [string, any]) => [
+          id, { ...(wrapped.data || wrapped), id },
+        ]),
+      );
+      for (const item of parsed.items || []) {
+        if (item?.id) savedItemsById.set(item.id, item);
       }
+      const savedItems: any[] = parsed.groups
+        ? parsed.groups.flat(2).flatMap((row: any) => (row.tabs || []).map((tab: any) => {
+          if (typeof tab === 'string') return savedItemsById.get(tab);
+          return tab?.data ? { ...tab.data, id: tab.id ?? tab.data.id } : tab;
+        }))
+        : parsed.items ?? Array.from(savedItemsById.values());
 
       const restored = savedItems.map(sItem => {
         if (!sItem || typeof sItem !== 'object') return null;
@@ -83,7 +87,16 @@ export const useVisualizerToolsAndLayout = ({
         return option ? { ...sItem, type: option.type, name: option.name, Component: option.Component, liveProps: option.liveProps } : null;
       }).filter((t): t is VisualizerTool => t !== null && t.Component !== undefined);
 
-      return { initialLayout: parsed, reconciledTools: restored.length > 0 ? restored : tools };
+      const ids = new Set(restored.flatMap(tool => tool.id ? [tool.id] : []));
+      const groups = parsed.groups?.map((column: any[]) => column.map(row => ({
+        ...row,
+        tabs: (row.tabs || [])
+          .map((tab: any) => typeof tab === 'string' ? tab : (tab?.id ?? tab?.data?.id))
+          .filter((id: string) => ids.has(id)),
+      })).filter(row => row.tabs.length > 0)).filter((column: any[]) => column.length > 0);
+      const initialLayout = groups?.length ? { ...parsed, groups } : undefined;
+
+      return { initialLayout, reconciledTools: restored.length > 0 ? restored : tools };
     } catch (e) {
       console.error('[VisualizerList][Load] Parsing error:', e);
       return { initialLayout: undefined, reconciledTools: tools };
@@ -127,6 +140,11 @@ export const useVisualizerToolsAndLayout = ({
       return;
     }
 
+    const rows = layoutJson.groups.flat().filter(row => row.tabs.length > 0);
+    if (rows.length === 0 || rows.some(row =>
+      !row.tabs.some(tab => tab.id === layoutJson.activeTabMap[row.id])
+    )) return;
+
     const newLayout: SerializedPanelLayout = {
       groups: layoutJson.groups.map(col => col.map(row => ({
         id: row.id,
@@ -139,41 +157,23 @@ export const useVisualizerToolsAndLayout = ({
           props: (tab.data as any).props
         })) as any
       }))),
-      activeTabMap: layoutJson.activeTabMap,
+      activeTabMap: Object.fromEntries(rows.map(row => [row.id, layoutJson.activeTabMap[row.id]])),
       panelTypes: (initialLayout as any)?.panelTypes || {}
     };
 
-    const hasItems = newLayout.groups && newLayout.groups.some((col: any) => col.some((row: any) => row.tabs && row.tabs.length > 0));
-    if (!hasItems) {
-      console.warn('[VisualizerList] 비어있는 레이아웃이 전달되어 저장을 취소합니다.');
-      return;
-    }
-
     if (storageKey) {
-      localStorage.setItem(storageKey, JSON.stringify(newLayout));
+      const serialized = JSON.stringify(newLayout);
+      if (localStorage.getItem(storageKey) !== serialized) {
+        localStorage.setItem(storageKey, serialized);
+      }
     }
     onLayoutChange?.(newLayout);
   }, [storageKey, onLayoutChange, isLayoutReady, initialLayout]);
 
-  // 엔진에 주입할 레이아웃 데이터 가공 (타입 호환성 보장)
-  const layoutToInject = useMemo(() => {
-    if (isLayoutReady || !initialLayout) return undefined;
-
-    return {
-      ...initialLayout,
-      groups: initialLayout.groups?.map((col: any) => col.map((row: any) => ({
-        ...row,
-        tabs: row.tabs?.map((t: any) => typeof t === 'string' ? t : (t.id || t))
-      })))
-    };
-  }, [isLayoutReady, initialLayout]);
-
   return {
-    initialLayout,
     reconciledTools,
     isLayoutReady,
-    setIsLayoutReady,
     handleLayoutChange,
-    layoutToInject,
+    layoutToInject: isLayoutReady ? undefined : initialLayout,
   };
 };

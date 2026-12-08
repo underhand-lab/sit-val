@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, type DragEvent } from 'react';
-import { usePanelGroups, PanelRow } from './usePanelGroups';
+import { useState, useRef, type DragEvent } from 'react';
+import { usePanelGroups } from './usePanelGroups';
 
 export type PanelDropZone = 'top' | 'bottom' | 'left' | 'right' | 'center';
 export type PanelDropPoint = { element: Element; clientX: number; clientY: number; tabBar?: Element };
@@ -29,73 +29,6 @@ export function usePanelLayoutState<T extends { id: string }>(
   const [dragOverPos, setDragOverPos] = useState<{ cIdx: number; rIdx: number } | null>(null);
   const [tabInsertion, setTabInsertion] = useState<{ cIdx: number; rIdx: number; slot: number } | null>(null);
   const [dropZone, setDropZone] = useState<PanelDropZone | null>(null);
-
-  const lastInteractedItemId = useRef<string | null>(null);
-  const prevItemsLengthRef = useRef(items.length);
-  const prevGroupsRef = useRef<PanelRow[][]>(groups);
-
-  useEffect(() => {
-    let isMapChangedByInteractions = false;
-    let mapUpdates: Record<string, string> = {};
-
-    // Detect new item additions for focusing and reordering
-    if (items.length > prevItemsLengthRef.current) {
-      const prevTabs = prevGroupsRef.current.flatMap(c => c).flatMap(r => r.tabs);
-      const newItems = items.filter(it => !prevTabs.includes(it.id));
-
-      if (newItems.length === 1) {
-        const newItem = newItems[0];
-        lastInteractedItemId.current = newItem.id;
-
-        groups.forEach(col => col.forEach(row => {
-          if (row.tabs.includes(newItem.id)) {
-            mapUpdates[row.id] = newItem.id;
-            isMapChangedByInteractions = true;
-          }
-        }));
-      }
-    }
-
-    const interactedId = lastInteractedItemId.current;
-    const previousGroups = prevGroupsRef.current;
-    setActiveTabMap(prevMap => {
-      const nextActiveTabMap = { ...prevMap, ...mapUpdates };
-      let isMapChanged = isMapChangedByInteractions;
-
-      groups.forEach((column) => {
-        column.forEach((row) => {
-          const key = row.id;
-          const currentActiveId = nextActiveTabMap[key];
-          if (interactedId && row.tabs.includes(interactedId)) {
-            if (currentActiveId !== interactedId) {
-              nextActiveTabMap[key] = interactedId;
-              isMapChanged = true;
-            }
-          } else if (!currentActiveId || !row.tabs.includes(currentActiveId)) {
-            if (row.tabs.length > 0) {
-              let nextId = row.tabs[0];
-              if (currentActiveId) {
-                const prevRow = previousGroups.flat().find(r => r.id === row.id);
-                if (prevRow) {
-                  const prevIndex = prevRow.tabs.indexOf(currentActiveId);
-                  const targetIndex = Math.min(prevIndex, row.tabs.length - 1);
-                  nextId = row.tabs[Math.max(0, targetIndex)];
-                }
-              }
-              nextActiveTabMap[key] = nextId;
-              isMapChanged = true;
-            }
-          }
-        });
-      });
-
-      return isMapChanged ? nextActiveTabMap : prevMap;
-    });
-
-    lastInteractedItemId.current = null;
-    prevItemsLengthRef.current = items.length;
-    prevGroupsRef.current = groups;
-  }, [groups, items, setActiveTabMap, onReorderItems]);
 
   const getPanelDropZone = (cIdx: number, rIdx: number, point: PanelDropPoint, zone?: 'center') => {
     const draggedPos = draggedPosRef.current;
@@ -161,13 +94,7 @@ export function usePanelLayoutState<T extends { id: string }>(
     const draggedPos = draggedPosRef.current;
     if (!draggedPos) return;
 
-    const draggedId = groups[draggedPos.cIdx][draggedPos.rIdx].tabs[draggedPos.iIdx];
-    const targetRowId = groups[cIdx][rIdx].id;
-    lastInteractedItemId.current = draggedId;
     handleDropLogic(draggedPos, { cIdx, rIdx }, targetZone);
-    if (targetZone === 'center') {
-      setActiveTabMap(prev => ({ ...prev, [targetRowId]: draggedId }));
-    }
     handleDragEnd();
   };
 
@@ -193,7 +120,6 @@ export function usePanelLayoutState<T extends { id: string }>(
     dropZone,
     tabInsertion,
     commitTabReorder,
-    lastInteractedItemId,
     previewPanelDrop,
     onPanelDragOver: (cIdx: number, rIdx: number, event: DragEvent, zone?: 'center') =>
       previewPanelDrop(cIdx, rIdx, nativePanelDropPoint(event, zone), zone),

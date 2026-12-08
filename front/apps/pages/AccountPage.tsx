@@ -10,6 +10,7 @@ const ACCOUNT_ANALYSIS_LIMIT = 5;
 
 type PlayerListItem = YearlyPlayer & { name: string };
 type AccountPanel = {
+  id?: string;
   type: string;
   name: string;
   Component: React.ComponentType<any>;
@@ -289,7 +290,7 @@ const AccountPage: React.FC = () => {
         lockRemove: true,
       },
     },
-  ]), [leaguePanelItems, lineupPanelItems, playerPanelItems, settingsPanelProps]);
+  ].map(panel => ({ ...panel, id: panel.type }))), [leaguePanelItems, lineupPanelItems, playerPanelItems, settingsPanelProps]);
 
   useEffect(() => {
     setAccountPanels((prev) => {
@@ -303,7 +304,11 @@ const AccountPage: React.FC = () => {
 
   useEffect(() => {
     setAccountPanels((prev) => {
-      const next = prev.map((panel) => panelToolOptions.find((option) => option.type === panel.type) || panel);
+      const next = prev.map((panel) => {
+        const option = panelToolOptions.find(candidate => candidate.type === panel.type);
+        if (!option || panel === option) return panel;
+        return { ...option, id: panel.id ?? option.id };
+      });
       const changed = next.some((panel, index) => panel !== prev[index]);
       return changed ? next : prev;
     });

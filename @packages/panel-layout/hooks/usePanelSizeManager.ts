@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useLayoutEffect, useRef } from 'react';
 import { Layout } from 'react-resizable-panels';
 import { SerializedPanelLayout } from './useGenericPanelLayout';
 import { PanelRow } from './usePanelGroups';
@@ -73,24 +73,15 @@ export function usePanelSizeManager(
     originalOnPanelDrop(cIdx, rIdx, dropZone);
   }, [originalOnPanelDrop, groups, colSizes, rowSizesMap]);
 
-  // 레이아웃 정보 주입 시 상태 동기화
-  const [lastInjectedLayout, setLastInjectedLayout] = useState<SerializedPanelLayout | undefined>(layout);
-  useEffect(() => {
-    if (layout !== lastInjectedLayout) {
-      setLastInjectedLayout(layout);
-      const { colSizes: newCols, rowSizesMap: newRows } = extractSizes(layout);
-      setColSizes(newCols);
-      setRowSizesMap(newRows);
-    }
-  }, [layout, lastInjectedLayout]);
+  const previousLayoutRef = useRef(layout);
+  useLayoutEffect(() => {
+    const previous = previousLayoutRef.current;
+    previousLayoutRef.current = layout;
+    if (!layout || previous === layout) return;
 
-  // 초기 로드 싱크
-  useEffect(() => {
-    if (layout?.groups) {
-      const { colSizes: c, rowSizesMap: r } = extractSizes(layout);
-      setColSizes(c);
-      setRowSizesMap(r);
-    }
+    const { colSizes: columns, rowSizesMap: rows } = extractSizes(layout);
+    setColSizes(columns);
+    setRowSizesMap(rows);
   }, [layout]);
 
   return {
