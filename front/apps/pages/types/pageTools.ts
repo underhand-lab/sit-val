@@ -7,6 +7,7 @@ export interface PageToolOption {
   type: string;
   name: string;
   Component: PageToolComponent;
+  liveProps?: Record<string, unknown>;
   props?: Record<string, unknown>;
 }
 

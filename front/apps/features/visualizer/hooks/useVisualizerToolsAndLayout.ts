@@ -6,6 +6,7 @@ interface VisualizerTool {
   type: string;
   name: string;
   Component: React.ComponentType<any>;
+  liveProps?: Record<string, unknown>;
   props?: Record<string, any>;
 }
 
@@ -58,7 +59,7 @@ export const useVisualizerToolsAndLayout = ({
         const option = toolOptions?.find(opt =>
           (sItem.type && opt.type === sItem.type) || (sItem.name && opt.name === sItem.name)
         );
-        return option ? { ...sItem, type: option.type, name: option.name, Component: option.Component } : null;
+        return option ? { ...sItem, type: option.type, name: option.name, Component: option.Component, liveProps: option.liveProps } : null;
       }).filter((t): t is VisualizerTool => t !== null && t.Component !== undefined);
 
       return { initialLayout: parsed, reconciledTools: restored.length > 0 ? restored : tools };

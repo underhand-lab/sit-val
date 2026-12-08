@@ -1,7 +1,7 @@
 import { createPageTool } from '../types/pageTools';
 import { YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
 import { Button, Div, InputNumber, SearchableSelect } from '@shared/bridges/UIBridge';
-import BatterInput from '@sit-val/components/BatterInput';
+import { BatterAbilityEditor } from '../../features/visualizer/components/BatterAbilityEditor';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -103,18 +103,9 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
       </Div>
     );
 
-    const PlayerBatterEditor: React.FC = () => (
-      <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <BatterInput initialStats={currentBatterStats} onDataChange={setCurrentBatterStats} />
-        <Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button onClick={handleEditorSave} disabled={!isMetaValid}>저장</Button>
-        </Div>
-      </Div>
-    );
-
     return [
       { type: 'player-meta-editor', name: '기본 정보 편집', Component: PlayerMetaEditor },
-      { type: 'player-batter-editor', name: '타격 능력 편집', Component: PlayerBatterEditor },
+      { type: 'player-batter-editor', name: '타격 능력 편집', Component: BatterAbilityEditor, liveProps: { stats: currentBatterStats, onChange: setCurrentBatterStats, onSave: handleEditorSave, canSave: isMetaValid } },
     ];
   }, [currentBatterStats, handleEditorSave, isMetaValid, leagueOptions, playerName, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
 

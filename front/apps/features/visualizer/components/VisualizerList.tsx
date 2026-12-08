@@ -143,6 +143,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
                 data={data}
                 {...(tool.props || {})}
                 {...commonItemProps}
+                {...tool.liveProps}
               />
             </Div>
           );

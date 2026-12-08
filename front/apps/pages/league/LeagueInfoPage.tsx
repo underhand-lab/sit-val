@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Div, Button, InputNumber } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../../common/components/PageHeader';
-import BatterInput from '@sit-val/components/BatterInput';
+import { BatterAbilityEditor } from '../../features/visualizer/components/BatterAbilityEditor';
 import RunnerInput from '@sit-val/components/RunnerInput';
 import { BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -71,15 +71,6 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 			</Div>
 		);
 
-		const LeagueBatterEditor: React.FC = () => (
-			<Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-				<BatterInput initialStats={leagueBatterStats} onDataChange={setLeagueBatterStats} />
-				<Div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-					<Button onClick={handleEditorSave} disabled={!isMetaValid}>저장</Button>
-				</Div>
-			</Div>
-		);
-
 		const LeagueRunnerEditor: React.FC = () => (
 			<Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 				<RunnerInput initialStats={leagueRunnerStats} onDataChange={setLeagueRunnerStats} />
@@ -91,7 +82,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 
 		return [
 			{ type: 'league-meta-editor', name: '기본 정보 편집', Component: LeagueMetaEditor },
-			{ type: 'league-batter-editor', name: '타격 능력 편집', Component: LeagueBatterEditor },
+			{ type: 'league-batter-editor', name: '타격 능력 편집', Component: BatterAbilityEditor, liveProps: { stats: leagueBatterStats, onChange: setLeagueBatterStats, onSave: handleEditorSave, canSave: isMetaValid } },
 			{ type: 'league-runner-editor', name: '주루 능력 편집', Component: LeagueRunnerEditor },
 		];
 	}, [handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
