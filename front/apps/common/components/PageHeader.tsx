@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { analysisNavigationSlotId } from './Navigation';
+import { analysisNavigationSlotId, analysisSearchSlotId } from './Navigation';
 import { AnalysisStatus } from './AnalysisStatus';
 import { H3 } from '@shared/bridges/UIBridge';
 
@@ -64,8 +64,9 @@ export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHe
         type="button"
         aria-label="검색"
         title="검색"
+        aria-controls={analysisSearchSlotId}
         onClick={onSearch}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, margin: 0, padding: 0, cursor: 'pointer', color: 'inherit', background: 'transparent' }}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 32, height: 32, margin: 0, padding: 0, cursor: 'pointer', color: 'inherit', background: 'transparent' }}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <circle cx="10.8" cy="10.8" r="6.8" />

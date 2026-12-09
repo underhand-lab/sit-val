@@ -1,4 +1,6 @@
-import { Div, Modal } from '@shared/bridges/UIBridge';
+import { AnalysisSearch } from '../common/components/AnalysisSearch';
+import { PageHeader } from '../common/components/PageHeader';
+import { Div } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
@@ -19,8 +21,8 @@ const TOOL_OPTIONS: PageToolOption[] = [
 
 const NewLineupPage: React.FC = () => {
 	const navigate = useNavigate();
-	const [isSearchOpen, setIsSearchOpen] = React.useState(true);
 	const [searchParams] = useSearchParams();
+	const [isSearchOpen, setIsSearchOpen] = React.useState(!searchParams.has('id'));
 	const id = searchParams.get('id') || undefined;
 	const pageId = id || 'new';
 	const model = useLineupPageModel(pageId, searchParams.get('from'), [
@@ -38,44 +40,45 @@ const NewLineupPage: React.FC = () => {
 		}
 	}, [model.handleSave, navigate]);
 
-	if (model.isLoading) return <><Div style={{ padding: '40px' }}>불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup'); } }}><LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup?id=${encodeURIComponent(targetId)}`); }} /></Modal></>;
+	const fallback = model.isLoading ? '불러오는 중...' : null;
 
 	return (<>
-		<LineupInfoPage
-			id={pageId}
-			lineupName={model.lineupName}
-			setLineupName={model.setLineupName}
-			selectedYear={model.selectedYear}
-			setSelectedYear={model.setSelectedYear}
-			availablePlayers={model.availablePlayers}
-			setAvailablePlayers={model.setAvailablePlayers}
-			currentLineupPlayers={model.currentLineupPlayers}
-			setCurrentLineupPlayers={model.setCurrentLineupPlayers}
-			lineupOrder={model.lineupOrder}
-			setLineupOrder={model.setLineupOrder}
-			lineupRunnerStats={model.lineupRunnerStats}
-			runnerProfiles={model.runnerProfiles}
-			setRunnerProfiles={model.setRunnerProfiles}
-			handleInlineSave={handleInlineSave}
-			isMetaValid={model.isMetaValid}
-			activeTools={model.activeTools}
-			setActiveTools={model.setActiveTools}
-			vizData={model.vizData}
-			analysisError={model.analysisError}
-			isAnalysisLoading={model.isAnalysisLoading}
-			isToolMenuOpen={model.isToolMenuOpen}
-			setIsToolMenuOpen={model.setIsToolMenuOpen}
-			addTool={model.addTool}
-			toolOptions={TOOL_OPTIONS}
-			startInEditMode={model.isEditMode}
-			onSearch={() => setIsSearchOpen(true)}
-		/>
-		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup'); } }}>
-			<LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup?id=${encodeURIComponent(targetId)}`); }} />
-		</Modal>
+		<AnalysisSearch open={isSearchOpen} onClose={() => setIsSearchOpen(false)} path="/lineup" SearchPage={LineupSearchPage} />
+		{fallback ? <>
+			<PageHeader title="라인업" subTitle="" loading={false} error="" onSearch={() => setIsSearchOpen(true)} />
+			<Div style={{ padding: '40px' }}>{fallback}</Div>
+		</> : (
+			<LineupInfoPage
+				id={pageId}
+				lineupName={model.lineupName}
+				setLineupName={model.setLineupName}
+				selectedYear={model.selectedYear}
+				setSelectedYear={model.setSelectedYear}
+				availablePlayers={model.availablePlayers}
+				setAvailablePlayers={model.setAvailablePlayers}
+				currentLineupPlayers={model.currentLineupPlayers}
+				setCurrentLineupPlayers={model.setCurrentLineupPlayers}
+				lineupOrder={model.lineupOrder}
+				setLineupOrder={model.setLineupOrder}
+				lineupRunnerStats={model.lineupRunnerStats}
+				runnerProfiles={model.runnerProfiles}
+				setRunnerProfiles={model.setRunnerProfiles}
+				handleInlineSave={handleInlineSave}
+				isMetaValid={model.isMetaValid}
+				activeTools={model.activeTools}
+				setActiveTools={model.setActiveTools}
+				vizData={model.vizData}
+				analysisError={model.analysisError}
+				isAnalysisLoading={model.isAnalysisLoading}
+				isToolMenuOpen={model.isToolMenuOpen}
+				setIsToolMenuOpen={model.setIsToolMenuOpen}
+				addTool={model.addTool}
+				toolOptions={TOOL_OPTIONS}
+				startInEditMode={model.isEditMode}
+				onSearch={() => setIsSearchOpen(true)}
+			/>
+		)}
 	</>);
 };
-
-const searchModalStyle: React.CSSProperties = { width: 'min(380px, calc(100vw - 32px))', maxWidth: 380, height: 'min(390px, calc(100dvh - 40px))' };
 
 export default NewLineupPage;

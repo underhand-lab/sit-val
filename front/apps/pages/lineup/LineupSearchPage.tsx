@@ -6,7 +6,7 @@ import { YearlyLineup } from '@packages/sit-val/types/Database';
 import { DataManagementView } from '../../common/components/DataManagementView';
 import { ListItemCard } from '../../common/components/ListItemCard';
 
-const LineupSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSelect }) => {
+const LineupSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: () => void; onCreate?: () => void }> = ({ onSelect, onClose, onCreate }) => {
 	const navigate = useNavigate();
 	const [lineups, setLineups] = useState<YearlyLineup[]>(db.getSyncCache('allYearlyLineups') || []);
 	const [isLoading, setIsLoading] = useState(lineups.length === 0);
@@ -50,11 +50,13 @@ const LineupSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSel
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeleteLineup}
 			compact={!!onSelect}
+			onClose={onClose}
+			onCreate={onCreate}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/lineup?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
-					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
-						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{l.name}</span>
+				<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(l.id) : navigate(`/lineup?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px' }}>
+						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
+						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}</span>
 					</Div>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
 						{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>}

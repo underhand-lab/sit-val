@@ -6,6 +6,9 @@ import { db } from '../../services/db';
 import { supabase } from '../../services/supabaseClient';
 import { openLoginModal } from '../../services/authModal';
 
+import './analysisSearch.css';
+
+export const analysisSearchSlotId = 'analysis-search-slot';
 export const analysisNavigationSlotId = 'analysis-navigation-slot';
 
 interface NavItemData {
@@ -41,16 +44,17 @@ const Navigation = () => {
 
     return (
         <nav aria-label="주 내비게이션" style={styles.navContainer}>
-            <Div style={styles.navContent}>
+            <Div className="navigation-content" style={styles.navContent}>
                 <style>
                     {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
                 </style>
-                <Div style={styles.brandContainer}>
+                <Div className="navigation-brand" style={styles.brandContainer}>
                     <Link to="/" style={styles.brandLink}>Sit-Val</Link>
+                    <div id={analysisSearchSlotId} />
                     <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
                 </Div>
-                <Div className="hide-scrollbar" style={styles.scrollContainer}>
-                    <Div style={styles.navLinksContainer}>
+                <Div className="hide-scrollbar navigation-links" style={styles.scrollContainer}>
+                    <Div className="navigation-link-items" style={styles.navLinksContainer}>
                         {navItems.map((item) => (
                             <NavItem key={item.path} item={item} />
                         ))}
@@ -144,7 +148,6 @@ const styles: Record<string, React.CSSProperties> = {
         zIndex: 2000,
         transition: 'transform 0.5s ease',
         padding: '10px 0',
-        overflow: 'hidden',
     },
     navContent: {
         padding: '0 20px',
@@ -159,8 +162,6 @@ const styles: Record<string, React.CSSProperties> = {
     brandContainer: {
         display: 'flex',
         alignItems: 'center',
-        columnGap: 4,
-        maxWidth: '60%',
         minWidth: 0,
     },
     brandLink: {
@@ -172,7 +173,6 @@ const styles: Record<string, React.CSSProperties> = {
     },
     scrollContainer: {
         flex: 1,
-        minWidth: 0,
         overflowX: 'auto',
         display: 'flex',
         scrollbarWidth: 'none',
@@ -187,7 +187,6 @@ const styles: Record<string, React.CSSProperties> = {
         gap: '8px',
         flexDirection: 'row',
         alignItems: 'center',
-        margin: '0 0 0 auto',
         width: 'max-content',
         flexShrink: 0,
     },

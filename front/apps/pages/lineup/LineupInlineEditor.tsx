@@ -1,3 +1,4 @@
+import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Div, InputNumber, SearchableSelect, vars } from '@shared/bridges/UIBridge';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
@@ -91,7 +92,8 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
       stats: { ...defaultStats, pa: 0, r: 0, rbi: 0 } as ExtendedBatterStats,
       creatorId: user?.id || 'unknown',
     };
-    await db.saveYearlyPlayer(newYearlyPlayer);
+    const { id } = await db.saveYearlyPlayer(newYearlyPlayer);
+    recordAnalysisEdit('/player', id);
     setAvailablePlayers((prev) => [...prev, newYearlyPlayer as LineupPlayerDisplay]);
     handleSelectPlayer(newYearlyPlayer as LineupPlayerDisplay);
   };
