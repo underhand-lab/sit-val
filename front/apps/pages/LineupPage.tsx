@@ -1,6 +1,6 @@
 import { Div, Modal } from '@shared/bridges/UIBridge';
 import React from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
 import LineupBigInningVisualizer from '../features/lineup/components/LineupBigInningVisualizer';
 import LineupRE24 from '../features/lineup/components/LineupRE24';
@@ -18,10 +18,10 @@ const TOOL_OPTIONS: PageToolOption[] = [
 ];
 
 const NewLineupPage: React.FC = () => {
-	const { id } = useParams();
 	const navigate = useNavigate();
 	const [isSearchOpen, setIsSearchOpen] = React.useState(true);
 	const [searchParams] = useSearchParams();
+	const id = searchParams.get('id') || undefined;
 	const pageId = id || 'new';
 	const model = useLineupPageModel(pageId, searchParams.get('from'), [
 		{ type: 'lineup-info', name: '라인업 정보', Component: LineupVisualizer },
@@ -31,14 +31,14 @@ const NewLineupPage: React.FC = () => {
 		try {
 			const savedId = await model.handleSave();
 			if (savedId) {
-				navigate(`/lineup/${savedId}`, { replace: true });
+				navigate(`/lineup?id=${encodeURIComponent(savedId)}`, { replace: true });
 			}
 		} catch (error) {
 			alert(error instanceof Error ? error.message : '저장에 실패했습니다.');
 		}
 	}, [model.handleSave, navigate]);
 
-	if (model.isLoading) return <><Div style={{ padding: '40px' }}>불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup/new'); } }}><LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup/${targetId}`); }} /></Modal></>;
+	if (model.isLoading) return <><Div style={{ padding: '40px' }}>불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup'); } }}><LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup?id=${encodeURIComponent(targetId)}`); }} /></Modal></>;
 
 	return (<>
 		<LineupInfoPage
@@ -70,8 +70,8 @@ const NewLineupPage: React.FC = () => {
 			startInEditMode={model.isEditMode}
 			onSearch={() => setIsSearchOpen(true)}
 		/>
-		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup/new'); } }}>
-			<LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup/${targetId}`); }} />
+		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup'); } }}>
+			<LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup?id=${encodeURIComponent(targetId)}`); }} />
 		</Modal>
 	</>);
 };

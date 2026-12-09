@@ -1,6 +1,6 @@
 import { Div, Modal } from '@shared/bridges/UIBridge';
 import React, { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import LeagueVisualizer from '../features/league/components/LeagueVisualizer';
 import PersonalVisualizer from '../features/league/components/PersonalVisualizer';
@@ -22,14 +22,14 @@ const TOOL_OPTIONS: PageToolOption[] = [
 ];
 
 function LeaguePage() {
-	const { id } = useParams();
 	const navigate = useNavigate();
 	const [isSearchOpen, setIsSearchOpen] = useState(true);
 	const [searchParams] = useSearchParams();
+	const id = searchParams.get('id') || undefined;
 	const pageId = id || 'new';
 	const model = useLeaguePageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
 
-	if (model.isLoading) return <><Div style={{ padding: '40px' }}>데이터를 불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/league/new'); } }}><LeagueSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/league/${targetId}`); }} /></Modal></>;
+	if (model.isLoading) return <><Div style={{ padding: '40px' }}>데이터를 불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/league'); } }}><LeagueSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/league?id=${encodeURIComponent(targetId)}`); }} /></Modal></>;
 	if (pageId !== 'new' && !model.yearlyLeagueData) return <Div style={{ padding: '40px' }}>404 - 리그를 찾을 수 없습니다.</Div>;
 
 	return (<>
@@ -57,8 +57,8 @@ function LeaguePage() {
 			startInEditMode={model.isEditMode}
 			onSearch={() => setIsSearchOpen(true)}
 		/>
-		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/league/new'); } }}>
-			<LeagueSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/league/${targetId}`); }} />
+		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/league'); } }}>
+			<LeagueSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/league?id=${encodeURIComponent(targetId)}`); }} />
 		</Modal>
 	</>);
 }

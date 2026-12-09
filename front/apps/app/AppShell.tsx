@@ -44,9 +44,9 @@ export default function AppShell(): React.JSX.Element {
         >
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/player/:id?" element={<PlayerPage />} />
-            <Route path="/league/:id?" element={<LeaguePage />} />
-            <Route path="/lineup/:id?" element={<LineupPage />} />
+            <Route path="/player" element={<PlayerPage />} />
+            <Route path="/league" element={<LeaguePage />} />
+            <Route path="/lineup" element={<LineupPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Routes>
         </Suspense>

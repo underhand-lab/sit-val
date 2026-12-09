@@ -48,13 +48,13 @@ const LeagueSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSel
 		<DataManagementView<YearlyLeague>
 			title="리그"
 			items={leagues}
-			createPath="/league/new"
+			createPath="/league"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeleteLeague}
 			compact={!!onSelect}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/league/${l.id}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/league?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
 						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
 						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{l.leagueId}</span>

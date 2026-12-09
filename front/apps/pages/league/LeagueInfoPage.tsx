@@ -47,7 +47,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 		try {
 			const savedId = await handleSave();
 			if (savedId) {
-				navigate(`/league/${savedId}`);
+				navigate(`/league?id=${encodeURIComponent(savedId)}`);
 			}
 		} catch (error) {
 			alert(error instanceof Error ? error.message : '저장에 실패했습니다.');

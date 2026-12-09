@@ -45,13 +45,13 @@ const LineupSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSel
 		<DataManagementView
 			title="라인업"
 			items={lineups}
-			createPath="/lineup/new"
+			createPath="/lineup"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeleteLineup}
 			compact={!!onSelect}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/lineup/${l.id}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/lineup?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
 						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
 						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{l.name}</span>

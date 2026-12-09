@@ -57,7 +57,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
     try {
       const savedId = await handleSave();
       if (savedId) {
-        navigate(`/player/${savedId}`);
+        navigate(`/player?id=${encodeURIComponent(savedId)}`);
       }
     } catch (error) {
       alert(error instanceof Error ? error.message : '저장에 실패했습니다.');

@@ -45,13 +45,13 @@ const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSel
 		<DataManagementView
 			title="선수"
 			items={players as (YearlyPlayer & { creatorId?: string })[]}
-			createPath="/player/new"
+			createPath="/player"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeletePlayer}
 			compact={!!onSelect}
 			renderItem={(p, isCreator, onDelete) => (
-					<ListItemCard onClick={() => onSelect ? onSelect(p.id) : navigate(`/player/${p.id}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+					<ListItemCard onClick={() => onSelect ? onSelect(p.id) : navigate(`/player?id=${encodeURIComponent(p.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexGrow: 1 }}>
 						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{p.year}</Div>
 						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{p.name}</span>
