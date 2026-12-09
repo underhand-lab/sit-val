@@ -2,6 +2,8 @@ import React, {
   useRef,
   useCallback,
   memo,
+  useEffect,
+  useState,
 } from "react";
 import { Button, Div, vars } from "@shared/bridges/UIBridge";
 import {
@@ -53,9 +55,16 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     onToolsSync,
     commonItemProps,
   }) => {
+    const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
     const layoutRef = useRef<GenericPanelLayoutHandle<any>>(null);
     const visualizerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      const updateTheme = () => setThemeRevision((revision) => revision + 1);
+      window.addEventListener("app-theme-change", updateTheme);
+      return () => window.removeEventListener("app-theme-change", updateTheme);
+    }, []);
 
     const {
       openPanelId,
@@ -195,6 +204,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       <>
         <Div
           ref={visualizerRef}
+          data-theme-revision={themeRevision}
           style={{
             display: "flex",
             flexDirection: "column",
