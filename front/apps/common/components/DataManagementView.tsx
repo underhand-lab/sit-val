@@ -117,7 +117,7 @@ export const DataManagementView = <T extends { id: string; year?: number }>({ ti
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         autoFocus
-        style={{ padding: '11px 12px', border: `1px solid ${vars.surface}`, borderRadius: '8px', fontFamily: vars.font, fontSize: '20px', color: vars.text, backgroundColor: vars.background, width: '100%', boxSizing: 'border-box', flexShrink: 0 }}
+        style={{ padding: '11px 12px', border: `1px solid ${vars.surface}`, borderRadius: '8px', outline: 'none', appearance: 'none', WebkitAppearance: 'none', fontFamily: vars.font, fontSize: '20px', color: vars.text, backgroundColor: vars.background, width: '100%', boxSizing: 'border-box', flexShrink: 0 }}
       />}
       
       {compact ? <Div ref={resultsRef} onScroll={updateScrollEdges} style={{ padding: 0, flex: '1 1 auto', minHeight: 200, overflowY: 'auto', maskImage: `linear-gradient(to bottom, ${scrollEdges.top ? 'transparent' : 'black'}, black 18px, black calc(100% - 18px), ${scrollEdges.bottom ? 'transparent' : 'black'})`, WebkitMaskImage: `linear-gradient(to bottom, ${scrollEdges.top ? 'transparent' : 'black'}, black 18px, black calc(100% - 18px), ${scrollEdges.bottom ? 'transparent' : 'black'})` }}>
