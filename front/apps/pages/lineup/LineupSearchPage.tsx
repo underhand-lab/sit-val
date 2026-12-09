@@ -6,7 +6,7 @@ import { YearlyLineup } from '@packages/sit-val/types/Database';
 import { DataManagementView } from '../../common/components/DataManagementView';
 import { ListItemCard } from '../../common/components/ListItemCard';
 
-const LineupSearchPage: React.FC = () => {
+const LineupSearchPage: React.FC<{ onSelect?: (id: string) => void }> = ({ onSelect }) => {
 	const navigate = useNavigate();
 	const [lineups, setLineups] = useState<YearlyLineup[]>(db.getSyncCache('allYearlyLineups') || []);
 	const [isLoading, setIsLoading] = useState(lineups.length === 0);
@@ -49,14 +49,15 @@ const LineupSearchPage: React.FC = () => {
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeleteLineup}
+			compact={!!onSelect}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard onClick={() => navigate(`/lineup/${l.id}`)}>
+				<ListItemCard onClick={() => onSelect ? onSelect(l.id) : navigate(`/lineup/${l.id}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, padding: '10px 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
 						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
 						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{l.name}</span>
 					</Div>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-						<span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>
+						{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>}
 						{isCreator && (
 							<button onClick={(e) => { e.stopPropagation(); onDelete(l.id); }} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '18px', padding: '0 5px' }}>✕</button>
 						)}

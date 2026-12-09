@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Box, Div, Button, H3, vars } from '@shared/bridges/UIBridge';
 import { useNavigate } from 'react-router-dom';
 import * as Hangul from 'hangul-js';
@@ -13,16 +13,22 @@ interface Props<T> {
   onDeleteItem?: (id: string) => void; // 아이템 삭제 콜백
   isLoading?: boolean; // 로딩 상태 추가
   errorMessage?: string | null;
+  compact?: boolean;
 }
 
-export const DataManagementView = <T extends { id: string }>({ title, items, createPath, renderItem, onDeleteItem, isLoading, errorMessage }: Props<T>) => {
+export const DataManagementView = <T extends { id: string; year?: number }>({ title, items, createPath, renderItem, onDeleteItem, isLoading, errorMessage, compact = false }: Props<T>) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
+  const resultsRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const filteredItems = useMemo(() => {
     const safeItems = Array.isArray(items) ? items : [];
     const trimmedSearch = searchTerm.trim();
-    if (!trimmedSearch) return safeItems;
+    if (!trimmedSearch) {
+      const recent = [...safeItems].sort((a, b) => (b.year || 0) - (a.year || 0) || b.id.localeCompare(a.id));
+      return compact ? recent.slice(0, 3) : recent;
+    }
 
     const lowerSearch = trimmedSearch.toLowerCase();
     
@@ -40,18 +46,32 @@ export const DataManagementView = <T extends { id: string }>({ title, items, cre
       const idMatch = target.id.toLowerCase().includes(lowerSearch);
       
       return nameMatch || yearMatch || idMatch || leagueIdMatch;
+    }).slice(0, compact ? 3 : undefined);
+  }, [compact, items, searchTerm]);
+
+  const updateScrollEdges = () => {
+    const element = resultsRef.current;
+    if (!element) return;
+    setScrollEdges({
+      top: element.scrollTop > 0,
+      bottom: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
     });
-  }, [items, searchTerm]);
+  };
+
+  useEffect(() => {
+    requestAnimationFrame(updateScrollEdges);
+  }, [filteredItems, isLoading]);
 
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
+    if (compact) return;
     db.getCurrentUser().then(user => setCurrentUser(user));
-  }, []);
+  }, [compact]);
 
   return (
-    <Div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box', width: '100%' }}>
-      <Box>
+    <Div style={{ padding: compact ? '0' : '20px', display: 'flex', flexDirection: 'column', gap: compact ? '10px' : '20px', boxSizing: 'border-box', width: '100%', height: compact ? '100%' : undefined, minHeight: compact ? 0 : undefined, overflow: compact ? 'hidden' : undefined }}>
+      {!compact && <Box>
         <H3>{title} 관리</H3>
         <Div style={{ display: 'flex', flexDirection: 'row', gap: '10px', padding: '10px'}}>
             <Div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -90,9 +110,17 @@ export const DataManagementView = <T extends { id: string }>({ title, items, cre
             </Div>
             <Button onClick={() => navigate(createPath)} style={{ color: 'white', boxSizing: 'border-box' }}>새로 생성</Button>
         </Div>
-      </Box>
+      </Box>}
+      {compact && <input
+        type="search"
+        placeholder={`${title} 검색...`}
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        autoFocus
+        style={{ padding: '11px 12px', border: `1px solid ${vars.surface}`, borderRadius: '8px', fontFamily: vars.font, fontSize: '20px', color: vars.text, backgroundColor: vars.background, width: '100%', boxSizing: 'border-box', flexShrink: 0 }}
+      />}
       
-      <Box style={{ padding: '10px' }}>
+      {compact ? <Div ref={resultsRef} onScroll={updateScrollEdges} style={{ padding: 0, flex: '1 1 auto', minHeight: 200, overflowY: 'auto', maskImage: `linear-gradient(to bottom, ${scrollEdges.top ? 'transparent' : 'black'}, black 18px, black calc(100% - 18px), ${scrollEdges.bottom ? 'transparent' : 'black'})`, WebkitMaskImage: `linear-gradient(to bottom, ${scrollEdges.top ? 'transparent' : 'black'}, black 18px, black calc(100% - 18px), ${scrollEdges.bottom ? 'transparent' : 'black'})` }}>
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {isLoading ? (
             <StatusMessage title="목록을 불러오는 중..." description="저장된 분석 데이터를 읽고 있습니다." />
@@ -104,13 +132,20 @@ export const DataManagementView = <T extends { id: string }>({ title, items, cre
             <StatusMessage title="검색 결과가 없습니다." description="이름, 연도, ID 키워드를 조금 바꿔서 다시 찾아보세요." />
           ) : (
             filteredItems.map(item => {
-              const isCreator = currentUser && item.creatorId === currentUser.id;
+              const isCreator = !compact && currentUser && item.creatorId === currentUser.id;
               // onDeleteItem이 있을 경우에만 전달
               return <Div key={item.id}>{renderItem(item, isCreator, onDeleteItem || (() => {}))}</Div>
             })
           )}
         </Div>
-      </Box>
+      </Div> : <Box style={{ padding: '10px' }}>
+        <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {isLoading ? <StatusMessage title="목록을 불러오는 중..." description="저장된 분석 데이터를 읽고 있습니다." /> : errorMessage ? <StatusMessage title="목록을 불러오지 못했습니다." description={errorMessage} tone="error" /> : items.length === 0 ? <StatusMessage title="등록된 정보가 없습니다." description="새로 생성 버튼으로 첫 분석을 추가할 수 있습니다." /> : filteredItems.length === 0 ? <StatusMessage title="검색 결과가 없습니다." description="이름, 연도, ID 키워드를 조금 바꿔서 다시 찾아보세요." /> : filteredItems.map(item => {
+            const isCreator = currentUser && item.creatorId === currentUser.id;
+            return <Div key={item.id}>{renderItem(item, isCreator, onDeleteItem || (() => {}))}</Div>;
+          })}
+        </Div>
+      </Box>}
     </Div>
   );
 };

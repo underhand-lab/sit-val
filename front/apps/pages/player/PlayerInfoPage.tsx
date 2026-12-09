@@ -40,6 +40,7 @@ interface PlayerInfoPageProps {
   handleSave: () => Promise<string | undefined | null>;
   isMetaValid: boolean;
   startInEditMode?: boolean;
+  onSearch: () => void;
 }
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
@@ -47,7 +48,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
   yearlyLeagueId, setYearlyLeagueId,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false,
+  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch,
 }) => {
   const navigate = useNavigate();
   const [yearlyLeagues, setYearlyLeagues] = useState<YearlyLeague[]>([]);
@@ -169,6 +170,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}
         error={analysisError}
+        onSearch={onSearch}
       />
 
       <VisualizerList 

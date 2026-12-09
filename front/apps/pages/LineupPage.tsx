@@ -1,4 +1,4 @@
-import { Div } from '@shared/bridges/UIBridge';
+import { Div, Modal } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
@@ -20,8 +20,10 @@ const TOOL_OPTIONS: PageToolOption[] = [
 const NewLineupPage: React.FC = () => {
 	const { id } = useParams();
 	const navigate = useNavigate();
+	const [isSearchOpen, setIsSearchOpen] = React.useState(true);
 	const [searchParams] = useSearchParams();
-	const model = useLineupPageModel(id, searchParams.get('from'), [
+	const pageId = id || 'new';
+	const model = useLineupPageModel(pageId, searchParams.get('from'), [
 		{ type: 'lineup-info', name: '라인업 정보', Component: LineupVisualizer },
 		{ type: 'lineup-re24', name: '팀 RE24', Component: LineupRE24 },
 	]);
@@ -36,12 +38,11 @@ const NewLineupPage: React.FC = () => {
 		}
 	}, [model.handleSave, navigate]);
 
-	if (!id) return <LineupSearchPage />;
-	if (model.isLoading) return <Div style={{ padding: '40px' }}>불러오는 중...</Div>;
+	if (model.isLoading) return <><Div style={{ padding: '40px' }}>불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup/new'); } }}><LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup/${targetId}`); }} /></Modal></>;
 
-	return (
+	return (<>
 		<LineupInfoPage
-			id={id}
+			id={pageId}
 			lineupName={model.lineupName}
 			setLineupName={model.setLineupName}
 			selectedYear={model.selectedYear}
@@ -67,8 +68,14 @@ const NewLineupPage: React.FC = () => {
 			addTool={model.addTool}
 			toolOptions={TOOL_OPTIONS}
 			startInEditMode={model.isEditMode}
+			onSearch={() => setIsSearchOpen(true)}
 		/>
-	);
+		<Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/lineup/new'); } }}>
+			<LineupSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/lineup/${targetId}`); }} />
+		</Modal>
+	</>);
 };
+
+const searchModalStyle: React.CSSProperties = { width: 'min(380px, calc(100vw - 32px))', maxWidth: 380, height: 'min(390px, calc(100dvh - 40px))' };
 
 export default NewLineupPage;

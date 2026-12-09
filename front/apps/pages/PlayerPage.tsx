@@ -1,6 +1,6 @@
-import { Div } from '@shared/bridges/UIBridge';
-import React from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Div, Modal } from '@shared/bridges/UIBridge';
+import React, { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PlayerBattingVisualizer from '../features/player/components/PlayerBattingVisualizer';
 import { usePlayerPageModel } from './hooks/usePlayerPageModel';
 import PlayerInfoPage from './player/PlayerInfoPage';
@@ -13,16 +13,18 @@ const TOOL_OPTIONS: PageToolOption[] = [
 
 const PlayerPage: React.FC = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const [isSearchOpen, setIsSearchOpen] = useState(true);
   const [searchParams] = useSearchParams();
-  const model = usePlayerPageModel(id, searchParams.get('from'), TOOL_OPTIONS);
+  const pageId = id || 'new';
+  const model = usePlayerPageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
 
-  if (!id) return <PlayerSearchPage />;
-  if (model.isLoading) return <Div style={{ padding: '40px' }}>불러오는 중...</Div>;
-  if (id !== 'new' && !model.playerYearlyStats) return <Div style={{ padding: '40px' }}>404 - 선수를 찾을 수 없습니다.</Div>;
+  if (model.isLoading) return <><Div style={{ padding: '40px' }}>불러오는 중...</Div><Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/player/new'); } }}><PlayerSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/player/${targetId}`); }} /></Modal></>;
+  if (pageId !== 'new' && !model.playerYearlyStats) return <Div style={{ padding: '40px' }}>404 - 선수를 찾을 수 없습니다.</Div>;
 
-  return (
+  return (<>
     <PlayerInfoPage 
-      id={id}
+      id={pageId}
       playerName={model.playerName}
       setPlayerName={model.setPlayerName}
       playerInfo={model.playerYearlyStats}
@@ -48,8 +50,14 @@ const PlayerPage: React.FC = () => {
       handleSave={model.handleSave}
       isMetaValid={model.isMetaValid}
       startInEditMode={model.isEditMode}
+      onSearch={() => setIsSearchOpen(true)}
     />
-  );
+    <Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="" style={searchModalStyle} action={{ label: '새로 생성', onClick: () => { setIsSearchOpen(false); navigate('/player/new'); } }}>
+      <PlayerSearchPage onSelect={(targetId) => { setIsSearchOpen(false); navigate(`/player/${targetId}`); }} />
+    </Modal>
+  </>);
 };
+
+const searchModalStyle: React.CSSProperties = { width: 'min(380px, calc(100vw - 32px))', maxWidth: 380, height: 'min(390px, calc(100dvh - 40px))' };
 
 export default PlayerPage;

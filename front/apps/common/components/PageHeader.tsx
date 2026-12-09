@@ -9,6 +9,7 @@ interface PageHeaderProps {
   subTitle: string;
   loading: boolean;
   error: string;
+  onSearch: () => void;
 }
 
 function CopyId({ id }: { id: string }) {
@@ -48,7 +49,7 @@ function CopyId({ id }: { id: string }) {
   );
 }
 
-export function PageHeader({ title, subTitle, loading, error }: PageHeaderProps) {
+export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHeaderProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -62,6 +63,13 @@ export function PageHeader({ title, subTitle, loading, error }: PageHeaderProps)
       <H3 title={title} style={{ margin: 0, fontSize: 15, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{title}</H3>
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />
+      <button
+        type="button"
+        onClick={onSearch}
+        style={{ margin: 0, marginLeft: 4, padding: '4px 8px', whiteSpace: 'nowrap', cursor: 'pointer' }}
+      >
+        검색
+      </button>
     </div>,
     slot,
   );
