@@ -39,6 +39,9 @@ export function GenericPanelRowContent<T>({
       cIdx={cIdx} rIdx={rIdx} group={row.tabs} itemsMap={itemsMap}
       activeTabId={activeTabMap[row.id]}
       addButtonStyle={externalProps.addButtonStyle}
+      addButtonOpen={typeof externalProps.addButtonOpen === 'function'
+        ? externalProps.addButtonOpen(`${cIdx}:${rIdx}`)
+        : externalProps.addButtonOpen}
       fadeOverflowTabs={externalProps.fadeOverflowTabs}
       onInteract={() => rememberPanel(row.id)}
       scrollable={!!itemsMap[activeTabMap[row.id]] && externalProps.scrollableItem?.(itemsMap[activeTabMap[row.id]].data)}
@@ -53,9 +56,9 @@ export function GenericPanelRowContent<T>({
           </span>
         );
       }}
-      onAddItem={onAddItem ? async () => {
+      onAddItem={onAddItem ? async (panelId) => {
         const afterId = activeTabMap[row.id];
-        const added = await onAddItem();
+        const added = await onAddItem(panelId);
         if (added !== undefined) placeAddedItem(added, row.id, afterId);
       } : undefined}
       renderItem={(wrapped, handlers) => (
