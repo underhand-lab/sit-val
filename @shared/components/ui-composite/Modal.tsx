@@ -9,6 +9,8 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   style?: any;
+  surfaceColor?: string;
+  action?: { label: string; onClick: () => void };
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -17,6 +19,8 @@ const Modal: React.FC<ModalProps> = ({
   title,
   children,
   style,
+  surfaceColor,
+  action,
 }) => {
   if (!isOpen) return null;
   const rootBody = document.body;
@@ -24,26 +28,35 @@ const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <Div
-      className="panel frostedglassmorphism"
+      className="panel"
       style={{ ...overlayStyle, fontFamily: vars.font }}
       onClick={onClose}
     >
       <Box
         className="pop-up container"
-        style={{ ...modalStyle, color: vars.text, ...style }}
+        style={{
+          ...modalStyle,
+          backgroundColor: surfaceColor || vars.background,
+          color: vars.text,
+          ...style,
+        }}
         onClick={(e: MouseEvent) => e.stopPropagation()}
       >
-        <Div
+        {title && <Div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            flexShrink: 0,
           }}
         >
           <H1>{title}</H1>
+        </Div>}
+        <Div style={{ padding: 0, flex: "1 1 auto", minHeight: 0, width: "100%", boxSizing: "border-box" }}>{children}</Div>
+        <Div style={{ display: "flex", justifyContent: action ? "space-between" : "center", alignItems: "center", gap: "10px", flexShrink: 0, marginTop: action ? "20px" : 0 }}>
+          {action && <Button onClick={action.onClick} style={glassButtonStyle}>{action.label}</Button>}
+          <Button onClick={onClose} style={glassButtonStyle}>닫기</Button>
         </Div>
-        <Div style={{ paddingBottom: "15px" }}>{children}</Div>
-        <Button onClick={onClose}>닫기</Button>
       </Box>
     </Div>,
     rootBody,
@@ -60,11 +73,29 @@ const overlayStyle: React.CSSProperties = {
   justifyContent: "center",
   alignItems: "center",
   zIndex: 100,
+  backgroundColor: "rgba(0, 0, 0, 0.72)",
+  backdropFilter: "blur(3px)",
+  WebkitBackdropFilter: "blur(3px)",
 };
 
 const modalStyle: React.CSSProperties = {
   maxWidth: "500px",
-  padding: "10px 25px",
+  padding: "20px",
+  display: "flex",
+  flexDirection: "column",
+  boxSizing: "border-box",
+  borderRadius: "10px",
+  border: "1px solid rgba(255, 255, 255, 0.14)",
+  boxShadow: "0 18px 48px rgba(0, 0, 0, 0.45)",
+};
+
+const glassButtonStyle: React.CSSProperties = {
+  color: vars.text,
+  backgroundColor: `color-mix(in srgb, ${vars.surface} 72%, transparent)`,
+  border: `1px solid color-mix(in srgb, ${vars.text} 18%, transparent)`,
+  backdropFilter: "blur(12px)",
+  WebkitBackdropFilter: "blur(12px)",
+  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
 };
 
 export default Modal;
