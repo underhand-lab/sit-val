@@ -54,8 +54,8 @@ const Modal: React.FC<ModalProps> = ({
         </Div>}
         <Div style={{ padding: 0, flex: "1 1 auto", minHeight: 0, width: "100%", boxSizing: "border-box" }}>{children}</Div>
         <Div style={{ display: "flex", justifyContent: action ? "space-between" : "center", alignItems: "center", gap: "10px", flexShrink: 0, marginTop: action ? "20px" : 0 }}>
-          {action && <Button onClick={action.onClick} style={glassButtonStyle}>{action.label}</Button>}
-          <Button onClick={onClose} style={glassButtonStyle}>닫기</Button>
+          {action && <Button onClick={action.onClick} style={getGlassButtonStyle()}>{action.label}</Button>}
+          <Button onClick={onClose} style={getGlassButtonStyle()}>닫기</Button>
         </Div>
       </Box>
     </Div>,
@@ -89,13 +89,13 @@ const modalStyle: React.CSSProperties = {
   boxShadow: "0 18px 48px rgba(0, 0, 0, 0.45)",
 };
 
-const glassButtonStyle: React.CSSProperties = {
-  color: vars.text,
-  backgroundColor: `color-mix(in srgb, ${vars.surface} 72%, transparent)`,
-  border: `1px solid color-mix(in srgb, ${vars.text} 18%, transparent)`,
+const getGlassButtonStyle = (): React.CSSProperties => ({
+  color: 'var(--panel-text)',
+  backgroundColor: 'color-mix(in srgb, var(--panel-surface) 72%, transparent)',
+  border: '1px solid color-mix(in srgb, var(--panel-text) 18%, transparent)',
   backdropFilter: "blur(12px)",
   WebkitBackdropFilter: "blur(12px)",
   boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
-};
+});
 
 export default Modal;
