@@ -11,7 +11,7 @@ export interface ThemeVars {
 export const lightTheme: ThemeVars = {
     primary: '#6799fa',
     secondary: 'rgb(28, 36, 74)',
-    background: '#ccc',
+    background: '#e6e6e6',
     surface: '#f8f8f8',
     box: '#f0f0f0',
     text: '#1c244a',
@@ -58,6 +58,29 @@ if (typeof window !== 'undefined') {
     if (savedFont) vars.font = savedFont;
 }
 
+const syncThemeToDocument = () => {
+    if (typeof window === 'undefined') return;
+
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--panel-background', vars.background);
+    rootStyle.setProperty('--panel-border', vars.surface);
+    rootStyle.setProperty('--panel-surface', vars.surface);
+    rootStyle.setProperty('--panel-box', vars.box);
+    rootStyle.setProperty('--panel-text', vars.text);
+    rootStyle.setProperty('--panel-primary', vars.primary);
+    rootStyle.setProperty('--panel-font', vars.font);
+    rootStyle.backgroundColor = vars.background;
+    document.body.style.backgroundColor = vars.background;
+
+    const appRoot = document.getElementById('root');
+    if (appRoot) {
+        appRoot.style.backgroundColor = vars.background;
+        appRoot.style.color = vars.text;
+    }
+};
+
+syncThemeToDocument();
+
 /**
  * 테마 모드를 변경하는 함수입니다.
  */
@@ -70,6 +93,8 @@ export const setThemeMode = (mode: 'light' | 'dark') => {
     if (savedFont) vars.font = savedFont;
 
     if (typeof window !== 'undefined') {
+        syncThemeToDocument();
+        window.dispatchEvent(new Event('app-theme-change'));
         writeString(THEME_STORAGE_KEY, mode);
     }
 };

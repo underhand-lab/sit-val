@@ -18,6 +18,40 @@
   outline-offset: -2px;
 }
 
+.panel-layout-add-open {
+  animation: panel-add-background-in 180ms ease both;
+}
+
+@keyframes panel-add-background-in {
+  from { background-color: transparent; }
+  to { background-color: var(--panel-box, #fff); }
+}
+
+.panel-layout-add-open::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: calc(100% + 1px);
+  width: var(--panel-corner-radius);
+  height: var(--panel-corner-radius);
+  pointer-events: none;
+  background: radial-gradient(circle at top left,
+    transparent calc(var(--panel-corner-radius) - 0.5px),
+    var(--panel-surface, #f3f6fc) var(--panel-corner-radius),
+    var(--panel-box, #fff) calc(var(--panel-corner-radius) + 1px));
+}
+
+.panel-layout-add-open::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -1px;
+  width: 1px;
+  height: calc(var(--panel-corner-radius) - 2px);
+  background-color: var(--panel-box, #fff);
+  pointer-events: none;
+}
+
 .panel-layout-tab-overflow {
   position: relative;
   display: flex;

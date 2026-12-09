@@ -39,8 +39,9 @@ export interface GenericPanelLayoutProps<T> {
   getItemDeps?: (item: T, id: string) => any[];
   onRemoveItem?: (item: T, id: string) => void;
   onReorderItems?: (newItems: T[]) => void;
-  onAddItem?: () => Promise<T | undefined>;
+  onAddItem?: (panelId: string) => Promise<T | undefined>;
   addButtonStyle?: React.CSSProperties;
+  addButtonOpen?: boolean | ((panelId: string) => boolean);
   fadeOverflowTabs?: TabFadeMode;
   emptyPlaceholder?: React.ReactNode;
   labels?: {

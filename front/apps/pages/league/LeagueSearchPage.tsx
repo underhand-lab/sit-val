@@ -9,7 +9,7 @@ import { ListItemCard } from '../../common/components/ListItemCard';
 
 import { db } from '../../services/db';
 
-const LeagueSearchPage: React.FC = () => {
+const LeagueSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: () => void; onCreate?: () => void }> = ({ onSelect, onClose, onCreate }) => {
 	const navigate = useNavigate();
 	const [leagues, setLeagues] = useState<YearlyLeague[]>(db.getSyncCache('yearlyLeagues_league-kbo') || []);
 	const [isLoading, setIsLoading] = useState(leagues.length === 0);
@@ -48,18 +48,21 @@ const LeagueSearchPage: React.FC = () => {
 		<DataManagementView<YearlyLeague>
 			title="리그"
 			items={leagues}
-			createPath="/league/new"
+			createPath="/league"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeleteLeague}
+			compact={!!onSelect}
+			onClose={onClose}
+			onCreate={onCreate}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard onClick={() => navigate(`/league/${l.id}`)}>
-					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
-						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{l.leagueId}</span>
+				<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(l.id) : navigate(`/league?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px' }}>
+						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
+						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.leagueId}</span>
 					</Div>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-						<span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>
+						{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>}
 						{isCreator && (
 							<button onClick={(e) => { e.stopPropagation(); onDelete(l.id); }} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '18px', padding: '0 5px' }}>✕</button>
 						)}

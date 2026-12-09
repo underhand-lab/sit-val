@@ -15,8 +15,9 @@ export interface PanelGroupProps<T> {
   scrollable?: boolean;
   onSelectTab: (id: string) => void;
   onInteract?: () => void;
-  onAddItem?: () => void;
+  onAddItem?: (panelId: string) => void;
   addButtonStyle?: React.CSSProperties;
+  addButtonOpen?: boolean;
   fadeOverflowTabs?: TabFadeMode;
   onRemoveItem: (id: string) => void;
   renderItem: (item: T, handlers: any) => React.ReactNode;
@@ -48,6 +49,7 @@ export function PanelGroup<T>({
   onInteract,
   onAddItem,
   addButtonStyle,
+  addButtonOpen = false,
   fadeOverflowTabs,
   onRemoveItem,
   renderItem,
@@ -214,19 +216,30 @@ export function PanelGroup<T>({
           <button
             type="button"
             aria-label={labels.add}
-            onClick={(e) => { e.stopPropagation(); onAddItem(); }}
-            className="panel-layout-icon-button"
+            onClick={(e) => { e.stopPropagation(); onAddItem(`${cIdx}:${rIdx}`); }}
+            className={`panel-layout-icon-button${addButtonOpen ? ' panel-layout-add-open' : ''}`}
             style={{
               flexShrink: 0,
-              padding: `0 ${uiTokens.space.md}px`,
-              borderRadius: 0,
+              padding: 0,
+              justifyContent: 'center',
+                borderRadius: addButtonOpen ? `${uiTokens.radius.md}px 0 0 0` : 0,
               display: 'flex',
               alignItems: 'center',
+                position: 'relative',
+              zIndex: addButtonOpen ? 1001 : undefined,
+              color: addButtonOpen ? vars.text : undefined,
+              border: addButtonOpen ? `1px solid ${vars.surface}` : '1px solid transparent',
+              borderBottom: 0,
+              width: 36,
+              boxSizing: 'border-box',
+              backgroundColor: addButtonOpen ? vars.box : 'transparent',
+              transition: 'background-color 180ms ease, color 180ms ease, border-radius 180ms ease',
               ...addButtonStyle,
             }}
           >
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+              style={{ transform: addButtonOpen ? 'rotate(45deg)' : 'rotate(0deg)', transition: 'transform 180ms ease' }}>
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>

@@ -1,3 +1,4 @@
+import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Div, SearchableSelect } from '@shared/bridges/UIBridge';
@@ -57,6 +58,7 @@ export function LineupPlayerAbilityEditor({
         id: player.id, playerId: player.playerId, year: player.year, yearlyLeagueId: player.yearlyLeagueId,
         yearlyTeamIds: player.yearlyTeamIds, stats: player.stats, runnerStats,
       });
+      recordAnalysisEdit('/player', id);
       if (id !== player.id) {
         const saved = await db.getYearlyPlayerById(id);
         if (!saved) throw new Error('저장한 선수 시즌을 불러올 수 없습니다.');

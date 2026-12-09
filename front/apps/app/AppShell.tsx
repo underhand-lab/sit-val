@@ -3,7 +3,6 @@ import { HashRouter as Router, Route, Routes } from "react-router-dom";
 import Navigation from "@front/apps/common/components/Navigation";
 import { StatusMessage } from "@front/apps/common/components/StatusMessage";
 import LoginModal from "@front/apps/features/auth/components/LoginModal";
-import { vars } from "@shared/bridges/UIBridge";
 
 const HomePage = lazy(() => import("@front/apps/pages/HomePage"));
 const PlayerPage = lazy(() => import("@front/apps/pages/PlayerPage"));
@@ -21,14 +20,8 @@ export default function AppShell(): React.JSX.Element {
           width: "100%",
           display: "flex",
           flexDirection: "column",
-          background: vars.background,
-          "--panel-background": vars.background,
-          "--panel-border": vars.surface,
-          "--panel-surface": vars.surface,
-          "--panel-box": vars.box,
-          "--panel-text": vars.text,
-          "--panel-primary": vars.primary,
-          "--panel-font": vars.font,
+          background: "var(--panel-background)",
+          color: "var(--panel-text)",
         } as React.CSSProperties}
       >
         <Navigation />
@@ -44,9 +37,9 @@ export default function AppShell(): React.JSX.Element {
         >
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/player/:id?" element={<PlayerPage />} />
-            <Route path="/league/:id?" element={<LeaguePage />} />
-            <Route path="/lineup/:id?" element={<LineupPage />} />
+            <Route path="/player" element={<PlayerPage />} />
+            <Route path="/league" element={<LeaguePage />} />
+            <Route path="/lineup" element={<LineupPage />} />
             <Route path="/account" element={<AccountPage />} />
           </Routes>
         </Suspense>

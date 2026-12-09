@@ -33,20 +33,21 @@ interface LeagueInfoPageProps {
 	handleSave: () => Promise<string | null>;
 	isMetaValid: boolean;
 	startInEditMode?: boolean;
+	onSearch: () => void;
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false
+	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch
 }) => {
 	const navigate = useNavigate();
 	const handleEditorSave = React.useCallback(async () => {
 		try {
 			const savedId = await handleSave();
 			if (savedId) {
-				navigate(`/league/${savedId}`);
+				navigate(`/league?id=${encodeURIComponent(savedId)}`);
 			}
 		} catch (error) {
 			alert(error instanceof Error ? error.message : '저장에 실패했습니다.');
@@ -110,6 +111,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}
+				onSearch={onSearch}
 			/>
 
 			<Div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

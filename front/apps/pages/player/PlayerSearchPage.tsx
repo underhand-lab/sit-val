@@ -6,7 +6,7 @@ import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { DataManagementView } from '../../common/components/DataManagementView';
 import { ListItemCard } from '../../common/components/ListItemCard';
 
-const PlayerSearchPage: React.FC = () => {
+const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: () => void; onCreate?: () => void }> = ({ onSelect, onClose, onCreate }) => {
 	const navigate = useNavigate();
 	const [players, setPlayers] = useState<(YearlyPlayer & { name: string })[]>(db.getSyncCache('allYearlyPlayersWithNames') || []);
 	const [isLoading, setIsLoading] = useState(players.length === 0);
@@ -45,17 +45,20 @@ const PlayerSearchPage: React.FC = () => {
 		<DataManagementView
 			title="선수"
 			items={players as (YearlyPlayer & { creatorId?: string })[]}
-			createPath="/player/new"
+			createPath="/player"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
 			onDeleteItem={handleDeletePlayer}
+			compact={!!onSelect}
+			onClose={onClose}
+			onCreate={onCreate}
 			renderItem={(p, isCreator, onDelete) => (
-				<ListItemCard onClick={() => navigate(`/player/${p.id}`)}>
-					<Div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexGrow: 1 }}>
-						<Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{p.year}</Div>
-						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{p.name}</span>
+					<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(p.id) : navigate(`/player?id=${encodeURIComponent(p.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px', flexGrow: 1 }}>
+						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{p.year}</Div>
+						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
 					</Div>
-					<span style={{ fontSize: '12px', color: vars.text, opacity: 0.4, marginRight: '10px' }}>{p.id}</span>
+					{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4, marginRight: '10px' }}>{p.id}</span>}
 					{isCreator && (
 						<button onClick={(e) => { e.stopPropagation(); onDelete(p.id); }} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '18px', padding: '0 5px' }}>✕</button>
 					)}

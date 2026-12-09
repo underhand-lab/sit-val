@@ -1,6 +1,8 @@
+import { AnalysisSearch } from '../common/components/AnalysisSearch';
+import { PageHeader } from '../common/components/PageHeader';
 import { Div } from '@shared/bridges/UIBridge';
 import React from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
 import LineupBigInningVisualizer from '../features/lineup/components/LineupBigInningVisualizer';
 import LineupRE24 from '../features/lineup/components/LineupRE24';
@@ -18,10 +20,12 @@ const TOOL_OPTIONS: PageToolOption[] = [
 ];
 
 const NewLineupPage: React.FC = () => {
-	const { id } = useParams();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const model = useLineupPageModel(id, searchParams.get('from'), [
+	const [isSearchOpen, setIsSearchOpen] = React.useState(!searchParams.has('id'));
+	const id = searchParams.get('id') || undefined;
+	const pageId = id || 'new';
+	const model = useLineupPageModel(pageId, searchParams.get('from'), [
 		{ type: 'lineup-info', name: '라인업 정보', Component: LineupVisualizer },
 		{ type: 'lineup-re24', name: '팀 RE24', Component: LineupRE24 },
 	]);
@@ -29,46 +33,52 @@ const NewLineupPage: React.FC = () => {
 		try {
 			const savedId = await model.handleSave();
 			if (savedId) {
-				navigate(`/lineup/${savedId}`, { replace: true });
+				navigate(`/lineup?id=${encodeURIComponent(savedId)}`, { replace: true });
 			}
 		} catch (error) {
 			alert(error instanceof Error ? error.message : '저장에 실패했습니다.');
 		}
 	}, [model.handleSave, navigate]);
 
-	if (!id) return <LineupSearchPage />;
-	if (model.isLoading) return <Div style={{ padding: '40px' }}>불러오는 중...</Div>;
+	const fallback = model.isLoading ? '불러오는 중...' : null;
 
-	return (
-		<LineupInfoPage
-			id={id}
-			lineupName={model.lineupName}
-			setLineupName={model.setLineupName}
-			selectedYear={model.selectedYear}
-			setSelectedYear={model.setSelectedYear}
-			availablePlayers={model.availablePlayers}
-			setAvailablePlayers={model.setAvailablePlayers}
-			currentLineupPlayers={model.currentLineupPlayers}
-			setCurrentLineupPlayers={model.setCurrentLineupPlayers}
-			lineupOrder={model.lineupOrder}
-			setLineupOrder={model.setLineupOrder}
-			lineupRunnerStats={model.lineupRunnerStats}
-			runnerProfiles={model.runnerProfiles}
-			setRunnerProfiles={model.setRunnerProfiles}
-			handleInlineSave={handleInlineSave}
-			isMetaValid={model.isMetaValid}
-			activeTools={model.activeTools}
-			setActiveTools={model.setActiveTools}
-			vizData={model.vizData}
-			analysisError={model.analysisError}
-			isAnalysisLoading={model.isAnalysisLoading}
-			isToolMenuOpen={model.isToolMenuOpen}
-			setIsToolMenuOpen={model.setIsToolMenuOpen}
-			addTool={model.addTool}
-			toolOptions={TOOL_OPTIONS}
-			startInEditMode={model.isEditMode}
-		/>
-	);
+	return (<>
+		<AnalysisSearch open={isSearchOpen} onClose={() => setIsSearchOpen(false)} path="/lineup" SearchPage={LineupSearchPage} />
+		{fallback ? <>
+			<PageHeader title="라인업" subTitle="" loading={false} error="" onSearch={() => setIsSearchOpen(true)} />
+			<Div style={{ padding: '40px' }}>{fallback}</Div>
+		</> : (
+			<LineupInfoPage
+				id={pageId}
+				lineupName={model.lineupName}
+				setLineupName={model.setLineupName}
+				selectedYear={model.selectedYear}
+				setSelectedYear={model.setSelectedYear}
+				availablePlayers={model.availablePlayers}
+				setAvailablePlayers={model.setAvailablePlayers}
+				currentLineupPlayers={model.currentLineupPlayers}
+				setCurrentLineupPlayers={model.setCurrentLineupPlayers}
+				lineupOrder={model.lineupOrder}
+				setLineupOrder={model.setLineupOrder}
+				lineupRunnerStats={model.lineupRunnerStats}
+				runnerProfiles={model.runnerProfiles}
+				setRunnerProfiles={model.setRunnerProfiles}
+				handleInlineSave={handleInlineSave}
+				isMetaValid={model.isMetaValid}
+				activeTools={model.activeTools}
+				setActiveTools={model.setActiveTools}
+				vizData={model.vizData}
+				analysisError={model.analysisError}
+				isAnalysisLoading={model.isAnalysisLoading}
+				isToolMenuOpen={model.isToolMenuOpen}
+				setIsToolMenuOpen={model.setIsToolMenuOpen}
+				addTool={model.addTool}
+				toolOptions={TOOL_OPTIONS}
+				startInEditMode={model.isEditMode}
+				onSearch={() => setIsSearchOpen(true)}
+			/>
+		)}
+	</>);
 };
 
 export default NewLineupPage;

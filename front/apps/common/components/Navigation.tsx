@@ -1,20 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { Div, vars } from '@shared/bridges/UIBridge'
+import { getSystemTheme, setThemeMode } from '@shared/components/ui-brick/variables';
 import { db } from '../../services/db';
 import { supabase } from '../../services/supabaseClient';
 import { openLoginModal } from '../../services/authModal';
 
+import './analysisSearch.css';
+
+export const analysisSearchSlotId = 'analysis-search-slot';
 export const analysisNavigationSlotId = 'analysis-navigation-slot';
 
 interface NavItemData {
     name: string;
     path: string;
-    action?: 'login';
+    action?: 'login' | 'account';
 }
 
 const Navigation = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [themeMode, setCurrentThemeMode] = useState<'light' | 'dark'>(getSystemTheme);
 
     useEffect(() => {
         // 초기 로그인 상태 확인
@@ -33,25 +38,39 @@ const Navigation = () => {
         { name: '리그 분석', path: '/league' },
         { name: '라인업 분석', path: '/lineup' },
         isLoggedIn
-            ? { name: '계정', path: '/account' }
+            ? { name: '계정', path: '/account', action: 'account' }
             : { name: '로그인', path: '/', action: 'login' },
     ];
 
     return (
         <nav aria-label="주 내비게이션" style={styles.navContainer}>
-            <Div style={styles.navContent}>
+            <Div className="navigation-content" style={styles.navContent}>
                 <style>
                     {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
                 </style>
-                <Div style={styles.brandContainer}>
+                <Div className="navigation-brand" style={styles.brandContainer}>
                     <Link to="/" style={styles.brandLink}>Sit-Val</Link>
+                    <div id={analysisSearchSlotId} />
                     <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
                 </Div>
-                <Div className="hide-scrollbar" style={styles.scrollContainer}>
-                    <Div style={styles.navLinksContainer}>
+                <Div className="hide-scrollbar navigation-links" style={styles.scrollContainer}>
+                    <Div className="navigation-link-items" style={styles.navLinksContainer}>
                         {navItems.map((item) => (
                             <NavItem key={item.path} item={item} />
                         ))}
+                        <button
+                            type="button"
+                            aria-label={themeMode === 'dark' ? '라이트 모드로 변경' : '다크 모드로 변경'}
+                            title={themeMode === 'dark' ? '라이트 모드' : '다크 모드'}
+                            onClick={() => {
+                                const nextMode = themeMode === 'dark' ? 'light' : 'dark';
+                                setThemeMode(nextMode);
+                                setCurrentThemeMode(nextMode);
+                            }}
+                            style={styles.iconButton}
+                        >
+                            <ThemeIcon mode={themeMode} />
+                        </button>
                     </Div>
                 </Div>
             </Div>
@@ -75,8 +94,10 @@ const NavItem = ({ item }: NavItemProps) => {
     return (
         <NavLink
             to={item.path}
+            aria-label={item.action ? item.name : undefined}
+            title={item.action ? item.name : undefined}
             style={({ isActive }: { isActive: boolean }) => ({
-                ...styles.navLink,
+                ...(item.action ? styles.iconLink : styles.navLink),
                 ...(isActive ? styles.navLinkActive : {}),
                 ...(isHovered ? styles.navLinkHover : {}),
             })}
@@ -84,10 +105,32 @@ const NavItem = ({ item }: NavItemProps) => {
             onMouseLeave={() => setIsHovered(false)}
             onClick={handleClick}
         >
-            {item.name}
+            {item.action ? <AccountIcon /> : item.name}
         </NavLink>
     );
 };
+
+function AccountIcon() {
+    return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5" />
+        </svg>
+    );
+}
+
+function ThemeIcon({ mode }: { mode: 'light' | 'dark' }) {
+    return mode === 'dark' ? (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+        </svg>
+    ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" />
+        </svg>
+    );
+}
 
 const styles: Record<string, React.CSSProperties> = {
     navContainer: {
@@ -99,13 +142,12 @@ const styles: Record<string, React.CSSProperties> = {
         maxWidth: '100vw',
         boxSizing: 'border-box',
         backgroundColor: 'transparent',
-        color: '#aaaaaa',
+        color: 'var(--panel-text)',
         fontSize: '15px',
         margin: 0,
         zIndex: 2000,
         transition: 'transform 0.5s ease',
         padding: '10px 0',
-        overflow: 'hidden',
     },
     navContent: {
         padding: '0 20px',
@@ -115,13 +157,11 @@ const styles: Record<string, React.CSSProperties> = {
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'nowrap',
-        gap: '50px'
+        gap: '16px'
     },
     brandContainer: {
         display: 'flex',
         alignItems: 'center',
-        columnGap: 8,
-        maxWidth: '60%',
         minWidth: 0,
     },
     brandLink: {
@@ -133,7 +173,6 @@ const styles: Record<string, React.CSSProperties> = {
     },
     scrollContainer: {
         flex: 1,
-        minWidth: 0,
         overflowX: 'auto',
         display: 'flex',
         scrollbarWidth: 'none',
@@ -148,7 +187,6 @@ const styles: Record<string, React.CSSProperties> = {
         gap: '8px',
         flexDirection: 'row',
         alignItems: 'center',
-        margin: '0 0 0 auto',
         width: 'max-content',
         flexShrink: 0,
     },
@@ -159,6 +197,30 @@ const styles: Record<string, React.CSSProperties> = {
         padding: '2px 10px',
         whiteSpace: 'nowrap',
         transition: 'background-color 0.3s ease, color 0.3s ease',
+    },
+    iconLink: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 32,
+        height: 32,
+        padding: 0,
+        color: 'inherit',
+        textDecoration: 'none',
+        flexShrink: 0,
+    },
+    iconButton: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 32,
+        height: 32,
+        padding: 0,
+        margin: 0,
+        background: 'transparent',
+        color: 'inherit',
+        cursor: 'pointer',
+        flexShrink: 0,
     },
     navLinkActive: {
         color: vars.primary,

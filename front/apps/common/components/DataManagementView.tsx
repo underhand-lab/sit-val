@@ -1,8 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Box, Div, Button, H3, vars } from '@shared/bridges/UIBridge';
 import { useNavigate } from 'react-router-dom';
 import * as Hangul from 'hangul-js';
 import { db } from '../../services/db';
+import { readAnalysisEdits } from '../../services/recentAnalysisEdits';
 import { StatusMessage } from './StatusMessage';
 
 interface Props<T> {
@@ -13,16 +14,27 @@ interface Props<T> {
   onDeleteItem?: (id: string) => void; // 아이템 삭제 콜백
   isLoading?: boolean; // 로딩 상태 추가
   errorMessage?: string | null;
+  compact?: boolean;
+  onClose?: () => void;
+  onCreate?: () => void;
 }
 
-export const DataManagementView = <T extends { id: string }>({ title, items, createPath, renderItem, onDeleteItem, isLoading, errorMessage }: Props<T>) => {
+export const DataManagementView = <T extends { id: string; year?: number }>({ title, items, createPath, renderItem, onDeleteItem, isLoading, errorMessage, compact = false, onClose, onCreate }: Props<T>) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const resultsRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const filteredItems = useMemo(() => {
     const safeItems = Array.isArray(items) ? items : [];
     const trimmedSearch = searchTerm.trim();
-    if (!trimmedSearch) return safeItems;
+    if (!trimmedSearch) {
+      const editOrder = new Map((compact ? readAnalysisEdits(createPath) : []).map((id, index) => [id, index]));
+      const recent = [...safeItems].sort((a, b) =>
+        (editOrder.get(a.id) ?? editOrder.size) - (editOrder.get(b.id) ?? editOrder.size)
+        || (b.year || 0) - (a.year || 0)
+        || b.id.localeCompare(a.id));
+      return compact ? recent.slice(0, 10) : recent;
+    }
 
     const lowerSearch = trimmedSearch.toLowerCase();
     
@@ -40,14 +52,58 @@ export const DataManagementView = <T extends { id: string }>({ title, items, cre
       const idMatch = target.id.toLowerCase().includes(lowerSearch);
       
       return nameMatch || yearMatch || idMatch || leagueIdMatch;
-    });
-  }, [items, searchTerm]);
+    }).slice(0, compact ? 10 : undefined);
+  }, [compact, createPath, items, searchTerm]);
+
+  useEffect(() => {
+    if (resultsRef.current) resultsRef.current.scrollTop = 0;
+  }, [searchTerm]);
 
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
+    if (compact) return;
     db.getCurrentUser().then(user => setCurrentUser(user));
-  }, []);
+  }, [compact]);
+
+  if (compact) {
+    const listLabel = searchTerm.trim() ? '검색 결과' : '최근 편집';
+    return (
+      <>
+        <div className="analysis-search-input">
+          <input
+            type="search"
+            placeholder={`${title} 검색...`}
+            aria-label={`${title} 검색`}
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            autoFocus
+          />
+          <button type="button" onClick={onClose} aria-label="검색 닫기">✕</button>
+        </div>
+        <section className="analysis-search-panel" aria-label={listLabel}>
+          <div className="analysis-search-label">{listLabel}</div>
+          <div className="analysis-search-results" ref={resultsRef}>
+            {errorMessage ? <StatusMessage title="목록을 불러오지 못했습니다." description={errorMessage} tone="error" />
+              : filteredItems.length > 0 ? filteredItems.map(item => (
+                <div className="analysis-search-row" key={item.id}>
+                  {renderItem(item, false, onDeleteItem || (() => {}))}
+                </div>
+              ))
+              : isLoading ? <StatusMessage title="목록을 불러오는 중..." />
+              : <StatusMessage title={items.length ? '검색 결과가 없습니다.' : '등록된 정보가 없습니다.'} />}
+          </div>
+          <button
+            type="button"
+            className="analysis-search-row analysis-search-create"
+            onClick={onCreate ?? (() => navigate(createPath))}
+          >
+            새로 생성
+          </button>
+        </section>
+      </>
+    );
+  }
 
   return (
     <Div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box', width: '100%' }}>
@@ -91,24 +147,12 @@ export const DataManagementView = <T extends { id: string }>({ title, items, cre
             <Button onClick={() => navigate(createPath)} style={{ color: 'white', boxSizing: 'border-box' }}>새로 생성</Button>
         </Div>
       </Box>
-      
       <Box style={{ padding: '10px' }}>
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {isLoading ? (
-            <StatusMessage title="목록을 불러오는 중..." description="저장된 분석 데이터를 읽고 있습니다." />
-          ) : errorMessage ? (
-            <StatusMessage title="목록을 불러오지 못했습니다." description={errorMessage} tone="error" />
-          ) : items.length === 0 ? (
-            <StatusMessage title="등록된 정보가 없습니다." description="새로 생성 버튼으로 첫 분석을 추가할 수 있습니다." />
-          ) : filteredItems.length === 0 ? (
-            <StatusMessage title="검색 결과가 없습니다." description="이름, 연도, ID 키워드를 조금 바꿔서 다시 찾아보세요." />
-          ) : (
-            filteredItems.map(item => {
-              const isCreator = currentUser && item.creatorId === currentUser.id;
-              // onDeleteItem이 있을 경우에만 전달
-              return <Div key={item.id}>{renderItem(item, isCreator, onDeleteItem || (() => {}))}</Div>
-            })
-          )}
+          {isLoading ? <StatusMessage title="목록을 불러오는 중..." description="저장된 분석 데이터를 읽고 있습니다." /> : errorMessage ? <StatusMessage title="목록을 불러오지 못했습니다." description={errorMessage} tone="error" /> : items.length === 0 ? <StatusMessage title="등록된 정보가 없습니다." description="새로 생성 버튼으로 첫 분석을 추가할 수 있습니다." /> : filteredItems.length === 0 ? <StatusMessage title="검색 결과가 없습니다." description="이름, 연도, ID 키워드를 조금 바꿔서 다시 찾아보세요." /> : filteredItems.map(item => {
+            const isCreator = currentUser && item.creatorId === currentUser.id;
+            return <Div key={item.id}>{renderItem(item, isCreator, onDeleteItem || (() => {}))}</Div>;
+          })}
         </Div>
       </Box>
     </Div>

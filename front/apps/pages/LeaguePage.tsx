@@ -1,6 +1,8 @@
+import { AnalysisSearch } from '../common/components/AnalysisSearch';
+import { PageHeader } from '../common/components/PageHeader';
 import { Div } from '@shared/bridges/UIBridge';
-import React from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import LeagueVisualizer from '../features/league/components/LeagueVisualizer';
 import PersonalVisualizer from '../features/league/components/PersonalVisualizer';
@@ -22,39 +24,46 @@ const TOOL_OPTIONS: PageToolOption[] = [
 ];
 
 function LeaguePage() {
-	const { id } = useParams();
 	const [searchParams] = useSearchParams();
-	const model = useLeaguePageModel(id, searchParams.get('from'), TOOL_OPTIONS);
+	const [isSearchOpen, setIsSearchOpen] = useState(!searchParams.has('id'));
+	const id = searchParams.get('id') || undefined;
+	const pageId = id || 'new';
+	const model = useLeaguePageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
 
-	if (!id) return <LeagueSearchPage />;
-	if (model.isLoading) return <Div style={{ padding: '40px' }}>데이터를 불러오는 중...</Div>;
-	if (id !== 'new' && !model.yearlyLeagueData) return <Div style={{ padding: '40px' }}>404 - 리그를 찾을 수 없습니다.</Div>;
+	const fallback = model.isLoading ? '데이터를 불러오는 중...' : pageId !== 'new' && !model.yearlyLeagueData ? '404 - 리그를 찾을 수 없습니다.' : null;
 
-	return (
-		<LeagueInfoPage
-			id={id}
-			leagueIdInput={model.leagueIdInput}
-			setLeagueIdInput={model.setLeagueIdInput}
-			selectedYear={model.selectedYear}
-			setSelectedYear={model.setSelectedYear}
-			leagueBatterStats={model.leagueBatterStats}
-			setLeagueBatterStats={model.setLeagueBatterStats}
-			leagueRunnerStats={model.leagueRunnerStats}
-			setLeagueRunnerStats={model.setLeagueRunnerStats}
-			activeTools={model.activeTools}
-			setActiveTools={model.setActiveTools}
-			vizData={model.vizData}
-			analysisError={model.analysisError}
-			isAnalysisLoading={model.isAnalysisLoading}
-			isToolMenuOpen={model.isToolMenuOpen}
-			setIsToolMenuOpen={model.setIsToolMenuOpen}
-			addTool={model.addTool}
-			toolOptions={TOOL_OPTIONS}
-			handleSave={model.handleSave}
-			isMetaValid={model.isMetaValid}
-			startInEditMode={model.isEditMode}
-		/>
-	);
+	return (<>
+		<AnalysisSearch open={isSearchOpen} onClose={() => setIsSearchOpen(false)} path="/league" SearchPage={LeagueSearchPage} />
+		{fallback ? <>
+			<PageHeader title="리그" subTitle="" loading={false} error="" onSearch={() => setIsSearchOpen(true)} />
+			<Div style={{ padding: '40px' }}>{fallback}</Div>
+		</> : (
+			<LeagueInfoPage
+				id={pageId}
+				leagueIdInput={model.leagueIdInput}
+				setLeagueIdInput={model.setLeagueIdInput}
+				selectedYear={model.selectedYear}
+				setSelectedYear={model.setSelectedYear}
+				leagueBatterStats={model.leagueBatterStats}
+				setLeagueBatterStats={model.setLeagueBatterStats}
+				leagueRunnerStats={model.leagueRunnerStats}
+				setLeagueRunnerStats={model.setLeagueRunnerStats}
+				activeTools={model.activeTools}
+				setActiveTools={model.setActiveTools}
+				vizData={model.vizData}
+				analysisError={model.analysisError}
+				isAnalysisLoading={model.isAnalysisLoading}
+				isToolMenuOpen={model.isToolMenuOpen}
+				setIsToolMenuOpen={model.setIsToolMenuOpen}
+				addTool={model.addTool}
+				toolOptions={TOOL_OPTIONS}
+				handleSave={model.handleSave}
+				isMetaValid={model.isMetaValid}
+				startInEditMode={model.isEditMode}
+				onSearch={() => setIsSearchOpen(true)}
+			/>
+		)}
+	</>);
 }
 
 export default LeaguePage

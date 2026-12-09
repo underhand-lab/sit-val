@@ -1,14 +1,15 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { analysisNavigationSlotId } from './Navigation';
+import { analysisNavigationSlotId, analysisSearchSlotId } from './Navigation';
 import { AnalysisStatus } from './AnalysisStatus';
-import { H3, vars } from '@shared/bridges/UIBridge';
+import { H3 } from '@shared/bridges/UIBridge';
 
 interface PageHeaderProps {
   title: string;
   subTitle: string;
   loading: boolean;
   error: string;
+  onSearch: () => void;
 }
 
 function CopyId({ id }: { id: string }) {
@@ -48,7 +49,7 @@ function CopyId({ id }: { id: string }) {
   );
 }
 
-export function PageHeader({ title, subTitle, loading, error }: PageHeaderProps) {
+export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHeaderProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -58,7 +59,20 @@ export function PageHeader({ title, subTitle, loading, error }: PageHeaderProps)
   if (!slot) return null;
 
   return createPortal(
-    <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: vars.text }}>
+    <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: 'var(--panel-text)' }}>
+      <button
+        type="button"
+        aria-label="검색"
+        title="검색"
+        aria-controls={analysisSearchSlotId}
+        onClick={onSearch}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 32, height: 32, margin: 0, padding: 0, cursor: 'pointer', color: 'inherit', background: 'transparent' }}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8" />
+          <path d="m16 16 4.5 4.5" />
+        </svg>
+      </button>
       <H3 title={title} style={{ margin: 0, fontSize: 15, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{title}</H3>
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />

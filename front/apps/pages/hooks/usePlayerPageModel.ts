@@ -1,3 +1,4 @@
+import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import * as Calc from '@sit-val/lib/sabermetrics/calc';
 import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
@@ -176,6 +177,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     };
 
     const result = await db.saveYearlyPlayer(dataToSave);
+    recordAnalysisEdit('/player', result.id);
     return result.id;
   }, [currentBatterStats, currentRunnerStats, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
 

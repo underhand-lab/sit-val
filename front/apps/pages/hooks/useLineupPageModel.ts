@@ -1,3 +1,4 @@
+import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { BatterStats } from '@packages/sit-val/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -206,6 +207,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       runnerStats: lineupRunnerStats
     });
 
+    recordAnalysisEdit('/lineup', result.id);
     return result.id;
   }, [id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
 

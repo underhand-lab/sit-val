@@ -2,8 +2,10 @@ import React, {
   useRef,
   useCallback,
   memo,
+  useEffect,
+  useState,
 } from "react";
-import { Button, Div, vars, Modal } from "@shared/bridges/UIBridge";
+import { Button, Div, vars } from "@shared/bridges/UIBridge";
 import {
   GenericPanelLayout,
   SerializedPanelLayout,
@@ -11,6 +13,7 @@ import {
 } from "@packages/panel-layout/components/GenericPanelLayout";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
+import { AnalysisToolDropdown } from "./AnalysisToolDropdown";
 
 interface VisualizerListProps {
   tools: Array<{
@@ -48,23 +51,27 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     toolOptions,
     onAddTool,
     storageKey,
-    isToolMenuOpen,
-    setIsToolMenuOpen,
     onLayoutChange,
     onToolsSync,
     commonItemProps,
   }) => {
+    const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
     const layoutRef = useRef<GenericPanelLayoutHandle<any>>(null);
+    const visualizerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      const updateTheme = () => setThemeRevision((revision) => revision + 1);
+      window.addEventListener("app-theme-change", updateTheme);
+      return () => window.removeEventListener("app-theme-change", updateTheme);
+    }, []);
 
     const {
+      openPanelId,
       isAddSheetOpen,
       handleAddItem,
       handleSelectToolOption,
-      handleCloseSheet,
     } = useVisualizerAddSheet({
-      isToolMenuOpen,
-      setIsToolMenuOpen,
       toolOptions,
       onAddTool,
       resolveRef,
@@ -196,6 +203,8 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     return (
       <>
         <Div
+          ref={visualizerRef}
+          data-theme-revision={themeRevision}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -217,50 +226,22 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
               onToolsSync?.(tools.filter((t) => t !== tool));
             }}
             onAddItem={toolOptions && onAddTool ? handleAddItem : undefined}
+            addButtonOpen={(panelId) => openPanelId === panelId}
             emptyPlaceholder={emptyPlaceholder}
             // 중요: 이미 초기화가 끝났다면 layout prop을 undefined로 전달하여
             // 엔진이 내부 상태(현재 배치)를 유지하도록 합니다.
             layout={layoutToInject}
             onLayoutChange={handleLayoutChange}
           />
+          {toolOptions && isAddSheetOpen && (
+            <AnalysisToolDropdown
+              options={toolOptions}
+              onSelect={handleSelectToolOption}
+              panelId={openPanelId!}
+              containerRef={visualizerRef}
+            />
+          )}
         </Div>
-
-        {toolOptions && (
-          <Modal
-            isOpen={isAddSheetOpen}
-            onClose={handleCloseSheet}
-            title="분석 도구 추가"
-          >
-            <Div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px",
-                minWidth: "280px",
-              }}
-            >
-              {toolOptions.map((option) => (
-                <Button
-                  key={option.name}
-                  onClick={() => handleSelectToolOption(option)}
-                  style={{
-                    padding: "15px 20px",
-                    fontSize: "15px",
-                    color: vars.text,
-                    backgroundColor: vars.surface,
-                    boxShadow: "none",
-                    borderRadius: "6px",
-                    textAlign: "center",
-                    justifyContent: "center",
-                    width: "100%",
-                  }}
-                >
-                  {option.name}
-                </Button>
-              ))}
-            </Div>
-          </Modal>
-        )}
       </>
     );
   },

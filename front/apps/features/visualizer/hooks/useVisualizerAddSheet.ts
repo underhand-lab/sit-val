@@ -8,62 +8,59 @@ interface VisualizerToolOption {
 }
 
 interface UseVisualizerAddSheetProps {
-  isToolMenuOpen?: boolean;
-  setIsToolMenuOpen?: (val: boolean) => void;
   toolOptions?: VisualizerToolOption[];
   onAddTool?: (option: VisualizerToolOption) => void;
   resolveRef: React.MutableRefObject<((value: any) => void) | null>;
 }
 
 export const useVisualizerAddSheet = ({
-  isToolMenuOpen,
-  setIsToolMenuOpen,
   toolOptions,
   onAddTool,
   resolveRef,
 }: UseVisualizerAddSheetProps) => {
-  const [internalAddSheetOpen, setInternalAddSheetOpen] = useState(false);
+  const [openPanelId, setOpenPanelId] = useState<string | null>(null);
 
-  const isAddSheetOpen = isToolMenuOpen !== undefined ? isToolMenuOpen : internalAddSheetOpen;
-  const setAddSheetOpen = useCallback((val: boolean) => {
-    if (setIsToolMenuOpen) setIsToolMenuOpen(val);
-    else setInternalAddSheetOpen(val);
-  }, [setIsToolMenuOpen]);
-
-  const handleAddItem = useCallback(() => {
+  const handleAddItem = useCallback((panelId: string) => {
     if (!toolOptions || toolOptions.length === 0 || !onAddTool) {
       return Promise.resolve(undefined);
     }
-    setAddSheetOpen(true);
+    if (openPanelId === panelId) {
+      setOpenPanelId(null);
+      resolveRef.current?.(undefined);
+      resolveRef.current = null;
+      return Promise.resolve(undefined);
+    }
+    resolveRef.current?.(undefined);
+    resolveRef.current = null;
+    setOpenPanelId(panelId);
     return new Promise<any>((resolve) => {
       resolveRef.current = resolve;
     });
-  }, [toolOptions, onAddTool, setAddSheetOpen, resolveRef]);
+  }, [openPanelId, toolOptions, onAddTool, resolveRef]);
 
   const handleSelectToolOption = useCallback((option: VisualizerToolOption) => {
-    setAddSheetOpen(false);
+    setOpenPanelId(null);
     if (onAddTool) {
+      // The tools sync resolves the promise with the added tool for this panel.
       onAddTool(option);
     } else {
       console.warn('[VisualizerList] onAddTool callback is missing, cancelling promise');
-      if (resolveRef.current) {
-        resolveRef.current(undefined);
-        resolveRef.current = null;
-      }
+      resolveRef.current?.(undefined);
+      resolveRef.current = null;
     }
-  }, [onAddTool, setAddSheetOpen, resolveRef]);
+  }, [onAddTool, resolveRef]);
 
   const handleCloseSheet = useCallback(() => {
-    setAddSheetOpen(false);
+    setOpenPanelId(null);
     if (resolveRef.current) {
       resolveRef.current(undefined);
       resolveRef.current = null;
     }
-  }, [setAddSheetOpen, resolveRef]);
+  }, [resolveRef]);
 
   return {
-    isAddSheetOpen,
-    setAddSheetOpen,
+    openPanelId,
+    isAddSheetOpen: openPanelId !== null,
     handleAddItem,
     handleSelectToolOption,
     handleCloseSheet,
