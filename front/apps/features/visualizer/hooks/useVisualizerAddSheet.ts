@@ -41,16 +41,13 @@ export const useVisualizerAddSheet = ({
   const handleSelectToolOption = useCallback((option: VisualizerToolOption) => {
     setOpenPanelId(null);
     if (onAddTool) {
+      // The tools sync resolves the promise with the added tool for this panel.
       onAddTool(option);
     } else {
       console.warn('[VisualizerList] onAddTool callback is missing, cancelling promise');
-      if (resolveRef.current) {
-        resolveRef.current(undefined);
-        resolveRef.current = null;
-      }
+      resolveRef.current?.(undefined);
+      resolveRef.current = null;
     }
-    resolveRef.current?.(undefined);
-    resolveRef.current = null;
   }, [onAddTool, resolveRef]);
 
   const handleCloseSheet = useCallback(() => {
