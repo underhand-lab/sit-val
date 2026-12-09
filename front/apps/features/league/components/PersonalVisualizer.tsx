@@ -16,25 +16,23 @@ interface PersonalVisualizerProps {
 const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterStats: propsBatterStats, year }) => {
   const [players, setPlayers] = useState<NamedYearlyPlayer[]>([]);
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
+  const [isPlayersLoading, setIsPlayersLoading] = useState(true);
 
   useEffect(() => {
-    if (!year) return;
-    db.getPlayersWithYearlyStats(year).then(setPlayers).catch(() => setPlayers([]));
+    if (!year) {
+      setIsPlayersLoading(false);
+      return;
+    }
+    setIsPlayersLoading(true);
+    db.getPlayersWithYearlyStats(year)
+      .then(setPlayers)
+      .catch(() => setPlayers([]))
+      .finally(() => setIsPlayersLoading(false));
   }, [year]);
 
   const selectedPlayer = players.find(player => player.id === selectedPlayerId);
-  if (!players.length) {
-    return (
-      <Div style={{ padding: '20px', textAlign: 'center' }}>
-        <H3 style={{ fontSize: '1em', marginBottom: '10px' }}>개인 타격 가치</H3>
-        <p style={{ color: '#666', fontSize: '0.9em' }}>
-          선택한 연도의 선수 기록을 불러올 수 없습니다.
-        </p>
-      </Div>
-    );
-  }
+  const stats = useMemo(() => selectedPlayer ? new BatterStats(selectedPlayer.stats) : null, [selectedPlayer]);
 
-  if (!data || !data[0] || !data[1]) return null;
   if (!selectedPlayer) return (
     <Div style={{ padding: '16px', display: 'grid', gap: '12px' }}>
       <H3 style={{ margin: 0 }}>개인 타격 가치</H3>
@@ -42,11 +40,11 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
         sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: player.name })) }]}
         searchOptions={players.map(player => ({ value: player.id, label: `${player.name} ${player.year}` }))}
         placeholder="선수 이름 검색..." allowCustomValue={false} />
+      {!isPlayersLoading && players.length === 0 && <p style={{ margin: 0, color: vars.text, opacity: 0.7, fontSize: '0.9em' }}>선택한 연도의 선수 기록을 불러올 수 없습니다.</p>}
     </Div>
   );
+  if (!data || !data[0] || !data[1] || !stats) return null;
   const [ret, weights, lgWobaRaw, wOBAScale, runPerPa] = data;
-
-  const stats = useMemo(() => new BatterStats(selectedPlayer.stats), [selectedPlayer]);
 
   const personalWoba = calculateCustomWOBA(weights, stats);
   const personalWobaScaled = personalWoba * wOBAScale;

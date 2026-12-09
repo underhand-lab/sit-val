@@ -155,7 +155,7 @@ table {
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--panel-border, #ccc);
+  border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -195,7 +195,7 @@ table {
   width: max-content;
   min-width: 100%;
   table-layout: auto;
-  border: 1px solid var(--panel-border, #ccc);
+  border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -217,7 +217,7 @@ table {
 
 th,
 td {
-  border: 1px solid var(--panel-border, #ccc);
+  border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
   padding: 8px;
   overflow-x: auto;
   text-align: center;
