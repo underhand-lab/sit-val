@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { SerializedPanelLayout, PanelLayout } from '@packages/panel-layout/components/GenericPanelLayout';
+import type { SerializedPanelLayout, PanelLayout } from '@underhand-lab/panel-layout';
 
 interface VisualizerTool {
   id?: string;

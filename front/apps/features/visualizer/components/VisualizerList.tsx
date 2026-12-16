@@ -8,9 +8,10 @@ import React, {
 import { Button, Div, vars } from "@shared/bridges/UIBridge";
 import {
   GenericPanelLayout,
-  SerializedPanelLayout,
-  GenericPanelLayoutHandle,
-} from "@packages/panel-layout/components/GenericPanelLayout";
+  type SerializedPanelLayout,
+  type GenericPanelLayoutHandle,
+} from "@underhand-lab/panel-layout";
+import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
 import { AnalysisToolDropdown } from "./AnalysisToolDropdown";

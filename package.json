@@ -11,10 +11,11 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.2",
+    "@underhand-lab/panel-layout": "https://github.com/underhand-lab/panel-layout/releases/download/v0.1.1/underhand-lab-panel-layout-0.1.1.tgz",
     "hangul-js": "^0.2.6",
     "mathjs": "^15.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-resizable-panels": "^4.27.0",
     "react-router-dom": "^6.22.3"
   },
