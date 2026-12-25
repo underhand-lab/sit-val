@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { Div, vars } from '@shared/bridges/UIBridge'
 import { getSystemTheme, setThemeMode } from '@shared/components/ui-brick/variables';
 import { db } from '../../services/db';
@@ -45,7 +45,6 @@ const Navigation = () => {
     return (
         <nav aria-label="주 내비게이션" style={styles.navContainer}>
             <Div className="navigation-content" style={styles.navContent}>
-                <Link to="/" style={styles.brandLink}>Sit-Val</Link>
                 <Div className="navigation-body">
                     <Div className="navigation-target">
                         <div id={analysisSearchSlotId} />
@@ -166,13 +165,6 @@ const styles: Record<string, React.CSSProperties> = {
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
-    },
-    brandLink: {
-        flexShrink: 0,
-        whiteSpace: 'nowrap',
-        textDecoration: 'none',
-        color: 'inherit',
-        fontWeight: 'bold'
     },
     iconLink: {
         display: 'inline-flex',
