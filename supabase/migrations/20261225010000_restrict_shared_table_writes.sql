@@ -38,8 +38,17 @@ using (
 );
 
 -- 팀은 로그인한 사용자가 추가하고, 추가한 사람만 수정한다.
--- 기존 팀은 creator_id가 비어 있어 관리자만 수정할 수 있다.
+-- 기존 팀도 리그와 같은 기준으로 등록자를 채운다.
 alter table public.teams add column creator_id uuid references auth.users(id);
+update public.teams t
+set creator_id = s.creator_id
+from (
+  select team_id, (array_agg(creator_id))[1] as creator_id
+  from public.team_seasons
+  group by team_id
+  having count(distinct creator_id) = 1 and count(creator_id) = count(*)
+) s
+where s.team_id = t.id;
 alter table public.teams alter column creator_id set default auth.uid();
 
 drop policy "authenticated write teams" on public.teams;

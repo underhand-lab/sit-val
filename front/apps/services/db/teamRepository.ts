@@ -41,8 +41,15 @@ async function insertTeam(data: TeamSaveData, league: YearlyLeagueRef, userId: s
   return id;
 }
 
+async function renameTeam(teamId: string, name: string) {
+  const [team] = await rows<{ name: string }>(supabase.from('teams').select('name').eq('id', teamId).limit(1));
+  if (team?.name === name) return;
+  const updated = await rows(supabase.from('teams').update({ name }).eq('id', teamId).select('id'));
+  if (!updated.length) throw new Error('이 팀의 이름을 바꿀 권한이 없습니다. 팀을 등록한 사람만 바꿀 수 있습니다.');
+}
+
 async function updateTeam(data: TeamSaveData, league: YearlyLeagueRef, season: SeasonRow) {
-  await run(supabase.from('teams').update({ name: data.name }).eq('id', season.team_id));
+  await renameTeam(season.team_id, data.name);
   await run(supabase.from('team_seasons').update({ league_season_id: league.id, year: league.year }).eq('id', season.id));
   const links = await rows<{ player_season_id: string }>(supabase.from('player_team_seasons').select('player_season_id').eq('team_season_id', season.id));
   const linked = new Set(links.map((link) => link.player_season_id));
