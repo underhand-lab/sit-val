@@ -10,7 +10,7 @@ interface PlayerPersonalVisualizerProps {
   batterStats: BatterStatsData;
 }
 
-const labels = ['wOBA', 'wRC+', 'wRAA (표준)', 'wRAA (커스텀)', 'wRC+ (커스텀)', '타석당 가치'];
+const labels = ['wOBA', 'wRC+', 'wRC+ (커스텀)', 'wRAA (표준)', 'wRAA (커스텀)', '타석당 가치'];
 
 function calculateMetrics(data: NonNullable<PlayerPersonalVisualizerProps['data']>, batterStats: BatterStatsData) {
   const stats = new BatterStats(batterStats);
@@ -30,13 +30,13 @@ function calculateMetrics(data: NonNullable<PlayerPersonalVisualizerProps['data'
   const customRunPerPa = Array.isArray((ret as any)['R_PA_Custom']) ? (ret as any)['R_PA_Custom'][0] : (ret as any)['R_PA_Custom'];
   const wrcPlusCustom = calculateWrcPlus(wraaCustom, customRunPerPa || 0);
 
-  const values = [personalWobaScaled.toFixed(3), Math.round(wrcPlus), (wraa > 0 ? '+' : '') + wraa.toFixed(2),
-    (wraaCustom > 0 ? '+' : '') + wraaCustom.toFixed(2), Math.round(wrcPlusCustom), (wraaCustom / (stats.pa || 1)).toFixed(3)];
+  const values = [personalWobaScaled.toFixed(3), Math.round(wrcPlus), Math.round(wrcPlusCustom),
+    (wraa > 0 ? '+' : '') + wraa.toFixed(2), (wraaCustom > 0 ? '+' : '') + wraaCustom.toFixed(2), (wraaCustom / (stats.pa || 1)).toFixed(3)];
   const aboveAverage = (value: number, average: number) =>
     value > average ? '#e74c3c' : value < average ? '#3498db' : vars.primary;
-  const colors = [aboveAverage(personalWoba, lgWobaRaw), aboveAverage(wrcPlus, 100),
+  const colors = [aboveAverage(personalWoba, lgWobaRaw), aboveAverage(wrcPlus, 100), aboveAverage(wrcPlusCustom, 100),
     wraa >= 0 ? '#e74c3c' : '#3498db', wraaCustom >= 0 ? '#e74c3c' : '#3498db',
-    aboveAverage(wrcPlusCustom, 100), aboveAverage(wraaCustom / (stats.pa || 1), 0)];
+    aboveAverage(wraaCustom / (stats.pa || 1), 0)];
 
   return { values, colors };
 }
@@ -48,7 +48,7 @@ const PlayerPersonalVisualizer: React.FC<PlayerPersonalVisualizerProps> = ({ dat
     <Div className="result-personal" style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, overflowX: 'hidden' }}>
       <Div style={{ padding: '15px' }}>
         <H3 style={{ margin: '0 0 15px 0', fontSize: '1em', textAlign: 'left' }}>확장 타격 지표</H3>
-        <TableScrollFade style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+        <TableScrollFade>
           <table style={{ width: 'max-content', minWidth: '100%', margin: 0, tableLayout: 'auto' }}>
             <thead><tr>{labels.map(label => <th key={label} style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
             <tbody><tr>{labels.map((label, index) => <td key={label} style={{ color: metrics?.colors[index] ?? vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>{metrics?.values[index] ?? '—'}</td>)}</tr></tbody>

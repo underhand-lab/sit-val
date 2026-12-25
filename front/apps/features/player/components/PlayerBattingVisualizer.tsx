@@ -2,7 +2,7 @@ import { Div } from '@shared/bridges/UIBridge';
 import PlayerBasicVisualizer from './PlayerBasicVisualizer';
 import PlayerPersonalVisualizer from './PlayerPersonalVisualizer';
 import type { BatterStatsData } from '@sit-val/types/BatterStats';
-import type { PlayerVizData } from '@front/apps/pages/hooks/usePlayerPageModel';
+import type { PlayerVizData } from '../playerVizData';
 import type { BasicStats } from '@sit-val/types/BasicStats';
 
 export default function PlayerBattingVisualizer({ data, batterStats, leagueBasic }: {

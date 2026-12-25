@@ -1,15 +1,43 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { analysisNavigationSlotId, analysisSearchSlotId } from './Navigation';
+import { analysisNavigationSlotId } from './navigationSlots';
 import { AnalysisStatus } from './AnalysisStatus';
-import { H3 } from '@shared/bridges/UIBridge';
+import { Breadcrumb } from '../../features/hierarchy/Breadcrumb';
+import type { Crumb } from '../../features/hierarchy/trail';
 
 interface PageHeaderProps {
   title: string;
+  trail?: Crumb[];
   subTitle: string;
   loading: boolean;
   error: string;
-  onSearch: () => void;
+  /** 제목이나 상위 경로를 불러오는 중. 그동안 이전 화면의 상단을 유지한다. */
+  isPreparing?: boolean;
+}
+
+const NO_TRAIL: Crumb[] = [];
+
+type HeaderContent = Pick<PageHeaderProps, 'title' | 'subTitle'> & { trail: Crumb[] };
+
+/** 화면 종류가 바뀌면 PageHeader도 새로 만들어지므로 마지막 내용을 밖에 둔다. */
+let lastContent: HeaderContent | null = null;
+let mountedCount = 0;
+
+function useSteadyContent({ title, trail, subTitle }: HeaderContent, isPreparing: boolean): HeaderContent {
+  useLayoutEffect(() => {
+    if (!isPreparing) lastContent = { title, trail, subTitle };
+  }, [isPreparing, subTitle, title, trail]);
+
+  useLayoutEffect(() => {
+    mountedCount += 1;
+    return () => {
+      mountedCount -= 1;
+      // 상단이 없는 화면으로 나간 뒤에는 이전 내용을 다시 보여주지 않는다.
+      queueMicrotask(() => { if (mountedCount === 0) lastContent = null; });
+    };
+  }, []);
+
+  return isPreparing && lastContent ? lastContent : { title, trail, subTitle };
 }
 
 function CopyId({ id }: { id: string }) {
@@ -49,7 +77,8 @@ function CopyId({ id }: { id: string }) {
   );
 }
 
-export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHeaderProps) {
+export function PageHeader({ loading, error, isPreparing = false, ...props }: PageHeaderProps) {
+  const { title, trail, subTitle } = useSteadyContent({ title: props.title, trail: props.trail ?? NO_TRAIL, subTitle: props.subTitle }, isPreparing);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -60,20 +89,7 @@ export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHe
 
   return createPortal(
     <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: 'var(--panel-text)' }}>
-      <button
-        type="button"
-        aria-label="검색"
-        title="검색"
-        aria-controls={analysisSearchSlotId}
-        onClick={onSearch}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 32, height: 32, margin: 0, padding: 0, cursor: 'pointer', color: 'inherit', background: 'transparent' }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8" />
-          <path d="m16 16 4.5 4.5" />
-        </svg>
-      </button>
-      <H3 title={title} style={{ margin: 0, fontSize: 15, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{title}</H3>
+      <Breadcrumb trail={trail} title={title} />
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />
     </div>,

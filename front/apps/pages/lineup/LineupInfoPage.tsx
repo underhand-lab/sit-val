@@ -7,10 +7,13 @@ import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
+import type { Crumb } from '../../features/hierarchy/trail';
+import { useTrail } from '../../features/hierarchy/useTrail';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
 interface LineupInfoPageProps {
 	id: string;
+	yearlyTeamId?: string;
 	lineupName: string;
 	setLineupName: (val: string) => void;
 	selectedYear: number;
@@ -36,23 +39,30 @@ interface LineupInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	startInEditMode?: boolean;
-	onSearch: () => void;
+	isLoading?: boolean;
+	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
+	header?: { title: string; trail: Crumb[]; subTitle: string; isPreparing: boolean };
+	storageKey?: string;
+	/** 화면에 표시한 대상이 라인업이 아닐 때의 id */
+	documentId?: string;
+	commonItemProps?: Record<string, unknown>;
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
-	id, lineupName, setLineupName, selectedYear, setSelectedYear,
+	id, yearlyTeamId, lineupName, setLineupName, selectedYear, setSelectedYear,
 	availablePlayers, setAvailablePlayers, currentLineupPlayers, setCurrentLineupPlayers,
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false, onSearch
+	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id
 }) => {
+	const { trail, isLoading: isTrailLoading } = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
 		return [
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
 				lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
 				currentLineupPlayers, setCurrentLineupPlayers, lineupOrder, setLineupOrder,
-				handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
+				lineupRunnerStats, runnerProfiles, handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
 			} },
 			{ type: 'lineup-player-editor', name: '선수 능력 편집', Component: LineupPlayerAbilityEditor, liveProps: {
 				currentLineupPlayers, setCurrentLineupPlayers, setAvailablePlayers, setLineupOrder,
@@ -88,14 +98,19 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={`${lineupName} (${selectedYear})`}
+				title={trail.length ? lineupName : `${lineupName} (${selectedYear})`}
+				trail={trail}
 				subTitle={id === 'new' ? '' : id}
+				isPreparing={isLoading || isTrailLoading}
+				{...header}
 				loading={isAnalysisLoading}
 				error={analysisError}
-				onSearch={onSearch}
 			/> 
 
 			<VisualizerList 
+				isLoading={isLoading}
+				isPending={isAnalysisLoading}
+				documentId={documentId}
 				tools={activeTools} 
 				data={vizData} 
 				onToolsSync={setActiveTools}
@@ -103,7 +118,8 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				onAddTool={addTool}
 				isToolMenuOpen={isToolMenuOpen}
 				setIsToolMenuOpen={setIsToolMenuOpen}
-				storageKey="lineup-visualizer-layout"
+				storageKey={storageKey}
+				commonItemProps={commonItemProps}
 			/>
 		</Div>
 	);

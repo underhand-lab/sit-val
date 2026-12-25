@@ -1,6 +1,6 @@
 import type { Player, YearlyLeague, YearlyPlayer, YearlyTeam } from '@packages/sit-val/types/Database';
 
-export type NamedYearlyPlayer = YearlyPlayer & { name: string };
+export type NamedYearlyPlayer = YearlyPlayer & { name: string; teamNames?: string[] };
 export type PlayerSaveData = Omit<YearlyPlayer, 'creatorId' | 'yearlyLeagueId'> & {
   name?: string;
   playerId: string;
@@ -16,6 +16,7 @@ export interface PlayerDataProvider {
   search(query: string): Promise<PlayerSearchResult>;
   getYearlyPlayerData(playerId: string, year: number): Promise<YearlyPlayerData | null>;
   getPlayersWithYearlyStats(year: number): Promise<NamedYearlyPlayer[]>;
+  getPlayersByLeague(yearlyLeagueId: string): Promise<NamedYearlyPlayer[]>;
   getAllYearlyPlayersWithNames(): Promise<NamedYearlyPlayer[]>;
   getRecentYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;
   getMyYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;

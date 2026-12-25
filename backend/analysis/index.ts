@@ -2,6 +2,7 @@ export { calculateRE } from './calculate-re';
 export type { RECalculationResult } from './calculate-re';
 export { calculateLineupRE } from './calculate-lineup-re';
 export type { LineupCalculationResult } from './calculate-lineup-re';
+export type { LineupOptimizationResult } from './optimize-lineup';
 
 import * as TransitionEngine from '@sit-val/lib/transition-engine';
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -9,12 +10,13 @@ import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats
 import { calculateIndividualLineup } from './calculate-individual-lineup';
 import { calculateRE } from './calculate-re';
 import { calculateLineupRE } from './calculate-lineup-re';
+import { optimizeLineup } from './optimize-lineup';
 import { selectMatrixCalculator } from '@sit-val/lib/markov/select-matrix-calculator';
 import type { MatrixCalculator } from '@sit-val/lib/markov/matrix-calculator';
 
 export type AnalysisInput =
   | { type: 'calculate-re'; batterAbility: Record<string, number>; runnerAbility: RunnerStats }
-  | { type: 'calculate-lineup-re'; lineupAbilities: Record<string, number>[]; runnerAbility: RunnerStats;
+  | { type: 'calculate-lineup-re' | 'optimize-lineup'; lineupAbilities: Record<string, number>[]; runnerAbility: RunnerStats;
       individualRunnerStats?: (IndividualRunnerStats | null)[] };
 
 export type AnalysisRequest = AnalysisInput & { id: number };
@@ -62,8 +64,12 @@ async function calculateAnalysis(request: AnalysisRequest, calculator: MatrixCal
     const profiles = lineupAbilities.map((_, slot) => ({
       ...runnerAbility, ...individualRunnerStats?.[slot], passedball: runnerAbility.passedball,
     }));
-    if (profiles.some(profile => runnerKeys.some(key => profile[key] !== runnerAbility[key]))) {
-      profiles.forEach(validateRunnerAbility);
+    const hasIndividualRunners = profiles.some(profile => runnerKeys.some(key => profile[key] !== runnerAbility[key]));
+    if (hasIndividualRunners) profiles.forEach(validateRunnerAbility);
+    if (request.type === 'optimize-lineup') {
+      return { id: request.id, result: optimizeLineup(lineupAbilities, runnerAbility, hasIndividualRunners ? profiles : undefined) };
+    }
+    if (hasIndividualRunners) {
       return { id: request.id, result: calculateIndividualLineup(lineupAbilities, profiles, runnerAbility.passedball) };
     }
     return { id: request.id, result: await calculateLineupRE(request.lineupAbilities, request.runnerAbility, calculator) };

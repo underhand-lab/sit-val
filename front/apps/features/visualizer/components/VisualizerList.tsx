@@ -3,16 +3,21 @@ import React, {
   useCallback,
   memo,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { Button, Div, vars } from "@shared/bridges/UIBridge";
 import {
   GenericPanelLayout,
-  SerializedPanelLayout,
-  GenericPanelLayoutHandle,
-} from "@packages/panel-layout/components/GenericPanelLayout";
+  type SerializedPanelLayout,
+  type GenericPanelLayoutHandle,
+} from "@underhand-lab/panel-layout";
+import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
+import { useStablePanelItems } from "../hooks/useStablePanelItems";
+import { useDocumentTransition } from "../hooks/useDocumentTransition";
+import { StatusMessage } from "../../../common/components/StatusMessage";
 import { AnalysisToolDropdown } from "./AnalysisToolDropdown";
 
 interface VisualizerListProps {
@@ -42,6 +47,12 @@ interface VisualizerListProps {
   onLayoutChange?: (layout: SerializedPanelLayout) => void;
   onToolsSync?: (tools: VisualizerListProps["tools"]) => void;
   commonItemProps?: Record<string, any>;
+  /** 탭은 그대로 두고 분석 영역에만 불러오는 중임을 표시한다. */
+  isLoading?: boolean;
+  /** 화면에 표시한 대상. 바뀌면 글자를 지웠다가 새 값을 나타낸다. */
+  documentId?: string;
+  /** 새 분석 결과를 계산하는 중 */
+  isPending?: boolean;
 }
 
 export const VisualizerList: React.FC<VisualizerListProps> = memo(
@@ -54,6 +65,9 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     onLayoutChange,
     onToolsSync,
     commonItemProps,
+    isLoading = false,
+    documentId = "",
+    isPending = false,
   }) => {
     const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
@@ -69,6 +83,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     const {
       openPanelId,
       isAddSheetOpen,
+      handleClickCapture,
       handleAddItem,
       handleSelectToolOption,
     } = useVisualizerAddSheet({
@@ -91,10 +106,20 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       resolveRef,
     });
 
+    const view = useMemo(() => ({ data, commonItemProps }), [commonItemProps, data]);
+    const { shown, phase } = useDocumentTransition({ documentId, view, isLoading, isPending });
+
+    const latestTools = isLayoutReady ? tools : reconciledTools;
+    const panelItems = useStablePanelItems(latestTools);
+
     const renderItem = useCallback(
-      (tool: any, _id: string, _handlers: any) => {
+      (item: any, _id: string, _handlers: any) => {
+        const tool = latestTools.find(({ id }) => id && id === item.id) ?? item;
         const Component = tool.Component;
         if (!Component) return null;
+        // 편집 도구는 현재 값을 직접 다루므로 이전 화면을 남기지 않는다.
+        const toolView = tool.liveProps ? (isLoading ? null : view) : shown;
+        if (!toolView) return <StatusMessage title="불러오는 중..." isDelayed />;
 
         const type = typeof Component;
         const isReactElement =
@@ -132,6 +157,8 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           const ActiveComponent = Component as React.ComponentType<any>;
           return (
             <Div
+              className="analysis-view"
+              data-phase={tool.liveProps ? undefined : phase}
               style={{
                 width: "100%",
                 height: "100%",
@@ -143,9 +170,9 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
               }}
             >
               <ActiveComponent
-                data={data}
+                data={toolView.data}
                 {...(tool.props || {})}
-                {...commonItemProps}
+                {...toolView.commonItemProps}
                 {...tool.liveProps}
               />
             </Div>
@@ -160,7 +187,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           </Div>
         );
       },
-      [commonItemProps, data],
+      [isLoading, latestTools, phase, shown, view],
     );
 
     const renderTabLabel = useCallback(
@@ -204,6 +231,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       <>
         <Div
           ref={visualizerRef}
+          onClickCapture={handleClickCapture}
           data-theme-revision={themeRevision}
           style={{
             display: "flex",
@@ -219,11 +247,11 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
             ref={layoutRef}
             // 중요: 초기화 전에는 스토리지에서 복구된 도구(ID 일치 보장)를 사용하고,
             // 동기화가 완료되면 부모의 최신 tools 상태를 사용합니다.
-            items={isLayoutReady ? tools : reconciledTools}
+            items={panelItems}
             renderItem={renderItem}
             renderTabLabel={renderTabLabel}
             onRemoveItem={(tool) => {
-              onToolsSync?.(tools.filter((t) => t !== tool));
+              onToolsSync?.(tools.filter((t) => t !== tool && (!t.id || t.id !== tool.id)));
             }}
             onAddItem={toolOptions && onAddTool ? handleAddItem : undefined}
             addButtonOpen={(panelId) => openPanelId === panelId}

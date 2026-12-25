@@ -9,7 +9,8 @@ interface AbilityEditorTabsProps {
   infoLabel?: string;
   batterContent: ReactNode;
   runnerContent: ReactNode;
-  onSave: () => void;
+  /** 없으면 저장 버튼을 숨긴다. */
+  onSave?: () => void;
   canSave: boolean;
 }
 
@@ -25,9 +26,11 @@ export function AbilityEditorTabs({ label, infoContent, infoLabel = '기본 정�
 
 interface EditorTabsProps {
   label: string;
-  tabs: { label: string; icon?: ReactNode; content: ReactNode }[];
+  /** action은 해당 탭이 열려 있을 때 저장 버튼 오른쪽에 놓인다. */
+  tabs: { label: string; icon?: ReactNode; content: ReactNode; action?: ReactNode }[];
   initialTabIndex?: number;
-  onSave: () => void;
+  /** 없으면 저장 버튼을 숨긴다. */
+  onSave?: () => void;
   canSave: boolean;
 }
 
@@ -35,12 +38,12 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
   const [activeTabIndex, setActiveTabIndex] = useState(initialTabIndex);
   const activeTab = tabs[activeTabIndex];
   return (
-    <Div style={{ display: 'grid', gap: '12px', textAlign: 'left', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+    <Div style={{ display: 'grid', gap: '12px', textAlign: 'left', width: '100%', minWidth: 0 }}>
       <Div className="editor-tabs-header">
         <TableScrollFade className="editor-tabs-overflow">
           <Div role="tablist" aria-label={label} className="editor-tabs-list">
             {tabs.map((tab, index) => (
-              <button key={tab.label} type="button" role="tab" aria-selected={activeTabIndex === index}
+              <button key={index} type="button" role="tab" aria-selected={activeTabIndex === index}
                 onClick={() => setActiveTabIndex(index)} style={tabStyle(activeTabIndex === index)}>
                 {tab.icon}{tab.label}
               </button>
@@ -48,10 +51,11 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
           </Div>
         </TableScrollFade>
         <div className="editor-tabs-save">
-          <Button onClick={onSave} disabled={!canSave}>저장</Button>
+          {onSave && <Button onClick={onSave} disabled={!canSave}>저장</Button>}
+          {activeTab.action}
         </div>
       </Div>
-      <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0 }}>
         {activeTab.content}
       </section>
     </Div>

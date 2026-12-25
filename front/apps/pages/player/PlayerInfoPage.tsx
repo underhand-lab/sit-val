@@ -6,7 +6,10 @@ import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ConnectPicker, type ResolveConnection } from '../../features/connect/ConnectPicker';
+import { usePlayerTrail } from '../../features/connect/usePlayerTrail';
+import { pickTeamId, playerPath } from '../../features/hierarchy/trail';
 import { PageHeader } from '../../common/components/PageHeader';
 import { db } from '../../services/db';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
@@ -28,6 +31,8 @@ interface PlayerInfoPageProps {
   commonRunnerStats: RunnerStats;
   yearlyLeagueId: string;
   setYearlyLeagueId: (id: string) => void;
+  yearlyTeamIds: string[];
+  connect: (resolve: ResolveConnection) => Promise<string | null>;
   activeTools: Array<{ type: string; name: string; Component: React.ComponentType<any>; props?: any }>;
   setActiveTools: (tools: any) => void;
   vizData: any;
@@ -40,17 +45,25 @@ interface PlayerInfoPageProps {
   handleSave: () => Promise<string | undefined | null>;
   isMetaValid: boolean;
   startInEditMode?: boolean;
-  onSearch: () => void;
+  isLoading?: boolean;
 }
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   id, playerName, playerInfo, selectedYear, setSelectedYear, setPlayerName, leagueData,
   currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
-  yearlyLeagueId, setYearlyLeagueId,
+  yearlyLeagueId, setYearlyLeagueId, yearlyTeamIds, connect,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch,
+  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false,
 }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isNew = id === 'new';
+  const pathLeagueId = (isNew ? yearlyLeagueId : playerInfo?.yearlyLeagueId) || undefined;
+  const pathTeamIds = isNew ? yearlyTeamIds : playerInfo?.yearlyTeamIds ?? [];
+  const { trail, isLoading: isTrailLoading, isClassified, picker, closePicker } = usePlayerTrail({
+    isNew, yearlyLeagueId: pathLeagueId, yearlyTeamId: pickTeamId(pathTeamIds, searchParams.get('team'), isNew ? undefined : playerInfo?.rosterTeamIds),
+  });
+  const displayName = playerName || playerInfo?.name || '';
   const [yearlyLeagues, setYearlyLeagues] = useState<YearlyLeague[]>([]);
 
   const handleEditorSave = useCallback(async () => {
@@ -63,6 +76,12 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
       alert(error instanceof Error ? error.message : '저장에 실패했습니다.');
     }
   }, [handleSave, navigate]);
+
+  const handleConnect = useCallback(async (resolve: ResolveConnection) => {
+    const savedId = await connect(resolve);
+    closePicker();
+    if (savedId && savedId !== id) navigate(playerPath(savedId));
+  }, [closePicker, connect, id, navigate]);
 
   useEffect(() => {
     db.getAllYearlyLeagues().then(setYearlyLeagues);
@@ -166,14 +185,20 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   return (
     <Div id="wrapper">
       <PageHeader 
-        title={`${playerName || playerInfo?.name || ''} (${selectedYear})`} 
+        isPreparing={isLoading || isTrailLoading}
+        title={isClassified ? displayName : `${displayName} (${selectedYear})`}
+        trail={trail}
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}
         error={analysisError}
-        onSearch={onSearch}
       />
 
+      {picker && <ConnectPicker key={picker.kind} kind={picker.kind} left={picker.left} yearlyLeagueId={pathLeagueId} onSelect={handleConnect} onClose={closePicker} />}
+
       <VisualizerList 
+        isLoading={isLoading}
+        isPending={isAnalysisLoading}
+        documentId={id}
         tools={activeTools} 
         data={mergedVizData} 
         commonItemProps={commonItemProps}

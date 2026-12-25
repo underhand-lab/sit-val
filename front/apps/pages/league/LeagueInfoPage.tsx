@@ -9,6 +9,8 @@ import { RunnerAbilityInput } from '../../features/visualizer/components/RunnerA
 import { BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
+import { db } from '../../services/db';
+import { useLoad } from '../../features/hierarchy/useLoad';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 
 interface LeagueInfoPageProps {
@@ -31,18 +33,21 @@ interface LeagueInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	handleSave: () => Promise<string | null>;
+	/** 새 리그이거나 내가 만든 리그 */
+	canEdit: boolean;
 	isMetaValid: boolean;
 	startInEditMode?: boolean;
-	onSearch: () => void;
+	isLoading?: boolean;
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch
+	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
+	const { data: league, isLoading: isNameLoading } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef, { keep: true });
 	const handleEditorSave = React.useCallback(async () => {
 		try {
 			const savedId = await handleSave();
@@ -72,9 +77,9 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
       batterContent: <BatterInput initialStats={leagueBatterStats} onDataChange={setLeagueBatterStats} />,
       runnerContent: <RunnerAbilityInput runnerStats={leagueRunnerStats} includePassedball
         onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
-      onSave: handleEditorSave, canSave: isMetaValid,
+      onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
+	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions.map(option => option.type === 'league-personal' ? { ...option, liveProps: { year: selectedYear } } : option), ...editorToolOptions],
@@ -82,8 +87,9 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	);
 
 	const commonItemProps = React.useMemo(() => ({
-		batterStats: new BatterStats(leagueBatterStats)
-	}), [leagueBatterStats]);
+		batterStats: new BatterStats(leagueBatterStats),
+		yearlyLeagueId: id === 'new' ? undefined : id,
+	}), [id, leagueBatterStats]);
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;
@@ -107,15 +113,18 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={`${leagueIdInput} (${selectedYear})`}
+				isPreparing={isLoading || isNameLoading}
+				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}
-				onSearch={onSearch}
 			/>
 
-			<Div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+			<Div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
+					isLoading={isLoading}
+					isPending={isAnalysisLoading}
+					documentId={id}
 					tools={activeTools} 
 					data={vizData} 
 					commonItemProps={commonItemProps}

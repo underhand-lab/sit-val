@@ -1,0 +1,49 @@
+.connect-picker {
+  --search-close-width: 32px;
+  --search-control-gap: 4px;
+  --search-row-height: 42px;
+  --connect-width: min(420px, calc(100vw - 24px));
+  position: fixed;
+  inset-block-start: 52px;
+  inset-inline-start: clamp(12px, var(--connect-left), calc(100vw - var(--connect-width) - 12px));
+  z-index: 1600;
+  width: var(--connect-width);
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel-background);
+  color: var(--panel-text);
+}
+
+.connect-picker .analysis-search-results {
+  margin-block-start: 8px;
+}
+
+.connect-picker .analysis-search-row button,
+.connect-picker button.analysis-search-row {
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-shadow: none;
+}
+
+.connect-picker button.analysis-search-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--panel-surface);
+  border-radius: 0;
+  text-align: start;
+}
+
+.connect-picker .analysis-search-create button {
+  overflow: hidden;
+  border: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connect-picker button:disabled {
+  opacity: 0.6;
+}

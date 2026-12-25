@@ -1,0 +1,75 @@
+import { supabase } from '../supabaseClient';
+import { authRepository } from './authRepository';
+import { cacheStore } from './cache';
+import { hierarchyRepository, type YearlyLeagueRef, type YearlyTeamRef } from './hierarchyRepository';
+import { rows } from './pagedRows';
+import { createRosterLinkId } from './rosterLink';
+
+export interface TeamSaveData {
+  /** 비어 있으면 새 팀 */
+  id?: string;
+  name: string;
+  yearlyLeagueId: string;
+  playerIds: string[];
+}
+
+type SeasonRow = Record<string, any>;
+
+const run = async (query: PromiseLike<{ error: { message: string } | null }>) => {
+  const { error } = await query;
+  if (error) throw new Error(error.message);
+};
+
+const rosterLinks = (yearlyTeamId: string, playerIds: string[]) => playerIds.map((playerId) => ({
+  id: createRosterLinkId(yearlyTeamId, playerId), player_season_id: playerId, team_season_id: yearlyTeamId,
+}));
+
+async function insertTeam(data: TeamSaveData, league: YearlyLeagueRef, userId: string) {
+  const teamId = `team-${crypto.randomUUID()}`;
+  const id = `${teamId}-${league.year}`;
+  await run(supabase.from('teams').insert([{ id: teamId, code: teamId, name: data.name }]));
+  try {
+    await run(supabase.from('team_seasons').insert([{
+      id, team_id: teamId, league_season_id: league.id, year: league.year, creator_id: userId,
+    }]));
+    if (data.playerIds.length) await run(supabase.from('player_team_seasons').insert(rosterLinks(id, data.playerIds)));
+  } catch (error) {
+    await supabase.from('team_seasons').delete().eq('id', id);
+    await supabase.from('teams').delete().eq('id', teamId);
+    throw error;
+  }
+  return id;
+}
+
+async function updateTeam(data: TeamSaveData, league: YearlyLeagueRef, season: SeasonRow) {
+  await run(supabase.from('teams').update({ name: data.name }).eq('id', season.team_id));
+  await run(supabase.from('team_seasons').update({ league_season_id: league.id, year: league.year }).eq('id', season.id));
+  const links = await rows<{ player_season_id: string }>(supabase.from('player_team_seasons').select('player_season_id').eq('team_season_id', season.id));
+  const linked = new Set(links.map((link) => link.player_season_id));
+  const kept = new Set(data.playerIds);
+  const added = data.playerIds.filter((playerId) => !linked.has(playerId));
+  const removed = [...linked].filter((playerId) => !kept.has(playerId));
+  if (added.length) await run(supabase.from('player_team_seasons').insert(rosterLinks(season.id, added)));
+  if (removed.length) await run(supabase.from('player_team_seasons').delete().eq('team_season_id', season.id).in('player_season_id', removed));
+  return season.id as string;
+}
+
+export const teamRepository = {
+  /** id가 없으면 새 팀을 만들고, 있으면 내 팀일 때만 수정한다. */
+  async saveYearlyTeam(data: TeamSaveData): Promise<YearlyTeamRef> {
+    const user = await authRepository.getCurrentUser();
+    if (!user) throw new Error('팀을 저장하려면 로그인해주세요.');
+    const league = await hierarchyRepository.getYearlyLeagueRef(data.yearlyLeagueId);
+    if (!league) throw new Error('팀이 속할 리그를 선택해주세요.');
+    const [season] = data.id ? await rows<SeasonRow>(supabase.from('team_seasons').select('*').eq('id', data.id).limit(1)) : [];
+    if (data.id && !season) throw new Error('저장할 팀을 찾을 수 없습니다.');
+    if (season && season.creator_id !== user.id) throw new Error('내가 만든 팀만 수정할 수 있습니다.');
+
+    const id = season
+      ? await updateTeam(data, league, season)
+      : await insertTeam(data, league, user.id);
+    [`yearlyTeamRef_${id}`, 'allYearlyTeamRefs', 'allYearlyPlayersWithNames'].forEach(cacheStore.clear);
+    const saved = await hierarchyRepository.getYearlyTeamRef(id);
+    return saved ?? { id, teamId: id, name: data.name, year: league.year, creatorId: user.id, league };
+  },
+};

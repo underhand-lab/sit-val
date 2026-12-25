@@ -25,6 +25,17 @@
   background: var(--panel-background);
 }
 
+/* 탭 배경이 잘린 자리에서 제목과 닫기 버튼도 함께 가린다. */
+[data-panel-tab-right-exit] > [data-panel-tab-bar] [data-panel-tab-active]:not([data-tab-insertion])::after {
+  --cut-x: calc(100% - var(--panel-tab-right-mask-inset));
+  --cut-y: var(--panel-tab-right-descent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--panel-background);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut-x) 100%, var(--cut-x) var(--cut-y), 0 var(--cut-y));
+}
+
 html,
 body {
   padding: 0;
@@ -39,8 +50,8 @@ body {
 
 #root {
   width: 100%;
-  height: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -52,6 +63,12 @@ body {
   word-break: keep-all;
   font-family: "Giants", Arial, sans-serif;
   background-color: #0a0a0a;
+}
+
+.app-shell {
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
 }
 
 .input-group input {
@@ -161,34 +178,21 @@ table {
 }
 
 .table-scroll-fade {
+  --fade-width: 15px;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--fade-width));
   min-width: 0;
-  max-width: 100%;
+  margin-inline: calc(-1 * var(--fade-width));
+  padding-inline: var(--fade-width);
   overflow-x: auto;
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-width),
+    black calc(100% - var(--fade-width)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-width),
+    black calc(100% - var(--fade-width)), transparent);
 }
 
 .table-scroll-fade[data-overflow]:not([data-overflow="none"]) {
   padding-bottom: 12px;
-}
-
-.table-scroll-fade[data-overflow]:not([data-overflow="none"]) > table {
-  mask-size: var(--table-scroll-width) 100%;
-  mask-position: var(--table-scroll-offset) 0;
-  mask-repeat: no-repeat;
-  --fade-width: min(20px, 50%);
-  -webkit-mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
-    black calc(100% - var(--fade-width)), var(--fade-right, black));
-  mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
-    black calc(100% - var(--fade-width)), var(--fade-right, black));
-}
-
-.table-scroll-fade[data-overflow="left"],
-.table-scroll-fade[data-overflow="both"] {
-  --fade-left: transparent;
-}
-
-.table-scroll-fade[data-overflow="right"],
-.table-scroll-fade[data-overflow="both"] {
-  --fade-right: transparent;
 }
 
 .table-scroll-fade > table {
@@ -213,6 +217,166 @@ table {
 
 .table-scroll-fade table > :last-child > tr:last-child > * {
   border-bottom: 0;
+}
+
+.fixed-table-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: max(100%, 220px);
+}
+
+.fixed-table-layout > * {
+  flex-shrink: 0;
+}
+
+.fixed-table-layout > .fixed-table {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.fixed-table {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
+  border-radius: 10px;
+}
+
+.fixed-table-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+}
+
+.fixed-table-fade {
+  --fade-size: 24px;
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.fixed-table-fade:is(.top, .bottom) {
+  left: 0;
+  width: var(--view-width);
+  height: var(--fade-size);
+}
+
+.fixed-table-fade:is(.left, .right) {
+  top: 0;
+  width: var(--fade-size);
+  height: var(--view-height);
+}
+
+.fixed-table-fade.top {
+  top: var(--fixed-head);
+  background: linear-gradient(to bottom, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.bottom {
+  top: calc(var(--view-height) - var(--fade-size));
+  background: linear-gradient(to top, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.left {
+  top: var(--fixed-head);
+  left: var(--fixed-column);
+  height: calc(var(--view-height) - var(--fixed-head));
+  background: linear-gradient(to right, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.right {
+  top: var(--fixed-head);
+  left: calc(var(--view-width) - var(--fade-size));
+  height: calc(var(--view-height) - var(--fixed-head));
+  background: linear-gradient(to left, var(--panel-box), transparent);
+}
+
+.fixed-table[data-more-top] > .top,
+.fixed-table[data-more-bottom] > .bottom,
+.fixed-table[data-more-left] > .left,
+.fixed-table[data-more-right] > .right {
+  opacity: 1;
+}
+
+.fixed-table-scroll > table {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  table-layout: auto;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.fixed-table th,
+.fixed-table td {
+  white-space: nowrap;
+  border-top: 0;
+  border-left: 0;
+}
+
+.fixed-table tr > :last-child {
+  border-right: 0;
+}
+
+.fixed-table tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.fixed-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.fixed-table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.fixed-table tbody td:first-child {
+  max-width: 160px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background-color: var(--panel-box);
+}
+
+.fixed-table thead th:first-child {
+  z-index: 3;
+}
+
+.fixed-table .sortable-label {
+  padding: 0;
+}
+
+.sortable-label > button {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sortable-label > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.sortable-label > button > span {
+  position: absolute;
+  right: 5px;
+  font-size: 10px;
 }
 
 th,
@@ -255,6 +419,7 @@ th {
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-height: 0;
   padding: 0;
 }
 

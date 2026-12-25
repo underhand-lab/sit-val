@@ -7,7 +7,7 @@ const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(({ style, ...
     <input 
         ref={ref} 
         type="number" 
-        style={{ ...styles.input, fontFamily: vars.font, backgroundColor: vars.surface, color: vars.text, ...style }}
+        style={{ ...styles.input, fontFamily: vars.font, backgroundColor: 'var(--panel-surface)', color: 'var(--panel-text)', ...style }}
         {...props} 
     />
 ));

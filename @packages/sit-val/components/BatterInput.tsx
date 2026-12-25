@@ -81,13 +81,13 @@ const BatterInput = forwardRef<BatterInputHandle, BatterInputProps>(({ onDataCha
     <div
       id={id}
       className="batter-input-container"
-      style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}
+      style={{ width: '100%', minWidth: 0 }}
     >
       <div style={{ display: 'grid', gap: '12px', minWidth: 0 }}>
         {inputGroups.map(group => (
           <section key={group.label} style={{ textAlign: 'left', minWidth: 0 }}>
             <strong>{group.label}</strong>
-            <TableScrollFade style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+            <TableScrollFade>
               <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0' }}>
                 <thead>
                   <tr>{group.fields.map(([name, label]) => <th key={name} style={{ width: '64px', minWidth: '64px', padding: '4px', textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr>

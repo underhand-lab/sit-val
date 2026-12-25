@@ -33,7 +33,7 @@ export function RunnerAbilityInput({ runnerStats, onRunnerChange, common, includ
           {visibleGroups.map(({ label, rows }) => (
             <section key={label} style={{ width: '100%', minWidth: 0, display: 'grid', justifyItems: 'start' }}>
               <strong>{label}</strong>
-              <TableScrollFade style={{ width: '100%', minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+              <TableScrollFade>
                 <table style={{ width: 'max-content', minWidth: '100%', margin: '4px 0 0', tableLayout: 'fixed', textAlign: 'left' }}>
                   <thead><tr>
                     <th style={{ minWidth: '120px', padding: '4px 8px', textAlign: 'center' }}>상황</th>

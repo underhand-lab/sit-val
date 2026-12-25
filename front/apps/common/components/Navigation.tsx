@@ -1,24 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import React, { useCallback, useState, useEffect } from 'react';
+import { NavLink } from 'react-router-dom';
 import { Div, vars } from '@shared/bridges/UIBridge'
 import { getSystemTheme, setThemeMode } from '@shared/components/ui-brick/variables';
 import { db } from '../../services/db';
 import { supabase } from '../../services/supabaseClient';
 import { openLoginModal } from '../../services/authModal';
 
-import './analysisSearch.css';
+import { onOpenSearch } from '../../services/searchModal';
+import { AnalysisSearch } from './AnalysisSearch';
+import { analysisNavigationSlotId, analysisSearchSlotId } from './navigationSlots';
 
-export const analysisSearchSlotId = 'analysis-search-slot';
-export const analysisNavigationSlotId = 'analysis-navigation-slot';
+import './analysisSearch.css';
 
 interface NavItemData {
     name: string;
     path: string;
-    action?: 'login' | 'account';
+    action: 'login' | 'account';
 }
 
 const Navigation = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [themeMode, setCurrentThemeMode] = useState<'light' | 'dark'>(getSystemTheme);
 
     useEffect(() => {
@@ -33,31 +35,39 @@ const Navigation = () => {
         return () => subscription.unsubscribe();
     }, []);
 
-    const navItems: NavItemData[] = [
-        { name: '선수 분석', path: '/player' },
-        { name: '리그 분석', path: '/league' },
-        { name: '라인업 분석', path: '/lineup' },
-        isLoggedIn
-            ? { name: '계정', path: '/account', action: 'account' }
-            : { name: '로그인', path: '/', action: 'login' },
-    ];
+    useEffect(() => onOpenSearch(() => setIsSearchOpen(true)), []);
+    const closeSearch = useCallback(() => setIsSearchOpen(false), []);
+
+    const accountItem: NavItemData = isLoggedIn
+        ? { name: '계정', path: '/account', action: 'account' }
+        : { name: '로그인', path: '/', action: 'login' };
 
     return (
         <nav aria-label="주 내비게이션" style={styles.navContainer}>
             <Div className="navigation-content" style={styles.navContent}>
-                <style>
-                    {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
-                </style>
-                <Div className="navigation-brand" style={styles.brandContainer}>
-                    <Link to="/" style={styles.brandLink}>Sit-Val</Link>
-                    <div id={analysisSearchSlotId} />
-                    <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
-                </Div>
-                <Div className="hide-scrollbar navigation-links" style={styles.scrollContainer}>
-                    <Div className="navigation-link-items" style={styles.navLinksContainer}>
-                        {navItems.map((item) => (
-                            <NavItem key={item.path} item={item} />
-                        ))}
+                <Div className="navigation-body">
+                    <Div className="navigation-target">
+                        <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
+                    </Div>
+                    <Div className="navigation-search">
+                        <div id={analysisSearchSlotId} />
+                        <button
+                          type="button"
+                          className="navigation-search-button"
+                          aria-label="검색"
+                          title="검색"
+                          aria-controls={analysisSearchSlotId}
+                          onClick={() => setIsSearchOpen(true)}
+                          style={styles.iconButton}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="10.8" cy="10.8" r="6.8" />
+                            <path d="m16 16 4.5 4.5" />
+                          </svg>
+                        </button>
+                    </Div>
+                    <Div className="navigation-links">
+                        <NavItem item={accountItem} />
                         <button
                             type="button"
                             aria-label={themeMode === 'dark' ? '라이트 모드로 변경' : '다크 모드로 변경'}
@@ -74,6 +84,7 @@ const Navigation = () => {
                     </Div>
                 </Div>
             </Div>
+            <AnalysisSearch open={isSearchOpen} onClose={closeSearch} />
         </nav>
     );
 };
@@ -94,10 +105,10 @@ const NavItem = ({ item }: NavItemProps) => {
     return (
         <NavLink
             to={item.path}
-            aria-label={item.action ? item.name : undefined}
-            title={item.action ? item.name : undefined}
+            aria-label={item.name}
+            title={item.name}
             style={({ isActive }: { isActive: boolean }) => ({
-                ...(item.action ? styles.iconLink : styles.navLink),
+                ...styles.iconLink,
                 ...(isActive ? styles.navLinkActive : {}),
                 ...(isHovered ? styles.navLinkHover : {}),
             })}
@@ -105,7 +116,7 @@ const NavItem = ({ item }: NavItemProps) => {
             onMouseLeave={() => setIsHovered(false)}
             onClick={handleClick}
         >
-            {item.action ? <AccountIcon /> : item.name}
+            <AccountIcon />
         </NavLink>
     );
 };
@@ -135,6 +146,7 @@ function ThemeIcon({ mode }: { mode: 'light' | 'dark' }) {
 const styles: Record<string, React.CSSProperties> = {
     navContainer: {
         position: 'sticky',
+        flexShrink: 0,
         top: 0,
         left: 0,
         right: 0,
@@ -155,48 +167,6 @@ const styles: Record<string, React.CSSProperties> = {
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'nowrap',
-        gap: '16px'
-    },
-    brandContainer: {
-        display: 'flex',
-        alignItems: 'center',
-        minWidth: 0,
-    },
-    brandLink: {
-        flexShrink: 0,
-        whiteSpace: 'nowrap',
-        textDecoration: 'none',
-        color: 'inherit',
-        fontWeight: 'bold'
-    },
-    scrollContainer: {
-        flex: 1,
-        overflowX: 'auto',
-        display: 'flex',
-        scrollbarWidth: 'none',
-        msOverflowStyle: 'none',
-        WebkitMaskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 30px), transparent)',
-        maskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 30px), transparent)',
-        margin: '0 -30px',
-        padding: '0 30px'
-    },
-    navLinksContainer: {
-        display: 'flex',
-        gap: '8px',
-        flexDirection: 'row',
-        alignItems: 'center',
-        width: 'max-content',
-        flexShrink: 0,
-    },
-    navLink: {
-        textDecoration: 'none',
-        textAlign: 'center',
-        color: 'inherit',
-        padding: '2px 10px',
-        whiteSpace: 'nowrap',
-        transition: 'background-color 0.3s ease, color 0.3s ease',
     },
     iconLink: {
         display: 'inline-flex',

@@ -10,8 +10,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 const Select = forwardRef<HTMLSelectElement, SelectProps>(({ options, children, style, ...props }, ref) => (
     <select ref={ref} style={{
         ...styles.select,
-        backgroundColor: vars.surface,
-        color: vars.text,
+        backgroundColor: 'var(--panel-surface)',
+        color: 'var(--panel-text)',
         fontFamily: vars.font, 
         ...style }}
         {...props}>
