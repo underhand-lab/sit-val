@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { cacheStore } from './cache';
+import { authRepository } from './authRepository';
 import { allRows, rows } from './pagedRows';
 
 export interface YearlyLeagueRef {
@@ -74,6 +75,26 @@ export const hierarchyRepository = {
     const result = found.filter((row) => row.league_seasons).map(mapTeam);
     cacheStore.set('allYearlyTeamRefs', result);
     return result;
+  },
+
+  async createYearlyTeam(name: string, yearlyLeagueId: string): Promise<YearlyTeamRef> {
+    const user = await authRepository.getCurrentUser();
+    if (!user) throw new Error('팀을 추가하려면 로그인해주세요.');
+    const league = await hierarchyRepository.getYearlyLeagueRef(yearlyLeagueId);
+    if (!league) throw new Error('팀을 추가할 리그를 찾을 수 없습니다.');
+
+    const teamId = `team-${crypto.randomUUID()}`;
+    const { error } = await supabase.from('teams').insert([{ id: teamId, code: teamId, name }]);
+    if (error) throw new Error(error.message);
+    const id = `${teamId}-${league.year}`;
+    const { error: seasonError } = await supabase.from('team_seasons')
+      .insert([{ id, team_id: teamId, league_season_id: league.id, year: league.year, creator_id: user.id }]);
+    if (seasonError) {
+      await supabase.from('teams').delete().eq('id', teamId);
+      throw new Error(seasonError.message);
+    }
+    cacheStore.clear('allYearlyTeamRefs');
+    return { id, teamId, name, year: league.year, league };
   },
 
   async getTeamsByLeague(yearlyLeagueId: string): Promise<YearlyTeamSummary[]> {

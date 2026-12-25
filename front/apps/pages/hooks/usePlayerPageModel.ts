@@ -5,6 +5,7 @@ import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { ResolveConnection } from '../../features/connect/ConnectPicker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
 import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
@@ -34,6 +35,7 @@ interface PendingPlayerEdit {
   currentBatterStats: BatterStatsData;
   currentRunnerStats?: IndividualRunnerStats;
   yearlyLeagueId: string;
+  yearlyTeamIds?: string[];
 }
 
 export function usePlayerPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
@@ -42,6 +44,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [isLoading, setIsLoading] = useState(true);
   const [leagueData, setLeagueData] = useState<YearlyLeague | null>(null);
   const [yearlyLeagueId, setYearlyLeagueId] = useState('');
+  const [yearlyTeamIds, setYearlyTeamIds] = useState<string[]>([]);
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
   const [currentRunnerStats, setCurrentRunnerStats] = useState<IndividualRunnerStats>({});
   const commonRunnerStats = leagueData?.runnerStats ?? INITIAL_RUNNER_STATS;
@@ -68,6 +71,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setCurrentBatterStats(cached.stats || INITIAL_BATTER_STATS);
         setSelectedYear(cached.year);
         setYearlyLeagueId(cached.yearlyLeagueId || '');
+        setYearlyTeamIds(cached.yearlyTeamIds ?? []);
         if (cached.name) {
           setPlayerName(cached.name);
           setIsLoading(false);
@@ -78,6 +82,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setCurrentBatterStats(INITIAL_BATTER_STATS);
         setSelectedYear(INITIAL_YEAR);
         setYearlyLeagueId('');
+        setYearlyTeamIds([]);
       }
 
       const data = targetId ? await db.getYearlyPlayerById(targetId) : null;
@@ -88,6 +93,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setCurrentBatterStats(data.stats || INITIAL_BATTER_STATS);
         setSelectedYear(data.year);
         setYearlyLeagueId(data.yearlyLeagueId || '');
+        setYearlyTeamIds(data.yearlyTeamIds ?? []);
         setPlayerName(data.name);
       } else if (id === 'new') {
         setPlayerName('신규 분석');
@@ -102,6 +108,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setCurrentBatterStats(pendingData.currentBatterStats);
         setCurrentRunnerStats(pendingData.currentRunnerStats ?? {});
         setYearlyLeagueId(pendingData.yearlyLeagueId);
+        if (pendingData.yearlyTeamIds) setYearlyTeamIds(pendingData.yearlyTeamIds);
       }
 
       setIsEditMode(id === 'new');
@@ -159,7 +166,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     const user = await db.getCurrentUser();
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
-        const pendingData: PendingPlayerEdit = { playerName, selectedYear, currentBatterStats, currentRunnerStats, yearlyLeagueId };
+        const pendingData: PendingPlayerEdit = { playerName, selectedYear, currentBatterStats, currentRunnerStats, yearlyLeagueId, yearlyTeamIds };
         savePendingEdit('pending_player_edit', pendingEditTarget(id, fromId), pendingData);
         openLoginModal();
       }
@@ -176,14 +183,44 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
       name: playerName || '',
       runnerStats: currentRunnerStats,
       yearlyLeagueId: yearlyLeagueId || null,
-      yearlyTeamIds: playerYearlyStats?.yearlyTeamIds || ([] as string[])
+      yearlyTeamIds,
     };
 
     const result = await db.saveYearlyPlayer(dataToSave);
     takePendingEdit('pending_player_edit', pendingEditTarget(id, fromId));
     recordAnalysisEdit('/player', result.id);
     return result.id;
-  }, [currentBatterStats, currentRunnerStats, fromId, id, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
+  }, [currentBatterStats, currentRunnerStats, fromId, id, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId, yearlyTeamIds]);
+
+  /** 새 선수는 화면에만 반영하고, 저장된 선수는 저장돼 있던 기록에 연결만 바꿔 바로 저장한다. */
+  const connect = useCallback(async (resolve: ResolveConnection) => {
+    if (id === 'new') {
+      const { league, team } = await resolve();
+      setYearlyLeagueId(league.id);
+      setYearlyTeamIds((previous) => team ? [team.id] : league.id === yearlyLeagueId ? previous : []);
+      setSelectedYear(league.year);
+      return null;
+    }
+    if (!playerYearlyStats) return null;
+    const user = await db.getCurrentUser();
+    if (!user) {
+      if (confirm('연결하려면 로그인이 필요합니다. 로그인하시겠습니까?')) openLoginModal();
+      return null;
+    }
+    const isMine = playerYearlyStats.creatorId === user.id;
+    if (!isMine && !confirm('내 기록이 아닙니다. 내 사본을 만들어 연결하시겠습니까?')) return null;
+
+    const { league, team } = await resolve();
+    const teamIds = team ? [team.id] : [];
+    const result = await db.saveYearlyPlayer({ ...playerYearlyStats, yearlyLeagueId: league.id, yearlyTeamIds: teamIds });
+    recordAnalysisEdit('/player', result.id);
+    if (isMine) {
+      setPlayerYearlyStats({ ...playerYearlyStats, yearlyLeagueId: league.id, yearlyTeamIds: teamIds });
+      setYearlyLeagueId(league.id);
+      setYearlyTeamIds(teamIds);
+    }
+    return result.id;
+  }, [id, playerYearlyStats, yearlyLeagueId]);
 
   return {
     playerYearlyStats,
@@ -191,6 +228,8 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     leagueData,
     yearlyLeagueId,
     setYearlyLeagueId,
+    yearlyTeamIds,
+    connect,
     currentBatterStats,
     setCurrentBatterStats,
     currentRunnerStats,

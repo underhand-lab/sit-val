@@ -14,7 +14,12 @@ export function Breadcrumb({ trail, title }: { trail: Crumb[]; title: string }) 
   return (
     <nav ref={ref} className="breadcrumb" aria-label="현재 위치">
       <ol>
-        {trail.map((crumb) => <li key={crumb.to}><Link to={crumb.to}>{crumb.label}</Link></li>)}
+        {trail.map((crumb, index) => (
+          <li key={index}>
+            {crumb.to !== undefined ? <Link to={crumb.to}>{crumb.label}</Link>
+              : <button type="button" aria-haspopup="dialog" onClick={crumb.onSelect}>{crumb.label}</button>}
+          </li>
+        ))}
         <li aria-current="page" title={title}>{title}</li>
       </ol>
     </nav>

@@ -1,9 +1,10 @@
+import type { MouseEvent } from 'react';
 import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchyRepository';
 
-export interface Crumb {
-  label: string;
-  to: string;
-}
+export type Crumb = { label: string } & (
+  | { to: string; onSelect?: undefined }
+  | { to?: undefined; onSelect: (event: MouseEvent<HTMLElement>) => void }
+);
 
 export const leaguePath = (id: string) => `/league?id=${encodeURIComponent(id)}`;
 export const teamPath = (id: string) => `/team?id=${encodeURIComponent(id)}`;

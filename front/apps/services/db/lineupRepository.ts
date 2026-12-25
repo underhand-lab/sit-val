@@ -29,7 +29,7 @@ const DEFAULT_RUNNER_STATS: RunnerStats = {
 
 const getMergedRunnerStats = (...sources: Array<Record<string, unknown> | null | undefined>): RunnerStats => {
   return sources.reduce(
-    (acc, source) => ({ ...acc, ...(source || {}) }),
+    (acc, source) => ({ ...acc, ...Object.fromEntries(Object.entries(source || {}).filter(([, value]) => value != null)) }),
     { ...DEFAULT_RUNNER_STATS }
   ) as RunnerStats;
 };
