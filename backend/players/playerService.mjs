@@ -18,7 +18,7 @@ function pickBatterStats(stats) {
   return Object.fromEntries(BATTER_KEYS.flatMap((key) => key in source ? [[key, source[key]]] : []));
 }
 
-function mapPlayerSeason(row, name, teamIds = []) {
+function mapPlayerSeason(row, name, teamIds = [], teamNames = []) {
   const item = transformBatterStats(row);
   if (!item) return null;
   return {
@@ -26,6 +26,7 @@ function mapPlayerSeason(row, name, teamIds = []) {
     playerId: item.player_id,
     name: name || item.name || '알 수 없음',
     yearlyTeamIds: teamIds,
+    teamNames,
     year: item.year,
     yearlyLeagueId: item.league_season_id,
     stats: item.stats,
@@ -62,14 +63,16 @@ async function byIds(client, table, column, ids, fields) {
 async function related(client, seasons) {
   const [players, teams] = await Promise.all([
     byIds(client, 'players', 'id', seasons.map((row) => row.player_id), 'id, name'),
-    byIds(client, 'player_team_seasons', 'player_season_id', seasons.map((row) => row.id), 'player_season_id, team_season_id'),
+    byIds(client, 'player_team_seasons', 'player_season_id', seasons.map((row) => row.id), 'player_season_id, team_season_id, team_seasons(teams(name))'),
   ]);
   const names = new Map(players.map((player) => [player.id, player.name]));
-  const teamIds = new Map();
-  teams.forEach(({ player_season_id, team_season_id }) => {
-    teamIds.set(player_season_id, [...(teamIds.get(player_season_id) || []), team_season_id]);
-  });
-  return seasons.map((row) => mapPlayerSeason(row, names.get(row.player_id), teamIds.get(row.id) || [])).filter(Boolean);
+  const links = new Map();
+  teams.forEach((link) => links.set(link.player_season_id, [...(links.get(link.player_season_id) || []), link]));
+  return seasons.map((row) => {
+    const own = links.get(row.id) || [];
+    return mapPlayerSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
+      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean));
+  }).filter(Boolean);
 }
 
 async function isSharedPlayer(client, playerId, userId) {

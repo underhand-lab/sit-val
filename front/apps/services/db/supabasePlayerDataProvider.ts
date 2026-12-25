@@ -6,13 +6,14 @@ import { allRows, rows, rowsByIds } from './pagedRows';
 import { toSaveError } from './saveError';
 import type { NamedYearlyPlayer, PlayerDataProvider, PlayerSaveData } from './playerDataProvider';
 
-const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = []): NamedYearlyPlayer => {
+const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = [], teamNames: string[] = []): NamedYearlyPlayer => {
   const transformed = transformBatterStats(row)!;
   return {
     id: transformed.id,
     playerId: transformed.player_id,
     name: name || transformed.name || '알 수 없음',
     yearlyTeamIds: teamIds,
+    teamNames,
     year: transformed.year,
     yearlyLeagueId: transformed.league_season_id,
     stats: transformed.stats,
@@ -27,12 +28,17 @@ async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer
   const seasonIds = seasons.map((row) => row.id);
   const [players, links] = await Promise.all([
     rowsByIds(ids, (chunk) => supabase.from('players').select('id, name').in('id', chunk)),
-    rowsByIds(seasonIds, (chunk) => supabase.from('player_team_seasons').select('player_season_id, team_season_id').in('player_season_id', chunk)),
+    rowsByIds<Record<string, any>>(seasonIds, (chunk) => supabase.from('player_team_seasons')
+      .select('player_season_id, team_season_id, team_seasons(teams(name))').in('player_season_id', chunk)),
   ]);
   const names = new Map(players.map((item) => [item.id, item.name]));
-  const teams = new Map<string, string[]>();
-  links.forEach((link) => teams.set(link.player_season_id, [...(teams.get(link.player_season_id) || []), link.team_season_id]));
-  return seasons.map((row) => mapSeason(row, names.get(row.player_id), teams.get(row.id) || []));
+  const teams = new Map<string, Record<string, any>[]>();
+  links.forEach((link) => teams.set(link.player_season_id, [...(teams.get(link.player_season_id) || []), link]));
+  return seasons.map((row) => {
+    const own = teams.get(row.id) || [];
+    return mapSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
+      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean));
+  });
 }
 
 const DUPLICATE_PLAYER_MESSAGE = '같은 선수와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꾸거나 이름을 바꿔 새 선수로 저장해주세요.';

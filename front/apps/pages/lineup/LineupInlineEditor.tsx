@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Div, InputNumber, SearchableSelect, vars } from '@shared/bridges/UIBridge';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
+import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { ListItemCard } from '../../common/components/ListItemCard';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStatsData } from '@sit-val/types/BatterStats';
@@ -48,12 +49,13 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
     });
   }, []);
 
+  const affiliations = useMemo(() => getPlayerAffiliations(allSearchablePlayers), [allSearchablePlayers]);
   const searchablePlayerOptions = useMemo(() =>
     allSearchablePlayers.map((player) => ({
-      label: `${player.year} ${player.name}`,
+      label: [player.year, player.name, affiliations.get(player.id)].filter(Boolean).join(' '),
       value: player.id,
     }))
-  , [allSearchablePlayers]);
+  , [affiliations, allSearchablePlayers]);
 
   const handleSelectPlayer = (selectedPlayer: LineupPlayerDisplay) => {
     if (activeSlotIndex === null) return;
@@ -177,6 +179,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
                             {searchPlayer.year}
                           </Div>
                           <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{searchPlayer.name}</span>
+                          <span style={{ fontSize: '12px', color: vars.text, opacity: 0.6 }}>{affiliations.get(searchPlayer.id)}</span>
                         </Div>
                         <span style={{ fontSize: '11px', color: vars.text, opacity: 0.4 }}>{searchPlayer.id.split('-')[0]}...</span>
                       </Div>

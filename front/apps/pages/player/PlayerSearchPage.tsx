@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Div, vars } from '@shared/bridges/UIBridge';
 import { db } from '../../services/db';
-import { YearlyPlayer } from '@packages/sit-val/types/Database';
+import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
+import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { DataManagementView } from '../../common/components/DataManagementView';
 import { ListItemCard } from '../../common/components/ListItemCard';
 
 const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: () => void; onCreate?: () => void }> = ({ onSelect, onClose, onCreate }) => {
 	const navigate = useNavigate();
-	const [players, setPlayers] = useState<(YearlyPlayer & { name: string })[]>(db.getSyncCache('allYearlyPlayersWithNames') || []);
+	const [players, setPlayers] = useState<NamedYearlyPlayer[]>(db.getSyncCache('allYearlyPlayersWithNames') || []);
+	const affiliations = useMemo(() => getPlayerAffiliations(players), [players]);
 	const [isLoading, setIsLoading] = useState(players.length === 0);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -44,7 +46,7 @@ const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: ()
 	return (
 		<DataManagementView
 			title="선수"
-			items={players as (YearlyPlayer & { creatorId?: string })[]}
+			items={players as (NamedYearlyPlayer & { creatorId?: string })[]}
 			createPath="/player"
 			isLoading={isLoading}
 			errorMessage={errorMessage}
@@ -56,7 +58,10 @@ const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: ()
 					<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(p.id) : navigate(`/player?id=${encodeURIComponent(p.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px', flexGrow: 1 }}>
 						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{p.year}</Div>
-						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+						<Div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.2, textAlign: 'left' }}>
+							<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+							{affiliations.get(p.id) && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{affiliations.get(p.id)}</span>}
+						</Div>
 					</Div>
 					{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4, marginRight: '10px' }}>{p.id}</span>}
 					{isCreator && (

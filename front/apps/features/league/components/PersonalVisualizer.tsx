@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { db } from '../../../services/db';
 import type { NamedYearlyPlayer } from '../../../services/db/playerDataProvider';
+import { getPlayerAffiliations } from '../../../services/playerAffiliation';
 import { SearchableSelect } from '@shared/bridges/UIBridge';
 import { Div, H3, vars } from '@shared/bridges/UIBridge';
 import { BatterStatsData, BatterStats } from '@sit-val/types/BatterStats';
@@ -30,6 +31,11 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
       .finally(() => setIsPlayersLoading(false));
   }, [year]);
 
+  const affiliations = useMemo(() => getPlayerAffiliations(players), [players]);
+  const playerLabel = (player: NamedYearlyPlayer) => {
+    const affiliation = affiliations.get(player.id);
+    return affiliation ? `${player.name} (${affiliation})` : player.name;
+  };
   const selectedPlayer = players.find(player => player.id === selectedPlayerId);
   const stats = useMemo(() => selectedPlayer ? new BatterStats(selectedPlayer.stats) : null, [selectedPlayer]);
 
@@ -37,8 +43,8 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
     <Div style={{ padding: '16px', display: 'grid', gap: '12px' }}>
       <H3 style={{ margin: 0 }}>개인 타격 가치</H3>
       <SearchableSelect value={selectedPlayerId} onChange={setSelectedPlayerId}
-        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: player.name })) }]}
-        searchOptions={players.map(player => ({ value: player.id, label: `${player.name} ${player.year}` }))}
+        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: playerLabel(player) })) }]}
+        searchOptions={players.map(player => ({ value: player.id, label: `${playerLabel(player)} ${player.year}` }))}
         placeholder="선수 이름 검색..." allowCustomValue={false} />
       {!isPlayersLoading && players.length === 0 && <p style={{ margin: 0, color: vars.text, opacity: 0.7, fontSize: '0.9em' }}>선택한 연도의 선수 기록을 불러올 수 없습니다.</p>}
     </Div>
@@ -64,8 +70,8 @@ const PersonalVisualizer: React.FC<PersonalVisualizerProps> = ({ data, batterSta
     <Div className="result-personal">
       <H3 style={{ margin: '0 0 10px 0' }}>개인 타격 가치 · {selectedPlayer.name}</H3>
       <SearchableSelect value={selectedPlayerId} onChange={setSelectedPlayerId}
-        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: player.name })) }]}
-        searchOptions={players.map(player => ({ value: player.id, label: `${player.name} ${player.year}` }))}
+        sections={[{ label: `${year}년 선수`, options: players.map(player => ({ value: player.id, label: playerLabel(player) })) }]}
+        searchOptions={players.map(player => ({ value: player.id, label: `${playerLabel(player)} ${player.year}` }))}
         placeholder="선수 이름 검색..." allowCustomValue={false} />
       <Div style={{display: 'flex', flexDirection: 'column', gap: '20px', padding: '20px'}}>
         <Div>
