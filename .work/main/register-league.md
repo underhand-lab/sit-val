@@ -27,7 +27,7 @@
 
 ## Pending
 
-* `20261225010000_restrict_shared_table_writes.sql`의 실제 DB 적용(미적용). 적용하지 않아도 리그 등록은 동작한다.
+* 없음. `20261225010000_restrict_shared_table_writes.sql`은 2026-12-25 실제 DB에 적용했다.
 
 ## Issues (미수정)
 

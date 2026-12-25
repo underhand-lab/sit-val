@@ -16,7 +16,7 @@
 
 * 구현 완료, 빌드 성공.
 * 헤드리스 Chrome에서 쓰기 요청을 가로채, 새 선수 저장과 임시 선수 추가가 리그를 비워 보내는 것을 확인했다. 실제 DB에는 쓰지 않았다.
-* 실제 DB(`underhand-lab`)에 CLI `db query`로 적용했다. 필수 조건이 풀렸고 선수 기록 3,169개는 그대로다. 이력에는 기록하지 않았다.
+* 실제 DB(`underhand-lab`)에 CLI `db query`로 적용했다. 필수 조건이 풀렸고 선수 기록 3,169개는 그대로다. 마이그레이션 이력에도 기록했다.
 
 ## Decisions
 
@@ -25,7 +25,7 @@
 
 ## Pending
 
-* `20261225010000_restrict_shared_table_writes.sql`은 실제 DB에 미적용이다. `db push`를 쓰면 함께 적용된다.
+* `20261225010000_restrict_shared_table_writes.sql`은 2026-12-25 실제 DB에 적용했다. 이력에도 기록해 `db push`를 쓸 수 있다.
 
 ## Issues
 

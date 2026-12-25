@@ -26,11 +26,11 @@
 
 ## Pending
 
-* `20261225010000_restrict_shared_table_writes.sql`의 실제 DB 적용(미적용).
+* 없음. `20261225010000_restrict_shared_table_writes.sql`은 2026-12-25 실제 DB에 적용했다.
 
 ## Issues (미수정)
 
-* 현재 DB의 권한은 로그인한 사용자 모두에게 리그 수정을 허용한다. 마이그레이션 적용 전까지 제한은 앱에서만 한다.
+* 없음
 
 ## Change Log
 
