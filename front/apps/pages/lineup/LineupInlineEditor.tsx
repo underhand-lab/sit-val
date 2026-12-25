@@ -78,24 +78,32 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
 
   const handleCreateAndSelectNewPlayer = async () => {
     if (activeSlotIndex === null) return;
-    const nameToUse = newPlayerName.trim() || `새 선수 ${Date.now()}`;
-    const newPlayerId = `new-player-${Date.now()}`;
-    await db.addPlayer({ id: newPlayerId, name: nameToUse } as Player);
-    const user = await db.getCurrentUser();
-    const defaultStats: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
-    const newYearlyPlayer: YearlyPlayer & { name: string } = {
-      id: `${newPlayerId}-${selectedYear}-${Date.now()}`,
-      playerId: newPlayerId,
-      name: nameToUse,
-      year: selectedYear,
-      yearlyTeamIds: [],
-      stats: { ...defaultStats, pa: 0, r: 0, rbi: 0 } as ExtendedBatterStats,
-      creatorId: user?.id || 'unknown',
-    };
-    const { id } = await db.saveYearlyPlayer(newYearlyPlayer);
-    recordAnalysisEdit('/player', id);
-    setAvailablePlayers((prev) => [...prev, newYearlyPlayer as LineupPlayerDisplay]);
-    handleSelectPlayer(newYearlyPlayer as LineupPlayerDisplay);
+    try {
+      const nameToUse = newPlayerName.trim() || `새 선수 ${Date.now()}`;
+      const newPlayerId = `new-player-${Date.now()}`;
+      const user = await db.getCurrentUser();
+      if (!user) throw new Error('로그인이 필요합니다.');
+      const leagues = (await db.getYearlyLeagues('league-kbo')).filter((season) => season.year === selectedYear);
+      const league = leagues.find((season) => !season.creatorId) ?? leagues.find((season) => season.creatorId === user.id);
+      if (!league) throw new Error(`${selectedYear}년 기본 리그나 내 리그 기록이 없습니다. 리그를 먼저 만들어주세요.`);
+      await db.addPlayer({ id: newPlayerId, name: nameToUse } as Player);
+      const defaultStats: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
+      const newYearlyPlayer: YearlyPlayer & { name: string } = {
+        id: `${newPlayerId}-${selectedYear}-${Date.now()}`,
+        playerId: newPlayerId,
+        name: nameToUse,
+        year: selectedYear,
+        yearlyLeagueId: league.id,
+        yearlyTeamIds: [],
+        stats: { ...defaultStats, pa: 0, r: 0, rbi: 0 } as ExtendedBatterStats,
+        creatorId: user.id,
+      };
+      const { id } = await db.saveYearlyPlayer(newYearlyPlayer);
+      recordAnalysisEdit('/player', id);
+      handleSelectPlayer({ ...newYearlyPlayer, id });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '임시 선수 추가에 실패했습니다.');
+    }
   };
 
   const infoContent = (

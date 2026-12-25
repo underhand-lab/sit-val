@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { cacheStore } from './cache';
 import { pickRunnerStats } from './mappers';
+import { isLineupPlayerId } from '../lineupPlayerId';
 
 const DEFAULT_RUNNER_STATS: RunnerStats = {
   passedball: 0.03,
@@ -129,7 +130,7 @@ const resolveTeamSeasonId = async (lineup: Omit<YearlyLineup, 'creatorId'>, exis
   if (existing?.yearlyTeamId) return existing.yearlyTeamId;
   if (lineup.yearlyTeamId) return lineup.yearlyTeamId;
 
-  const firstPlayerId = lineup.playerIds.find(Boolean);
+  const firstPlayerId = lineup.playerIds.find(isLineupPlayerId);
   if (firstPlayerId) {
     const { data: joinRow, error } = await supabase
       .from('player_team_seasons')
@@ -235,7 +236,7 @@ export const lineupRepository = {
     const slotRows = data.playerIds
       .slice(0, 9)
       .map((playerSeasonId, index) => ({ playerSeasonId, slotNumber: index + 1 }))
-      .filter((slot) => Boolean(slot.playerSeasonId))
+      .filter((slot) => isLineupPlayerId(slot.playerSeasonId))
       .map((slot) => ({
         id: `${targetId}-slot-${slot.slotNumber}`,
         lineup_id: targetId,

@@ -13,11 +13,9 @@ function transformBatterStats(row) {
   return { ...rest, stats };
 }
 
-function flattenBatterStats(data) {
-  const { stats, ...rest } = data;
-  if (!stats) return rest;
-  const { pa, ...values } = stats;
-  return { ...rest, ...values };
+function pickBatterStats(stats) {
+  const source = stats ?? {};
+  return Object.fromEntries(BATTER_KEYS.flatMap((key) => key in source ? [[key, source[key]]] : []));
 }
 
 function mapPlayerSeason(row, name, teamIds = []) {
@@ -60,6 +58,11 @@ async function related(client, seasons) {
   return seasons.map((row) => mapPlayerSeason(row, names.get(row.player_id), teamIds.get(row.id) || [])).filter(Boolean);
 }
 
+async function isSharedPlayer(client, playerId, userId) {
+  const seasons = await rows(client.from('player_seasons').select('creator_id').eq('player_id', playerId));
+  return seasons.some((season) => season.creator_id !== userId);
+}
+
 async function requireUser(client, accessToken) {
   const { data: { user }, error } = await client.auth.getUser(accessToken);
   if (error || !user) {
@@ -79,24 +82,33 @@ export async function handlePlayerOperation(client, operation, args = {}, access
     }
     case 'saveYearlyPlayer': {
       const user = await requireUser(client, accessToken);
-      const { name, yearlyTeamIds = [], runnerStats, ...tableData } = args.data;
-      if (name) {
-        const { error } = await client.from('players').upsert({ id: args.data.playerId, name });
-        if (error) throw error;
-      }
+      const { name, yearlyTeamIds = [], runnerStats } = args.data;
+      if (!args.data.yearlyLeagueId) throw new Error('연동 리그를 선택한 뒤 저장해주세요.');
       const existing = args.data.id ? await handlePlayerOperation(client, 'getYearlyPlayerById', { id: args.data.id }) : null;
+      const currentPlayerId = existing?.playerId ?? args.data.playerId;
+      const renamed = Boolean(existing && name && name !== existing.name);
+      const splitPlayer = renamed && await isSharedPlayer(client, currentPlayerId, user.id);
+      const playerId = splitPlayer ? `player-${crypto.randomUUID()}` : currentPlayerId;
+      const savePlayerName = async () => {
+        if (!name) return;
+        const { error } = await client.from('players').upsert({ id: playerId, name });
+        if (error) throw error;
+      };
+      if (!existing || splitPlayer) await savePlayerName();
       const payload = {
-        ...flattenBatterStats(tableData), player_id: args.data.playerId,
-        league_season_id: args.data.yearlyLeagueId || null, creator_id: user.id,
+        ...pickBatterStats(args.data.stats), player_id: playerId, year: args.data.year,
+        league_season_id: args.data.yearlyLeagueId, creator_id: user.id,
         ...(runnerStats === undefined ? {} : { runner_stats: runnerStats }),
       };
       const ownsExisting = existing?.creatorId === user.id;
-      const targetId = ownsExisting ? args.data.id : `${args.data.playerId}-${args.data.year}-${Date.now()}`;
+      const targetId = ownsExisting ? args.data.id : `${playerId}-${args.data.year}-${Date.now()}`;
       const write = ownsExisting
         ? client.from('player_seasons').update(payload).eq('id', targetId).eq('creator_id', user.id)
         : client.from('player_seasons').insert([{ ...payload, id: targetId }]);
       const { error } = await write;
+      if (error?.code === '23505') throw new Error('같은 선수와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꾸거나 이름을 바꿔 새 선수로 저장해주세요.');
       if (error) throw error;
+      if (renamed && !splitPlayer) await savePlayerName();
       const { error: deleteError } = await client.from('player_team_seasons').delete().eq('player_season_id', targetId);
       if (deleteError) throw deleteError;
       if (yearlyTeamIds.length) {

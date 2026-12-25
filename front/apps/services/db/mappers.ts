@@ -22,11 +22,9 @@ export const transformBatterStats = <T extends Record<string, any> | null>(row: 
   return { ...clone, stats };
 };
 
-export const flattenBatterStats = <T extends { stats?: Record<string, unknown> }>(data: T) => {
-  const { stats, ...rest } = data;
-  if (!stats) return rest;
-  const { pa, ...statsWithoutPa } = stats;
-  return { ...rest, ...statsWithoutPa };
+export const pickBatterStats = (stats: object | null | undefined) => {
+  const source = (stats ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(BATTER_STATS_KEYS.flatMap((key) => key in source ? [[key, source[key]]] : []));
 };
 
 export const transformRunnerStats = <T extends Record<string, any> | null>(row: T) => {
