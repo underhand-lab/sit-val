@@ -4,9 +4,9 @@ import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchy
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { readAnalysisEdits } from '../../services/recentAnalysisEdits';
-import { leaguePath, lineupPath, playerPath, teamParentLabel, teamPath } from '../hierarchy/trail';
+import { leaguePath, lineupPath, playerPath, teamPath, userTeamLabel } from '../hierarchy/trail';
 
-const KINDS = ['리그', '팀', '선수', '라인업'] as const;
+export const KINDS = ['리그', '팀', '선수', '라인업'] as const;
 const RESULT_LIMIT = 30;
 const RECENT_LIMIT = 10;
 
@@ -15,7 +15,9 @@ export interface SearchItem {
   kind: typeof KINDS[number];
   name: string;
   year: number;
-  /** 소속. 리그는 비어 있다. */
+  /** 속한 리그의 이름. 리그 자신은 비어 있다. */
+  league?: string;
+  /** 리그를 뺀 소속 */
   parent: string;
   to: string;
 }
@@ -35,18 +37,20 @@ interface IndexedItem {
   parentLetters: string;
 }
 
+const lineupParent = (team?: YearlyTeamRef) => ({ league: team?.league.name, parent: team?.name ?? '' });
+
 export function buildSearchIndex({ leagues, teams, players, lineups }: SearchSources): IndexedItem[] {
   const affiliations = getPlayerAffiliations(players);
-  const teamNames = new Map(teams.map((team) => [team.id, team.name]));
+  const teamsById = new Map(teams.map((team) => [team.id, team]));
   const items: SearchItem[] = [
     ...leagues.map(({ id, name, year }) => ({ id, kind: '리그' as const, name, year, parent: '', to: leaguePath(id) })),
-    ...teams.map((team) => ({ id: team.id, kind: '팀' as const, name: team.name, year: team.year, parent: teamParentLabel(team), to: teamPath(team.id) })),
-    ...players.map(({ id, name, year }) => ({ id, kind: '선수' as const, name, year, parent: affiliations.get(id) ?? '', to: playerPath(id) })),
-    ...lineups.map(({ id, name, year, yearlyTeamId }) => ({ id, kind: '라인업' as const, name, year, parent: teamNames.get(yearlyTeamId ?? '') ?? '', to: lineupPath(id) })),
+    ...teams.map((team) => ({ id: team.id, kind: '팀' as const, name: team.name, year: team.year, league: team.league.name, parent: userTeamLabel(team), to: teamPath(team.id) })),
+    ...players.map(({ id, name, year, leagueName }) => ({ id, kind: '선수' as const, name, year, league: leagueName, parent: affiliations.get(id) ?? '', to: playerPath(id) })),
+    ...lineups.map(({ id, name, year, yearlyTeamId }) => ({ id, kind: '라인업' as const, name, year, ...lineupParent(teamsById.get(yearlyTeamId ?? '')), to: lineupPath(id) })),
   ];
   return items.map((item) => {
     const name = item.name.toLowerCase();
-    const parent = item.parent.toLowerCase();
+    const parent = [item.league, item.parent].filter(Boolean).join(' ').toLowerCase();
     return { item, name, nameLetters: letters(name), parent, parentLetters: letters(parent) };
   });
 }
@@ -65,12 +69,13 @@ function scoreWord(entry: IndexedItem, word: string, wordLetters: string): numbe
 const byKindAndYear = (a: SearchItem, b: SearchItem) =>
   KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || b.year - a.year || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
-export function searchItems(index: IndexedItem[], query: string): SearchItem[] {
+/** isNear에 맞는 항목은 점수와 상관없이 먼저 보여준다. */
+export function searchItems(index: IndexedItem[], query: string, isNear: (item: SearchItem) => boolean = () => false): SearchItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean).map((word) => [word, letters(word)]);
   return index
     .map((entry) => ({ item: entry.item, score: words.reduce((sum, [word, wordLetters]) => sum + scoreWord(entry, word, wordLetters), 0) }))
     .filter(({ score }) => score < Infinity)
-    .sort((a, b) => a.score - b.score || byKindAndYear(a.item, b.item))
+    .sort((a, b) => Number(isNear(b.item)) - Number(isNear(a.item)) || a.score - b.score || byKindAndYear(a.item, b.item))
     .slice(0, RESULT_LIMIT)
     .map(({ item }) => item);
 }

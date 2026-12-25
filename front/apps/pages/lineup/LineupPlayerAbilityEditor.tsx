@@ -1,12 +1,13 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { Div, SearchableSelect } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 import type { BatterStatsData } from '@sit-val/types/BatterStats';
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { SearchSelect } from '../../features/search/SearchSelect';
 import { db } from '../../services/db';
 import type { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStats } from '@sit-val/types/BatterStats';
@@ -28,7 +29,7 @@ export function LineupPlayerAbilityEditor({
   const [selectedSlot, setSelectedSlot] = useState('');
   const [saving, setSaving] = useState(false);
   const options = currentLineupPlayers.flatMap((player, slot) => player.id.startsWith('placeholder') ? [] : [
-    { value: String(slot), label: `${slot + 1}번 ${player.name} (${player.year})` },
+    { value: String(slot), year: player.year, league: player.leagueName, name: `${slot + 1}번 ${player.name}` },
   ]);
   const slot = options.find(option => option.value === selectedSlot)?.value ?? options[0]?.value;
   const player = slot === undefined ? undefined : currentLineupPlayers[Number(slot)];
@@ -89,8 +90,7 @@ export function LineupPlayerAbilityEditor({
 
   return (
     <Div style={{ display: 'grid', gap: '12px' }}>
-      <SearchableSelect value={slot} onChange={setSelectedSlot} searchOptions={options}
-        sections={[{ label: '라인업 선수', options }]} allowCustomValue={false} />
+      <SearchSelect label="라인업 선수 검색" value={slot} onChange={setSelectedSlot} options={options} />
       <PlayerAbilityEditor key={player.id} stats={player.stats} onChange={updateBatter}
         infoContent={infoContent} infoLabel="요약 보기"
         runnerStats={runnerStats} common={common} onSave={save} canSave={!saving}

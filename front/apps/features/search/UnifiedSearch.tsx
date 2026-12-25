@@ -1,15 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { StatusMessage } from '../../common/components/StatusMessage';
-import { buildSearchIndex, searchItems, suggestItems, type SearchItem } from './searchItems';
+import { moveByKey } from './moveByKey';
+import { buildSearchIndex, KINDS, searchItems, suggestItems, type SearchItem } from './searchItems';
+import { SearchField } from './SearchField';
+import { SearchResultRow } from './SearchResultRow';
 import { useSearchSources } from './useSearchSources';
-
-const CREATE_OPTIONS = [
-  { label: '새 리그', to: '/league' },
-  { label: '새 팀', to: '/team' },
-  { label: '새 선수', to: '/player' },
-  { label: '새 라인업', to: '/lineup' },
-];
 
 interface Props {
   /** 결과를 골라 이동할 때 */
@@ -19,61 +14,44 @@ interface Props {
 
 export function UnifiedSearch({ onNavigate, onClose }: Props) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [kind, setKind] = useState<SearchItem['kind'] | null>(null);
   const query = useDeferredValue(searchTerm.trim());
   const resultsRef = useRef<HTMLDivElement>(null);
   const { sources, isLoading, failed } = useSearchSources();
   const index = useMemo(() => buildSearchIndex(sources), [sources]);
   const groups = useMemo(() => {
-    if (query) return [{ label: '검색 결과', items: searchItems(index, query) }];
+    const entries = kind ? index.filter(({ item }) => item.kind === kind) : index;
+    if (query || kind) return [{ label: '검색 결과', items: searchItems(entries, query) }];
     const { recent, leagues } = suggestItems(index);
     return [{ label: '최근 편집', items: recent }, { label: '리그', items: leagues }];
-  }, [index, query]);
+  }, [index, kind, query]);
   const visibleGroups = groups.filter(({ items }) => items.length > 0);
 
   useEffect(() => {
     if (resultsRef.current) resultsRef.current.scrollTop = 0;
-  }, [query]);
+  }, [kind, query]);
 
   return (
-    <>
-      <div className="analysis-search-input">
-        <input
-          type="search"
-          placeholder="리그, 팀, 선수, 라인업 검색"
-          aria-label="리그, 팀, 선수, 라인업 검색"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          autoFocus
-        />
-        <button type="button" onClick={onClose} aria-label="검색 닫기">✕</button>
-      </div>
+    <div onKeyDown={moveByKey}>
+      <SearchField label="리그, 팀, 선수, 라인업 검색" value={searchTerm} onChange={setSearchTerm} onClose={onClose} />
       <section className="analysis-search-panel" aria-label="검색 목록">
+        <div role="group" aria-label="검색할 종류" className="analysis-search-kinds">
+          {[null, ...KINDS].map((option) => (
+            <button key={option ?? '전체'} type="button" aria-pressed={kind === option} onClick={() => setKind(option)}>{option ?? '전체'}</button>
+          ))}
+        </div>
         <div className="analysis-search-results" ref={resultsRef}>
           {failed.length > 0 && <StatusMessage title={`${failed.join(', ')} 목록을 불러오지 못했습니다.`} tone="error" />}
           {visibleGroups.map(({ label, items }) => (
             <div key={label}>
-              <div className="analysis-search-label">{label}</div>
-              {items.map((item) => <ResultRow key={item.to} item={item} onNavigate={onNavigate} />)}
+              {visibleGroups.length > 1 && <div className="analysis-search-label">{label}</div>}
+              {items.map((item) => <SearchResultRow key={item.to} item={item} onNavigate={onNavigate} showKind={!kind} />)}
             </div>
           ))}
           {visibleGroups.length === 0 && (isLoading ? <StatusMessage title="목록을 불러오는 중..." />
             : failed.length === 0 && <StatusMessage title={query ? '검색 결과가 없습니다.' : '등록된 정보가 없습니다.'} />)}
         </div>
-        <div className="analysis-search-row analysis-search-create">
-          {CREATE_OPTIONS.map(({ label, to }) => <Link key={to} to={to} onClick={onNavigate}>{label}</Link>)}
-        </div>
       </section>
-    </>
-  );
-}
-
-function ResultRow({ item, onNavigate }: { item: SearchItem; onNavigate: () => void }) {
-  return (
-    <Link to={item.to} onClick={onNavigate} className="analysis-search-row analysis-search-result">
-      <span className="analysis-search-year">{item.year}</span>
-      <span className="analysis-search-name">{item.name}</span>
-      {item.parent && <span className="analysis-search-parent">{item.parent}</span>}
-      <span className="analysis-search-kind">{item.kind}</span>
-    </Link>
+    </div>
   );
 }

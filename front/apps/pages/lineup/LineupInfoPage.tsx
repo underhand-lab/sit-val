@@ -7,7 +7,7 @@ import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
-import type { Crumb } from '../../features/hierarchy/trail';
+import type { Crumb, SwitchTarget } from '../../features/hierarchy/trail';
 import { useTrail } from '../../features/hierarchy/useTrail';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
@@ -41,7 +41,7 @@ interface LineupInfoPageProps {
 	startInEditMode?: boolean;
 	isLoading?: boolean;
 	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
-	header?: { title: string; trail: Crumb[]; subTitle: string; isPreparing: boolean };
+	header?: { title: string; titleTarget?: SwitchTarget; trail: Crumb[]; subTitle: string; isPreparing: boolean };
 	storageKey?: string;
 	/** 화면에 표시한 대상이 라인업이 아닐 때의 id */
 	documentId?: string;

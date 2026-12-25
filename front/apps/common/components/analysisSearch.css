@@ -1,3 +1,8 @@
+:root {
+  --search-width: 420px;
+  --search-row-height: 42px;
+}
+
 .navigation-content {
   container-type: inline-size;
   height: 32px;
@@ -21,6 +26,26 @@
   min-width: 0;
 }
 
+.navigation-create {
+  position: relative;
+}
+
+.navigation-create-list {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel-background);
+  white-space: nowrap;
+}
+
+.navigation-create-list a {
+  display: block;
+  padding: 0 12px;
+  line-height: 42px;
+}
+
 .navigation-search {
   display: flex;
   align-items: center;
@@ -41,7 +66,7 @@
 }
 
 #analysis-search-slot {
-  --search-open-width: 420px;
+  --search-open-width: var(--search-width);
   width: 0;
   min-width: 0;
   opacity: 0;
@@ -64,8 +89,6 @@
 }
 
 .analysis-search {
-  --search-close-width: 32px;
-  --search-control-gap: 4px;
   position: relative;
 }
 
@@ -84,8 +107,8 @@
 .analysis-search-input {
   display: flex;
   align-items: center;
-  gap: var(--search-control-gap);
-  clip-path: inset(-4px);
+  gap: 4px;
+  clip-path: inset(0);
 }
 
 .analysis-search-input input {
@@ -103,8 +126,14 @@
   font-size: 16px;
 }
 
+/* 지우기 단추는 브라우저마다 모양이 달라 숨긴다. */
+.analysis-search-input input::-webkit-search-cancel-button,
+.analysis-search-input input::-webkit-search-decoration {
+  display: none;
+}
+
 .analysis-search-input button {
-  flex: 0 0 var(--search-close-width);
+  flex: 0 0 32px;
   height: 32px;
   box-sizing: border-box;
   margin: 0;
@@ -113,14 +142,82 @@
   color: inherit;
 }
 
+.search-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 옆에 놓이는 일반 입력 칸과 높이와 여백을 맞춘다. */
+.search-select input {
+  display: block;
+  width: 100%;
+  height: 35px;
+  box-sizing: border-box;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--panel-surface);
+  color: var(--panel-text);
+  font: inherit;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.search-select input:focus {
+  cursor: text;
+}
+
+.search-select-panel {
+  position: fixed;
+  z-index: 10001;
+  box-sizing: border-box;
+  color: var(--panel-text);
+}
+
+.search-select-panel .analysis-search-results {
+  max-height: min(calc(8 * var(--search-row-height)), calc(var(--panel-space) - 16px));
+}
+
+/* 포커스는 운영체제마다 다른 기본 윤곽선 대신 굵기가 같은 테두리의 색으로 표시한다.
+   투명한 윤곽선은 고대비 모드에서만 보인다. */
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(input, button, a) {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(button, a) {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(input:focus, button:focus-visible, a:focus-visible) {
+  border-color: var(--panel-primary);
+}
+
+.search-popup {
+  --popup-width: min(var(--search-width), calc(100vw - 24px));
+  position: fixed;
+  inset-block-start: 52px;
+  inset-inline-start: clamp(12px, var(--popup-left), calc(100vw - var(--popup-width) - 12px));
+  z-index: 1600;
+  width: var(--popup-width);
+  border-radius: 8px;
+  background: var(--panel-background);
+  color: var(--panel-text);
+}
+
 .analysis-search-panel {
-  --search-row-height: 42px;
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline: 0 calc(var(--search-close-width) + var(--search-control-gap));
   padding: 8px;
   border-radius: 8px;
   background: var(--panel-background);
+}
+
+.analysis-search .analysis-search-panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
   clip-path: inset(0 0 100%);
   transition: clip-path var(--search-transition);
 }
@@ -133,6 +230,26 @@
   }
 }
 
+.analysis-search-kinds {
+  display: flex;
+  gap: 4px;
+}
+
+.analysis-search-kinds button {
+  margin: 0;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.analysis-search-kinds button[aria-pressed="true"] {
+  color: var(--panel-primary);
+  font-weight: bold;
+}
+
 .analysis-search-label {
   white-space: nowrap;
   font-size: 13px;
@@ -140,7 +257,7 @@
 }
 
 .analysis-search-results {
-  max-height: min(calc(8 * var(--search-row-height)), max(42px, calc(100dvh - 155px)));
+  max-height: min(calc(8 * var(--search-row-height)), max(42px, calc(100dvh - 150px)));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -149,13 +266,23 @@
   height: var(--search-row-height);
 }
 
-.analysis-search-result {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel) .analysis-search-result {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
+  width: 100%;
+  margin: 0;
   padding: 0 4px;
-  border-bottom: 1px solid var(--panel-surface);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel) .analysis-search-result:not(:focus-visible) {
+  border-radius: 0;
+  border-bottom-color: var(--panel-surface);
 }
 
 .analysis-search-result span {
@@ -176,6 +303,7 @@
 
 .analysis-search-year {
   flex-shrink: 0;
+  max-width: 45%;
   color: var(--panel-primary);
   font-weight: bold;
 }
@@ -203,6 +331,20 @@
   align-items: center;
   justify-content: space-around;
   font-weight: 600;
+}
+
+.analysis-search-create button {
+  overflow: hidden;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-popup button:disabled {
+  opacity: 0.6;
 }
 
 @container (width < 800px) {

@@ -1,6 +1,6 @@
 import { createPageTool } from '../types/pageTools';
 import { YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
-import { Button, Div, InputNumber, SearchableSelect } from '@shared/bridges/UIBridge';
+import { Button, Div, InputNumber } from '@shared/bridges/UIBridge';
 import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -11,7 +11,9 @@ import { ConnectPicker, type ResolveConnection } from '../../features/connect/Co
 import { usePlayerTrail } from '../../features/connect/usePlayerTrail';
 import { pickTeamId, playerPath } from '../../features/hierarchy/trail';
 import { PageHeader } from '../../common/components/PageHeader';
+import { SearchSelect } from '../../features/search/SearchSelect';
 import { db } from '../../services/db';
+import type { YearlyLeagueRef } from '../../services/db/hierarchyRepository';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 import { INITIAL_BATTER_STATS } from '../hooks/usePlayerPageModel';
 import { calculateBasicStats } from '../../common/api/baseball';
@@ -60,11 +62,12 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   const isNew = id === 'new';
   const pathLeagueId = (isNew ? yearlyLeagueId : playerInfo?.yearlyLeagueId) || undefined;
   const pathTeamIds = isNew ? yearlyTeamIds : playerInfo?.yearlyTeamIds ?? [];
+  const pathTeamId = pickTeamId(pathTeamIds, searchParams.get('team'), isNew ? undefined : playerInfo?.rosterTeamIds);
   const { trail, isLoading: isTrailLoading, isClassified, picker, closePicker } = usePlayerTrail({
-    isNew, yearlyLeagueId: pathLeagueId, yearlyTeamId: pickTeamId(pathTeamIds, searchParams.get('team'), isNew ? undefined : playerInfo?.rosterTeamIds),
+    isNew, yearlyLeagueId: pathLeagueId, yearlyTeamId: pathTeamId,
   });
   const displayName = playerName || playerInfo?.name || '';
-  const [yearlyLeagues, setYearlyLeagues] = useState<YearlyLeague[]>([]);
+  const [yearlyLeagues, setYearlyLeagues] = useState<YearlyLeagueRef[]>([]);
 
   const handleEditorSave = useCallback(async () => {
     try {
@@ -84,7 +87,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   }, [closePicker, connect, id, navigate]);
 
   useEffect(() => {
-    db.getAllYearlyLeagues().then(setYearlyLeagues);
+    db.getAllYearlyLeagueRefs().then(setYearlyLeagues);
   }, []);
 
   const commonItemProps = useMemo(() => ({
@@ -93,11 +96,8 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   }), [currentBatterStats, playerInfo, leagueData]);
 
   const leagueOptions = useMemo(() => [
-    { label: '선택 안함', value: '' },
-    ...yearlyLeagues.map((league: any) => ({
-      label: `${league.year} ${league.leagueId}`,
-      value: league.id,
-    }))
+    { value: '', name: '선택 안함' },
+    ...[...yearlyLeagues].sort((a, b) => b.year - a.year).map(({ id, year, name }) => ({ value: id, year, name })),
   ], [yearlyLeagues]);
 
   const editorToolOptions = useMemo(() => {
@@ -115,15 +115,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
         </Div>
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <label>연동 리그 설정</label>
-          <SearchableSelect
-            value={yearlyLeagueId || ''}
-            onChange={setYearlyLeagueId}
-            sections={[{ label: '리그 목록', options: leagueOptions }]}
-            searchOptions={leagueOptions}
-            searchResultsLabel="검색 결과"
-            placeholder="리그 검색 (연도 또는 이름)..."
-            allowCustomValue={false}
-          />
+          <SearchSelect label="리그 검색" value={yearlyLeagueId || ''} onChange={setYearlyLeagueId} options={leagueOptions} />
         </Div>
       </Div>
     );
@@ -187,6 +179,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
       <PageHeader 
         isPreparing={isLoading || isTrailLoading}
         title={isClassified ? displayName : `${displayName} (${selectedYear})`}
+        titleTarget={isNew ? undefined : { kind: '선수', id, leagueId: pathLeagueId, teamId: pathTeamId }}
         trail={trail}
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}

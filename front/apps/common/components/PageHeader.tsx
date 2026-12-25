@@ -1,13 +1,17 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import { analysisNavigationSlotId } from './navigationSlots';
 import { AnalysisStatus } from './AnalysisStatus';
 import { Breadcrumb } from '../../features/hierarchy/Breadcrumb';
-import type { Crumb } from '../../features/hierarchy/trail';
+import type { Crumb, SwitchTarget } from '../../features/hierarchy/trail';
+import { SwitchSearch } from '../../features/search/SwitchSearch';
 
 interface PageHeaderProps {
   title: string;
   trail?: Crumb[];
+  /** 있으면 제목 옆에서 같은 종류의 다른 항목을 찾을 수 있다. */
+  titleTarget?: SwitchTarget;
   subTitle: string;
   loading: boolean;
   error: string;
@@ -17,16 +21,16 @@ interface PageHeaderProps {
 
 const NO_TRAIL: Crumb[] = [];
 
-type HeaderContent = Pick<PageHeaderProps, 'title' | 'subTitle'> & { trail: Crumb[] };
+type HeaderContent = Pick<PageHeaderProps, 'title' | 'titleTarget' | 'subTitle'> & { trail: Crumb[] };
 
 /** 화면 종류가 바뀌면 PageHeader도 새로 만들어지므로 마지막 내용을 밖에 둔다. */
 let lastContent: HeaderContent | null = null;
 let mountedCount = 0;
 
-function useSteadyContent({ title, trail, subTitle }: HeaderContent, isPreparing: boolean): HeaderContent {
+function useSteadyContent({ title, titleTarget, trail, subTitle }: HeaderContent, isPreparing: boolean): HeaderContent {
   useLayoutEffect(() => {
-    if (!isPreparing) lastContent = { title, trail, subTitle };
-  }, [isPreparing, subTitle, title, trail]);
+    if (!isPreparing) lastContent = { title, titleTarget, trail, subTitle };
+  }, [isPreparing, subTitle, title, titleTarget, trail]);
 
   useLayoutEffect(() => {
     mountedCount += 1;
@@ -37,7 +41,7 @@ function useSteadyContent({ title, trail, subTitle }: HeaderContent, isPreparing
     };
   }, []);
 
-  return isPreparing && lastContent ? lastContent : { title, trail, subTitle };
+  return isPreparing && lastContent ? lastContent : { title, titleTarget, trail, subTitle };
 }
 
 function CopyId({ id }: { id: string }) {
@@ -78,7 +82,18 @@ function CopyId({ id }: { id: string }) {
 }
 
 export function PageHeader({ loading, error, isPreparing = false, ...props }: PageHeaderProps) {
-  const { title, trail, subTitle } = useSteadyContent({ title: props.title, trail: props.trail ?? NO_TRAIL, subTitle: props.subTitle }, isPreparing);
+  const { title, titleTarget, trail, subTitle } = useSteadyContent({
+    title: props.title, titleTarget: props.titleTarget, trail: props.trail ?? NO_TRAIL, subTitle: props.subTitle,
+  }, isPreparing);
+  const { pathname, search } = useLocation();
+  const popupId = useId();
+  const [opened, setOpened] = useState<{ target: SwitchTarget; button: HTMLElement; left: number } | null>(null);
+  const closeSwitch = useCallback(() => setOpened(null), []);
+  const toggleSwitch = (target: SwitchTarget, button: HTMLElement) => setOpened(opened?.target.id === target.id ? null
+    : { target, button, left: (button.parentElement ?? button).getBoundingClientRect().left });
+
+  useEffect(closeSwitch, [closeSwitch, pathname, search]);
+
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -87,12 +102,13 @@ export function PageHeader({ loading, error, isPreparing = false, ...props }: Pa
 
   if (!slot) return null;
 
-  return createPortal(
-    <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: 'var(--panel-text)' }}>
-      <Breadcrumb trail={trail} title={title} />
+  return (<>
+    {createPortal(<div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: 'var(--panel-text)' }}>
+      <Breadcrumb trail={trail} title={title} titleTarget={titleTarget}
+        switcher={{ popupId, openId: opened?.target.id, onToggle: toggleSwitch }} />
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />
-    </div>,
-    slot,
-  );
+    </div>, slot)}
+    {opened && <SwitchSearch key={opened.target.id} id={popupId} target={opened.target} opener={opened.button} left={opened.left} onClose={closeSwitch} />}
+  </>);
 }

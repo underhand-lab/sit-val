@@ -28,19 +28,27 @@ async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer
   if (!seasons.length) return [];
   const ids = seasons.map((row) => row.player_id);
   const seasonIds = seasons.map((row) => row.id);
-  const [players, links] = await Promise.all([
+  const leagueIds = seasons.map((row) => row.league_season_id).filter(Boolean);
+  const [players, leagues, links] = await Promise.all([
     rowsByIds(ids, (chunk) => supabase.from('players').select('id, name').in('id', chunk)),
+    rowsByIds<Record<string, any>>(leagueIds, (chunk) => supabase.from('league_seasons').select('id, league_id, leagues(name)').in('id', chunk)),
     rowsByIds<Record<string, any>>(seasonIds, (chunk) => supabase.from('player_team_seasons')
       .select('id, player_season_id, team_season_id, team_seasons(creator_id, teams(name))').in('player_season_id', chunk)),
   ]);
   const names = new Map(players.map((item) => [item.id, item.name]));
+  const leagueNames = new Map(leagues.map((item) => [item.id, item.leagues?.name ?? item.league_id]));
   const teams = new Map<string, Record<string, any>[]>();
   links.forEach((link) => teams.set(link.player_season_id, [...(teams.get(link.player_season_id) || []), link]));
   return seasons.map((row) => {
     const linked = teams.get(row.id) || [];
     const own = linked.filter((link) => isOwnAffiliation(link, row.creator_id));
-    return mapSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
-      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean), linked.map((link) => link.team_season_id));
+    const ownTeams = own.map((link) => ({ id: link.team_season_id, name: link.team_seasons?.teams?.name })).filter(({ name }) => name);
+    return {
+      ...mapSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
+        ownTeams.map(({ name }) => name), linked.map((link) => link.team_season_id)),
+      teams: ownTeams,
+      leagueName: leagueNames.get(row.league_season_id),
+    };
   });
 }
 

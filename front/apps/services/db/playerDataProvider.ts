@@ -1,6 +1,11 @@
 import type { Player, YearlyLeague, YearlyPlayer, YearlyTeam } from '@packages/sit-val/types/Database';
 
-export type NamedYearlyPlayer = YearlyPlayer & { name: string; teamNames?: string[] };
+export type NamedYearlyPlayer = YearlyPlayer & {
+  name: string;
+  leagueName?: string;
+  teamNames?: string[];
+  teams?: { id: string; name: string }[];
+};
 export type PlayerSaveData = Omit<YearlyPlayer, 'creatorId' | 'yearlyLeagueId'> & {
   name?: string;
   playerId: string;

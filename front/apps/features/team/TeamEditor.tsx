@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { Button, Div, InputText, SearchableSelect } from '@shared/bridges/UIBridge';
+import { Button, Div, InputText } from '@shared/bridges/UIBridge';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
-import { leagueLabel } from '../hierarchy/trail';
 import { useLoad } from '../hierarchy/useLoad';
+import { SearchSelect } from '../search/SearchSelect';
 import { EditorTabs } from '../visualizer/components/AbilityEditorTabs';
 import type { TeamForm } from './useTeamForm';
 
@@ -19,13 +19,13 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
 
   const leagueOptions = useMemo(() => [...(leagues ?? [])]
     .sort((a, b) => b.year - a.year)
-    .map((league) => ({ label: leagueLabel(league), value: league.id })), [leagues]);
+    .map((league) => ({ value: league.id, year: league.year, name: league.name })), [leagues]);
   const playerOptions = useMemo(() => {
     const affiliations = getPlayerAffiliations(players ?? []);
     const included = new Set(value.roster.map((player) => player.id));
     return (players ?? []).filter((player) => !included.has(player.id))
       .sort((a, b) => Number(b.year === year) - Number(a.year === year) || b.year - a.year || a.name.localeCompare(b.name))
-      .map((player) => ({ label: [player.year, player.name, affiliations.get(player.id)].filter(Boolean).join(' '), value: player.id }));
+      .map((player) => ({ value: player.id, year: player.year, league: player.leagueName, name: player.name, parent: affiliations.get(player.id) }));
   }, [players, value.roster, year]);
 
   const addPlayer = (playerId: string) => {
@@ -43,9 +43,8 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
       </Div>
       <Div style={{ display: 'grid', gap: '8px' }}>
         <label>리그</label>
-        <SearchableSelect value={value.yearlyLeagueId} onChange={(yearlyLeagueId: string) => setValue((previous) => ({ ...previous, yearlyLeagueId }))}
-          sections={[{ label: '리그 목록', options: leagueOptions }]} searchOptions={leagueOptions} searchResultsLabel="검색 결과"
-          placeholder="리그 검색 (연도 또는 이름)..." allowCustomValue={false} />
+        <SearchSelect label="리그 검색" value={value.yearlyLeagueId} options={leagueOptions}
+          onChange={(yearlyLeagueId) => setValue((previous) => ({ ...previous, yearlyLeagueId }))} />
       </Div>
     </Div>
   );
@@ -53,14 +52,12 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
   const rosterContent = (
     <Div style={{ display: 'grid', gap: '12px' }}>
       {error ? <StatusMessage title="선수 목록을 불러오지 못했습니다." description={error} tone="error" />
-        : <SearchableSelect key={value.roster.length} value="" onChange={addPlayer}
-          sections={[{ label: '선수 목록', options: playerOptions }]} searchOptions={playerOptions} searchResultsLabel="검색 결과"
-          placeholder="추가할 선수 이름 또는 연도 검색..." allowCustomValue={false} />}
+        : <SearchSelect label="추가할 선수 검색" value="" onChange={addPlayer} options={playerOptions} />}
       {value.roster.length === 0 ? <StatusMessage title="추가한 선수가 없습니다." /> : (
         <ul aria-label="팀 선수" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '4px 16px', margin: 0, padding: 0, listStyle: 'none' }}>
           {value.roster.map((player) => (
             <li key={player.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', margin: 0 }}>
-              <span>{player.name} ({player.year})</span>
+              <span>{player.name} ({[player.year, player.leagueName].filter(Boolean).join(' ')})</span>
               <Button onClick={() => removePlayer(player.id)} aria-label={`${player.name} 빼기`} style={{ margin: 0 }}>빼기</Button>
             </li>
           ))}

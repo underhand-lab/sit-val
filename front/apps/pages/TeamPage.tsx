@@ -4,7 +4,7 @@ import { Div } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../common/components/PageHeader';
 import { StatusMessage } from '../common/components/StatusMessage';
 import { PlayerPeek } from '../features/hierarchy/PlayerPeek';
-import { leagueCrumb, lineupPath } from '../features/hierarchy/trail';
+import { leagueCrumb, lineupPath, teamTarget } from '../features/hierarchy/trail';
 import { useLoad } from '../features/hierarchy/useLoad';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
 import LineupBigInningVisualizer from '../features/lineup/components/LineupBigInningVisualizer';
@@ -91,7 +91,7 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
     lineupOptions,
   } }), [lineupOptions, team, teamForm]);
   const header = useMemo(() => ref
-    ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id, isPreparing: false }
+    ? { title: ref.name, titleTarget: teamTarget(ref), trail: [leagueCrumb(ref.league)], subTitle: ref.id, isPreparing: false }
     : { title: '', trail: [], subTitle: '', isPreparing: true }, [ref]);
 
   return (

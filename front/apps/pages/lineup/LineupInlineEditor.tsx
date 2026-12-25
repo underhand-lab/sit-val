@@ -1,6 +1,7 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Div, InputNumber, SearchableSelect, vars } from '@shared/bridges/UIBridge';
+import { Button, Div, InputNumber, vars } from '@shared/bridges/UIBridge';
+import { SearchSelect } from '../../features/search/SearchSelect';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
@@ -60,8 +61,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   const affiliations = useMemo(() => getPlayerAffiliations(allSearchablePlayers), [allSearchablePlayers]);
   const searchablePlayerOptions = useMemo(() =>
     allSearchablePlayers.map((player) => ({
-      label: [player.year, player.name, affiliations.get(player.id)].filter(Boolean).join(' '),
-      value: player.id,
+      value: player.id, year: player.year, league: player.leagueName, name: player.name, parent: affiliations.get(player.id),
     }))
   , [affiliations, allSearchablePlayers]);
 
@@ -181,7 +181,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
                     </button>
                     <Div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: '8px' }}>
                       <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{player?.name || '선수 선택'}</span>
-                      <span style={{ fontSize: '12px', opacity: 0.5 }}>({player?.year || selectedYear})</span>
+                      <span style={{ fontSize: '12px', opacity: 0.5 }}>({[player?.year || selectedYear, player?.leagueName].filter(Boolean).join(' ')})</span>
                     </Div>
                   </Div>
                   <Div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
@@ -198,31 +198,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
 
             {isEditingSlot ? (
               <Div style={{ border: `1px solid ${vars.surface}`, borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <SearchableSelect
-                  value={currentLineupPlayers[idx]?.id || ''}
-                  onChange={handleSelectSearchablePlayerId}
-                  sections={[{ label: '선수 목록', options: searchablePlayerOptions }]}
-                  searchOptions={searchablePlayerOptions}
-                  searchResultsLabel="검색 결과"
-                  placeholder="선수 이름 또는 연도 검색..."
-                  allowCustomValue={false}
-                  renderOption={(option) => {
-                    const searchPlayer = allSearchablePlayers.find((player) => player.id === option.value);
-                    if (!searchPlayer) return option.label;
-                    return (
-                      <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                        <Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <Div style={{ backgroundColor: vars.surface, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>
-                            {searchPlayer.year}
-                          </Div>
-                          <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{searchPlayer.name}</span>
-                          <span style={{ fontSize: '12px', color: vars.text, opacity: 0.6 }}>{affiliations.get(searchPlayer.id)}</span>
-                        </Div>
-                        <span style={{ fontSize: '11px', color: vars.text, opacity: 0.4 }}>{searchPlayer.id.split('-')[0]}...</span>
-                      </Div>
-                    );
-                  }}
-                />
+                <SearchSelect label="선수 검색" value={currentLineupPlayers[idx]?.id || ''} onChange={handleSelectSearchablePlayerId} options={searchablePlayerOptions} />
                 <Div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                   <Button onClick={handleCreateAndSelectNewPlayer}>임시 선수 추가</Button>
                 </Div>

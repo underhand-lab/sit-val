@@ -1,7 +1,7 @@
-import { SearchableSelect } from '@shared/bridges/UIBridge';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { PlayerTable } from '../hierarchy/PlayerTable';
+import { SearchSelect } from '../search/SearchSelect';
 import LineupVisualizer from '../lineup/components/LineupVisualizer';
 import { useTeamLineupParam } from './useTeamLineupParam';
 
@@ -16,9 +16,8 @@ export function TeamLineupInfo({ team, data }: { team: TeamPanelContext; data: a
   const { lineupId, selectLineup } = useTeamLineupParam();
   const value = team.lineupOptions.some((option) => option.value === lineupId) ? lineupId! : team.lineupOptions[0].value;
   return (<>
-    <SearchableSelect value={value} onChange={selectLineup}
-      sections={[{ label: '라인업 목록', options: team.lineupOptions }]} searchOptions={team.lineupOptions} searchResultsLabel="검색 결과"
-      placeholder="라인업 이름 검색..." allowCustomValue={false} />
+    <SearchSelect label="라인업 검색" value={value} onChange={selectLineup}
+      options={team.lineupOptions.map((option) => ({ value: option.value, name: option.label }))} />
     <LineupVisualizer data={data} />
   </>);
 }

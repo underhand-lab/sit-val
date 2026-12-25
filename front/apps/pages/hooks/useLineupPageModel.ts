@@ -20,6 +20,7 @@ import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProf
 
 export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
+  leagueName?: string;
 }
 
 /** 저장하지 않은 채로 분석을 시작할 라인업 */

@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from 'react';
+import { Fragment, useMemo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { InputText, Select } from '@shared/bridges/UIBridge';
 import { FixedTable } from '@sit-val/components/FixedTable';
@@ -9,7 +9,7 @@ import { matchesWords } from '../../common/utils/hangulMatch';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { Pagination } from './Pagination';
 import { SortableHead } from './SortableHead';
-import { playerPath } from './trail';
+import { playerPath, teamPath } from './trail';
 import { useListParams } from './useListParams';
 import { usePlayerPeek } from './usePlayerPeek';
 import { sortItems, useSortParam, type SortColumn } from './useSortParam';
@@ -84,7 +84,9 @@ export function PlayerTable({ players, teamId, showTeam = false }: PlayerTablePr
           <tbody>{sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ player, basic }) => (
             <tr key={player.id}>
               <td><Link to={playerPath(player.id, teamId)} onClick={(event) => openPeek(event, player.id)} style={{ color: 'var(--panel-primary)' }}>{player.name}</Link></td>
-              {showTeam && <td>{player.teamNames?.join(', ') || '—'}</td>}
+              {showTeam && <td>{player.teams?.length ? player.teams.map((team, index) => (
+                <Fragment key={team.id}>{index > 0 && ', '}<Link to={teamPath(team.id)} style={{ color: 'var(--panel-primary)' }}>{team.name}</Link></Fragment>
+              )) : '—'}</td>}
               <td>{basic.pa}</td>
               <td>{player.stats.hr}</td>
               {[basic.avg, basic.obp, basic.slg, basic.ops].map((value, index) => <td key={index}>{value.toFixed(3)}</td>)}

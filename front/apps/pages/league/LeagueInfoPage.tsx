@@ -82,8 +82,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
-		() => [...toolOptions.map(option => option.type === 'league-personal' ? { ...option, liveProps: { year: selectedYear } } : option), ...editorToolOptions],
-		[editorToolOptions, selectedYear, toolOptions]
+		() => [...toolOptions, ...editorToolOptions],
+		[editorToolOptions, toolOptions]
 	);
 
 	const commonItemProps = React.useMemo(() => ({
@@ -115,6 +115,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 			<PageHeader
 				isPreparing={isLoading || isNameLoading}
 				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
+				titleTarget={id === 'new' ? undefined : { kind: '리그', id }}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}

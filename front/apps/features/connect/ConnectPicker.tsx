@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { matchesWords } from '../../common/utils/hangulMatch';
 import { db } from '../../services/db';
 import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchyRepository';
-import { teamParentLabel } from '../hierarchy/trail';
+import { userTeamLabel } from '../hierarchy/trail';
 import { useLoad } from '../hierarchy/useLoad';
-import './connectPicker.css';
+import { SearchPopup } from '../search/SearchPopup';
+import { SearchRowContent } from '../search/SearchRowContent';
 
 export interface PlayerConnection {
   league: YearlyLeagueRef;
@@ -34,7 +35,6 @@ const nameOf = ({ league, team }: PlayerConnection) => (team ?? league).name;
 export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [isBusy, setIsBusy] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef(document.activeElement);
   const { data: options, error, isLoading } = useLoad(kind, loadOptions);
   const label = kind === 'league' ? '리그' : '팀';
@@ -45,23 +45,6 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
   const found = candidates.filter((option) => matchesWords(`${option.league.year} ${option.league.name} ${nameOf(option)}`, query));
   const canAddTeam = kind === 'team' && Boolean(yearlyLeagueId && name && options)
     && !candidates.some((option) => nameOf(option) === name);
-
-  useEffect(() => {
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) onClose();
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing) return;
-      onClose();
-      if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [onClose]);
 
   const connect = async (resolve: ResolveConnection) => {
     setIsBusy(true);
@@ -80,12 +63,7 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
   };
 
   return (
-    <div ref={rootRef} role="dialog" aria-label={`${label} 연결`} className="connect-picker" style={{ '--connect-left': `${left}px` } as React.CSSProperties}>
-      <div className="analysis-search-input">
-        <input type="search" autoFocus value={query} placeholder={`연결할 ${label} 검색`} aria-label={`연결할 ${label} 검색`}
-          onChange={(event) => setQuery(event.target.value)} />
-        <button type="button" onClick={onClose} aria-label="닫기">✕</button>
-      </div>
+    <SearchPopup label={`연결할 ${label} 검색`} value={query} onChange={setQuery} opener={openerRef.current} left={left} onClose={onClose}>
       <div className="analysis-search-results">
         {error ? <StatusMessage title={`${label} 목록을 불러오지 못했습니다.`} description={error} tone="error" />
           : isLoading ? <StatusMessage title="목록을 불러오는 중..." />
@@ -93,9 +71,8 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
           : found.map((option) => (
             <button key={(option.team ?? option.league).id} type="button" disabled={isBusy} onClick={() => connect(() => option)}
               className="analysis-search-row analysis-search-result">
-              <span className="analysis-search-year">{option.league.year}</span>
-              <span className="analysis-search-name">{nameOf(option)}</span>
-              {option.team && <span className="analysis-search-parent">{teamParentLabel(option.team)}</span>}
+              <SearchRowContent year={option.league.year} league={option.team && option.league.name} name={nameOf(option)}
+                parent={option.team && userTeamLabel(option.team)} />
             </button>
           ))}
       </div>
@@ -105,6 +82,6 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
             {canAddTeam ? `'${name}' 팀 추가` : yearlyLeagueId ? '새 팀은 이름을 입력해 추가' : '새 팀은 리그를 먼저 선택'}
           </button>}
       </div>
-    </div>
+    </SearchPopup>
   );
 }

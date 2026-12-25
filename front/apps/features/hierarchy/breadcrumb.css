@@ -43,6 +43,15 @@
   cursor: pointer;
 }
 
+.breadcrumb .breadcrumb-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  vertical-align: top;
+}
+
 .breadcrumb :is(a, button):hover {
   opacity: 1;
   text-decoration: underline;

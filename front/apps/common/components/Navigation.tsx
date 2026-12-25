@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { Div, vars } from '@shared/bridges/UIBridge'
 import { getSystemTheme, setThemeMode } from '@shared/components/ui-brick/variables';
 import { db } from '../../services/db';
@@ -8,6 +8,8 @@ import { openLoginModal } from '../../services/authModal';
 
 import { onOpenSearch } from '../../services/searchModal';
 import { AnalysisSearch } from './AnalysisSearch';
+import { CreateMenu } from './CreateMenu';
+import { AccountIcon, HomeIcon, LoginIcon, ThemeIcon } from './NavigationIcons';
 import { analysisNavigationSlotId, analysisSearchSlotId } from './navigationSlots';
 
 import './analysisSearch.css';
@@ -19,7 +21,7 @@ interface NavItemData {
 }
 
 const Navigation = () => {
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [themeMode, setCurrentThemeMode] = useState<'light' | 'dark'>(getSystemTheme);
 
@@ -47,6 +49,7 @@ const Navigation = () => {
             <Div className="navigation-content" style={styles.navContent}>
                 <Div className="navigation-body">
                     <Div className="navigation-target">
+                        <Link to="/" aria-label="홈" title="홈" style={styles.iconLink}><HomeIcon /></Link>
                         <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
                     </Div>
                     <Div className="navigation-search">
@@ -67,7 +70,8 @@ const Navigation = () => {
                         </button>
                     </Div>
                     <Div className="navigation-links">
-                        <NavItem item={accountItem} />
+                        <CreateMenu buttonStyle={styles.iconButton} />
+                        <NavItem item={accountItem} isHidden={isLoggedIn === null} />
                         <button
                             type="button"
                             aria-label={themeMode === 'dark' ? '라이트 모드로 변경' : '다크 모드로 변경'}
@@ -91,9 +95,11 @@ const Navigation = () => {
 
 interface NavItemProps {
     item: NavItemData;
+    /** 로그인 여부를 확인하는 동안 자리만 남긴다. */
+    isHidden: boolean;
 }
 
-const NavItem = ({ item }: NavItemProps) => {
+const NavItem = ({ item, isHidden }: NavItemProps) => {
     const [isHovered, setIsHovered] = useState(false);
 
     const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -109,39 +115,18 @@ const NavItem = ({ item }: NavItemProps) => {
             title={item.name}
             style={({ isActive }: { isActive: boolean }) => ({
                 ...styles.iconLink,
-                ...(isActive ? styles.navLinkActive : {}),
+                ...(isActive && item.action === 'account' ? styles.navLinkActive : {}),
                 ...(isHovered ? styles.navLinkHover : {}),
+                ...(isHidden ? { visibility: 'hidden' } : {}),
             })}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onClick={handleClick}
         >
-            <AccountIcon />
+            {item.action === 'login' ? <LoginIcon /> : <AccountIcon />}
         </NavLink>
     );
 };
-
-function AccountIcon() {
-    return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="8" r="3.5" />
-            <path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5" />
-        </svg>
-    );
-}
-
-function ThemeIcon({ mode }: { mode: 'light' | 'dark' }) {
-    return mode === 'dark' ? (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
-        </svg>
-    ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" />
-        </svg>
-    );
-}
 
 const styles: Record<string, React.CSSProperties> = {
     navContainer: {
