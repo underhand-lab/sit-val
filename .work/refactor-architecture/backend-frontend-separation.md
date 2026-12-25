@@ -29,7 +29,7 @@
 
 ## Pending
 
-* API 호스팅 대상과 주소 설정(`VITE_PLAYERS_API_URL`)이 미정이다. 로컬 서버 엔트리포인트는 구현했으며 실제 배포 연동은 API 호스트 결정 후 확인해야 한다.
+* 없음. 선수 API 서버는 사용하지 않아 2026-12-25에 제거했다(`.work/main/remove-player-api-server.md`).
 
 ## Issues
 

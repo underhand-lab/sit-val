@@ -26,7 +26,7 @@
 
 ## Pending
 
-* `20261225010000_restrict_shared_table_writes.sql`의 실제 DB 적용(미적용). 앱과 API 서버를 먼저 배포한다.
+* `20261225010000_restrict_shared_table_writes.sql`의 실제 DB 적용(미적용). 앱을 먼저 배포한다.
 
 ## Issues (범위 밖, 미수정)
 

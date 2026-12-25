@@ -20,9 +20,6 @@ export default defineConfig({
       '@app': resolve(__dirname, './front/apps/app'),
     },
   },
-  server: {
-    proxy: { '/api': 'http://localhost:3001' },
-  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
