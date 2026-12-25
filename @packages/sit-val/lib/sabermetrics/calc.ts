@@ -36,7 +36,7 @@ export function calculateCustomWOBA(weights: WOBAWeights, batterStats: BatterSta
     const s = batterStats;
     // 3. 분자 (Weighted Runs) 계산
     const weightedSum =
-        ((s['bb'] || 0) * (weights['bb'] || 0)) +
+        (((s['bb'] || 0) + (s['hbp'] || 0)) * (weights['bb'] || 0)) +
         ((s['1B'] || 0) * (weights['1B'] || 0)) +
         ((s['2B'] || 0) * (weights['2B'] || 0)) +
         ((s['3B'] || 0) * (weights['3B'] || 0)) +
@@ -51,7 +51,8 @@ export function calculateCustomWOBA(weights: WOBAWeights, batterStats: BatterSta
 export function calculateCustomWRAAPlus(batterStats: BatterStatsData, runValue: RunValueMap): number {
     let weightedSum = 0;
     for (const i in runValue) {
-        weightedSum += (batterStats[i] || 0) * runValue[i].value;
+        const count = (batterStats[i] || 0) + (i === 'bb' ? (batterStats['hbp'] || 0) : 0);
+        weightedSum += count * runValue[i].value;
     }
     return weightedSum;
 }
@@ -61,7 +62,7 @@ export function calculateWRAAPlusFromWoba(playerWoba: number, leagueWoba: number
 }
 
 export function calculateLeagueRunPerPA(startRE: number, leagueStats: BatterStatsData): number {
-    const outs = (leagueStats['so'] || 0) + (leagueStats['go'] || 0) + (leagueStats['fo'] || 0);
+    const outs = (leagueStats['so'] || 0) + (leagueStats['go'] || 0) + (leagueStats['fo'] || 0) + (leagueStats['sh'] || 0);
     const totalPA = leagueStats.pa;
     const avgPAperInning = (totalPA / outs) * 3;
     return startRE / avgPAperInning;

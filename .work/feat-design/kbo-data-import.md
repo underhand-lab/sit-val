@@ -15,7 +15,7 @@
 ## Progress
 
 * 추가: 리그 시즌 3개(2023, 2025, 2026), 팀 8개, 팀 시즌 38개, 선수 479명, 선수 시즌 1,181개, 선수-팀 연결 1,181개.
-* 수정: `league-season-kbo-2024`의 표본 수치, `team-season-lg-2024`와 `team-season-kt-2024`의 주루 확률을 실제 값으로 교체했다. 이전 값은 `03-seed-data.sql`에 있다.
+* 수정: `league-season-kbo-2024`의 표본 수치, `team-season-lg-2024`와 `team-season-kt-2024`의 주루 확률을 실제 값으로 교체했다. 이전 값은 git 기록의 `03-seed-data.sql`에 있다.
 * 입력 후 선수 시즌 1,181행을 공개 API로 읽어 변환 결과와 전부 일치함을 확인했다. 리그·선수·라인업 화면이 열린다.
 
 ## Decisions
@@ -24,17 +24,16 @@
 * 선수 id는 `kbo-<원본 선수 번호>`, 선수 시즌 id는 `kbo-<번호>-<연도>`. 작성자는 비워 기본 기록으로 둔다.
 * 시즌 중 이적한 21건은 마지막 소속팀에만 연결했다. 라인업 저장이 선수당 팀 연결 1개를 전제로 하기 때문이다.
 * 선수별 주루 확률과 포지션은 비워 두었다. 주루는 리그·팀 값을 쓴다.
-* 가상 선수 9명과 표본 라인업은 삭제하지 않았다.
+* 가상 선수 9명과 표본 라인업은 이후 [remove-seed-data.md](remove-seed-data.md)에서 삭제했다.
 
 ## Pending
 
-* 가상 선수 9명과 표본 라인업 삭제 여부 결정.
 * 데이터 출처와 공개 가능 여부 확인.
 
 ## Issues
 
 * 타석 수가 공식 기록과 1~2 다른 선수-경기가 13건 있다.
-* `BatterStats.pa`가 `sf`를 빼고 계산하는데 `calculateBasicStats`가 타수에서 `sf`를 다시 뺀다. 타율이 조금 높게 나온다(2026 리그 0.270, 실제 0.268). 수정하지 않았다.
+* 처음에 뜬공 아웃(`fo`)을 희생플라이를 뺀 값으로 잘못 넣었다. 앱은 `fo`에 `sf`가 포함된 값을 전제로 한다. 이후 실제 DB에서 바로잡았다. [expected-runs-missing-events.md](expected-runs-missing-events.md) 참고.
 * 기대 득점이 낮게 나오는 문제는 [kbo-data-check.md](kbo-data-check.md) 참고.
 
 ## Change Log

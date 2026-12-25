@@ -32,7 +32,7 @@
 
 ## Issues
 
-* 범위 밖 발견: `front/apps/common/api/stats.ts`의 `calculateBatterAbility`가 `hbp`, `sf`, `sh`를 확률로 반환하지 않아 합이 약 0.975다. 이 때문에 기대 득점이 낮게 나온다. 수정하지 않았다.
+* 기대 득점이 낮게 나오는 문제는 [expected-runs-missing-events.md](expected-runs-missing-events.md)에서 수정했다.
 * `players`에 원본 선수 번호를 저장할 컬럼이 없다. id를 `pcode` 기반으로 만들면 스키마 변경 없이 구분할 수 있다.
 
 ## Change Log
