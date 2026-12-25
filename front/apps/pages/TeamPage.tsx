@@ -11,8 +11,9 @@ import LineupBigInningVisualizer from '../features/lineup/components/LineupBigIn
 import LineupRE24 from '../features/lineup/components/LineupRE24';
 import { loadTeam, type TeamOverview } from '../features/team/loadTeam';
 import { TeamEditor } from '../features/team/TeamEditor';
+import { useTeamLineupParam } from '../features/team/useTeamLineupParam';
 import { useTeamForm, type TeamForm } from '../features/team/useTeamForm';
-import { TeamLineupInfo, TeamLineups, TeamPlayers, type TeamPanelContext } from '../features/team/TeamPanels';
+import { TeamLineupInfo, TeamPlayers, type TeamPanelContext } from '../features/team/TeamPanels';
 import { useLineupPageModel } from './hooks/useLineupPageModel';
 import LineupInfoPage from './lineup/LineupInfoPage';
 import type { PageToolOption } from './types/pageTools';
@@ -20,7 +21,6 @@ import type { PageToolOption } from './types/pageTools';
 const INITIAL_TOOLS: PageToolOption[] = [
   { type: 'team-lineup-info', name: '라인업 정보', Component: TeamLineupInfo },
   { type: 'team-players', name: '선수', Component: TeamPlayers },
-  { type: 'team-lineups', name: '다른 라인업', Component: TeamLineups },
   { type: 'lineup-re24', name: '팀 RE24', Component: LineupRE24 },
   { type: 'lineup-leadoff', name: '선두타자 분석', Component: LeadoffVisualizer },
   { type: 'lineup-big-inning', name: '득점 확률', Component: LineupBigInningVisualizer },
@@ -54,19 +54,27 @@ export default function TeamPage() {
   </>);
 }
 
-function describeLineup(team: TeamOverview, name: string, order: string[]) {
-  if (!team.draft) return `대표 라인업 · ${name}`;
-  const isUntouched = team.draft.playerIds.every((playerId, index) => order[index] === playerId);
-  return isUntouched ? '임시 라인업 · 타석이 많은 순서' : '임시 라인업 · 수정함';
+const DRAFT_LINEUP = 'draft';
+
+function listLineupOptions({ lineups, defaultLineupId }: TeamOverview) {
+  const others = lineups.filter((lineup) => lineup.id !== defaultLineupId).map(({ id, name }) => ({ value: id, label: name }));
+  const defaultName = lineups.find((lineup) => lineup.id === defaultLineupId)?.name;
+  return [defaultLineupId
+    ? { value: defaultLineupId, label: ['대표 라인업', defaultName].filter(Boolean).join(' · ') }
+    : { value: DRAFT_LINEUP, label: '임시 라인업 · 타석이 많은 순서' }, ...others];
 }
 
 /** 팀을 불러오는 동안에도 같은 화면을 유지해 탭이 다시 그려지지 않게 한다. */
 function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamOverview; teamForm: TeamForm }) {
-  const { ref, defaultLineupId, draft } = team ?? {};
+  const { ref } = team ?? {};
   const navigate = useNavigate();
-  const lineupId = team ? defaultLineupId ?? 'new' : undefined;
+  const { lineupId: requestedId } = useTeamLineupParam();
+  const lineupOptions = useMemo(() => team && listLineupOptions(team), [team]);
+  const selectedId = (lineupOptions?.find((option) => option.value === requestedId) ?? lineupOptions?.[0])?.value;
+  const draft = selectedId === DRAFT_LINEUP ? team?.draft : undefined;
+  const lineupId = draft ? 'new' : selectedId;
   const model = useLineupPageModel(lineupId, draft ? `team:${draft.yearlyTeamId}` : null, INITIAL_TOOLS, draft);
-  const { handleSave, currentLineupPlayers, lineupName, lineupOrder } = model;
+  const { handleSave } = model;
 
   const handleInlineSave = useCallback(async () => {
     try {
@@ -77,13 +85,11 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
     }
   }, [handleSave, navigate]);
 
-  const commonItemProps = useMemo<{ team: TeamPanelContext; teamForm: TeamForm } | undefined>(() => team && ({ teamForm, team: {
+  const commonItemProps = useMemo<{ team: TeamPanelContext; teamForm: TeamForm } | undefined>(() => team && lineupOptions && ({ teamForm, team: {
     id: team.ref.id,
     players: team.players,
-    otherLineups: team.lineups.filter((lineup) => lineup.id !== team.defaultLineupId),
-    lineupLabel: describeLineup(team, lineupName, lineupOrder),
-    battingOrder: currentLineupPlayers.map((player) => player.name),
-  } }), [currentLineupPlayers, lineupName, lineupOrder, team, teamForm]);
+    lineupOptions,
+  } }), [lineupOptions, team, teamForm]);
   const header = useMemo(() => ref
     ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id }
     : { title: '', trail: [], subTitle: '' }, [ref]);
@@ -92,7 +98,7 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
     <LineupInfoPage
       {...model}
       id={lineupId ?? 'new'}
-      documentId={teamId}
+      documentId={`${teamId}|${requestedId ?? ''}`}
       header={header}
       storageKey="team-visualizer-layout"
       commonItemProps={commonItemProps}
