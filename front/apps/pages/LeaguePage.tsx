@@ -33,7 +33,7 @@ function LeaguePage() {
 	const [searchParams] = useSearchParams();
 	const id = searchParams.get('id') || undefined;
 	const pageId = id || 'new';
-	const model = useLeaguePageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
+	const model = useLeaguePageModel(pageId, TOOL_OPTIONS);
 
 	const fallback = !model.isLoading && pageId !== 'new' && !model.yearlyLeagueData ? '404 - 리그를 찾을 수 없습니다.' : null;
 
@@ -62,6 +62,7 @@ function LeaguePage() {
 				addTool={model.addTool}
 				toolOptions={TOOL_OPTIONS}
 				handleSave={model.handleSave}
+				canEdit={model.canEdit}
 				isMetaValid={model.isMetaValid}
 				startInEditMode={model.isEditMode}
 				isLoading={model.isLoading}

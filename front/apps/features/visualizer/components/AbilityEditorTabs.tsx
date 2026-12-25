@@ -9,7 +9,8 @@ interface AbilityEditorTabsProps {
   infoLabel?: string;
   batterContent: ReactNode;
   runnerContent: ReactNode;
-  onSave: () => void;
+  /** 없으면 저장 버튼을 숨긴다. */
+  onSave?: () => void;
   canSave: boolean;
 }
 
@@ -28,12 +29,12 @@ interface EditorTabsProps {
   /** action은 해당 탭이 열려 있을 때 저장 버튼 오른쪽에 놓인다. */
   tabs: { label: string; icon?: ReactNode; content: ReactNode; action?: ReactNode }[];
   initialTabIndex?: number;
-  saveLabel?: string;
-  onSave: () => void;
+  /** 없으면 저장 버튼을 숨긴다. */
+  onSave?: () => void;
   canSave: boolean;
 }
 
-export function EditorTabs({ label, tabs, initialTabIndex = 0, saveLabel = '저장', onSave, canSave }: EditorTabsProps) {
+export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }: EditorTabsProps) {
   const [activeTabIndex, setActiveTabIndex] = useState(initialTabIndex);
   const activeTab = tabs[activeTabIndex];
   return (
@@ -50,7 +51,7 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, saveLabel = '저�
           </Div>
         </TableScrollFade>
         <div className="editor-tabs-save">
-          <Button onClick={onSave} disabled={!canSave}>{saveLabel}</Button>
+          {onSave && <Button onClick={onSave} disabled={!canSave}>저장</Button>}
           {activeTab.action}
         </div>
       </Div>

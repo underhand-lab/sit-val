@@ -2,7 +2,6 @@ import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { cacheStore } from './cache';
 import { hierarchyRepository, type YearlyLeagueRef, type YearlyTeamRef } from './hierarchyRepository';
-import { pickRunnerStats } from './mappers';
 import { rows } from './pagedRows';
 import { createRosterLinkId } from './rosterLink';
 
@@ -25,15 +24,13 @@ const rosterLinks = (yearlyTeamId: string, playerIds: string[]) => playerIds.map
   id: createRosterLinkId(yearlyTeamId, playerId), player_season_id: playerId, team_season_id: yearlyTeamId,
 }));
 
-async function insertTeam(data: TeamSaveData, league: YearlyLeagueRef, userId: string, source?: SeasonRow) {
+async function insertTeam(data: TeamSaveData, league: YearlyLeagueRef, userId: string) {
   const teamId = `team-${crypto.randomUUID()}`;
   const id = `${teamId}-${league.year}`;
   await run(supabase.from('teams').insert([{ id: teamId, code: teamId, name: data.name }]));
   try {
     await run(supabase.from('team_seasons').insert([{
-      ...(source ? pickRunnerStats(source) : {}),
       id, team_id: teamId, league_season_id: league.id, year: league.year, creator_id: userId,
-      default_lineup_id: source?.default_lineup_id ?? null,
     }]));
     if (data.playerIds.length) await run(supabase.from('player_team_seasons').insert(rosterLinks(id, data.playerIds)));
   } catch (error) {
@@ -58,7 +55,7 @@ async function updateTeam(data: TeamSaveData, league: YearlyLeagueRef, season: S
 }
 
 export const teamRepository = {
-  /** 내 팀은 수정하고, 내 것이 아니면 원본을 두고 내 사본을 만든다. */
+  /** id가 없으면 새 팀을 만들고, 있으면 내 팀일 때만 수정한다. */
   async saveYearlyTeam(data: TeamSaveData): Promise<YearlyTeamRef> {
     const user = await authRepository.getCurrentUser();
     if (!user) throw new Error('팀을 저장하려면 로그인해주세요.');
@@ -66,10 +63,11 @@ export const teamRepository = {
     if (!league) throw new Error('팀이 속할 리그를 선택해주세요.');
     const [season] = data.id ? await rows<SeasonRow>(supabase.from('team_seasons').select('*').eq('id', data.id).limit(1)) : [];
     if (data.id && !season) throw new Error('저장할 팀을 찾을 수 없습니다.');
+    if (season && season.creator_id !== user.id) throw new Error('내가 만든 팀만 수정할 수 있습니다.');
 
-    const id = season?.creator_id === user.id
+    const id = season
       ? await updateTeam(data, league, season)
-      : await insertTeam(data, league, user.id, season);
+      : await insertTeam(data, league, user.id);
     [`yearlyTeamRef_${id}`, 'allYearlyTeamRefs', 'allYearlyPlayersWithNames'].forEach(cacheStore.clear);
     const saved = await hierarchyRepository.getYearlyTeamRef(id);
     return saved ?? { id, teamId: id, name: data.name, year: league.year, creatorId: user.id, league };

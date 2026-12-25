@@ -12,7 +12,7 @@ const loadLeagues = () => db.getAllYearlyLeagueRefs();
 const loadPlayers = () => db.getAllYearlyPlayersWithNames();
 
 export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
-  const { value, setValue, save, isFork, canSave } = teamForm;
+  const { value, setValue, save, canEdit, canSave } = teamForm;
   const { data: leagues } = useLoad('leagues', loadLeagues);
   const { data: players, error } = useLoad('players', loadPlayers);
   const year = leagues?.find((league) => league.id === value.yearlyLeagueId)?.year;
@@ -69,7 +69,9 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
     </Div>
   );
 
-  return <EditorTabs label="팀 편집" onSave={save} canSave={canSave} saveLabel={isFork ? '내 사본으로 저장' : '저장'} tabs={[
+  if (!canEdit) return <StatusMessage title={canEdit === undefined ? '불러오는 중...' : '내가 만든 팀만 편집할 수 있습니다.'} />;
+
+  return <EditorTabs label="팀 편집" onSave={save} canSave={canSave} tabs={[
     { label: '기본 정보', content: infoContent },
     { label: `선수 ${value.roster.length}명`, content: rosterContent },
   ]} />;

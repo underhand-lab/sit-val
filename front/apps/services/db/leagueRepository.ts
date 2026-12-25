@@ -95,11 +95,16 @@ export const leagueRepository = {
     return transformed;
   },
 
+  /** id가 없으면 새 기록을 만들고, 있으면 내 기록일 때만 수정한다. */
   async saveYearlyLeague(data: Omit<YearlyLeague, 'creatorId'>) {
     const user = await authRepository.getCurrentUser();
     if (!user) throw new Error('로그인이 필요합니다.');
 
-    const existing = await this.getYearlyLeagueById(data.id);
+    if (data.id) {
+      const existing = await this.getYearlyLeagueById(data.id);
+      if (!existing) throw new Error('저장할 리그를 찾을 수 없습니다.');
+      if (existing.creatorId !== user.id) throw new Error('내가 만든 리그만 수정할 수 있습니다.');
+    }
     const leagueId = await resolveLeagueId(data.leagueId);
     const payload = {
       league_id: leagueId,
@@ -109,7 +114,7 @@ export const leagueRepository = {
       ...pickRunnerStats(data.runnerStats ?? null),
     };
 
-    if (existing && existing.creatorId === user.id) {
+    if (data.id) {
       const { error } = await supabase
         .from('league_seasons')
         .update(payload)
@@ -128,7 +133,7 @@ export const leagueRepository = {
     if (error) throw toSaveError(error, DUPLICATE_LEAGUE_MESSAGE);
     cacheStore.clear(`yearlyLeagues_${leagueId}`);
     cacheStore.clear('allYearlyLeagues');
-    return { mode: 'fork', id: newId } as const;
+    return { mode: 'create', id: newId } as const;
   },
 
   async deleteYearlyLeague(id: string) {

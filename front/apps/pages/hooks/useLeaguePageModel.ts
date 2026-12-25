@@ -10,6 +10,7 @@ import { calculateBatterAbility } from '@front/apps/common/api/stats';
 import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
 import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
+import { useUserId } from '@front/apps/services/useUserId';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { YearlyLeague } from '@front/apps/types/Database';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
@@ -30,8 +31,9 @@ interface PendingLeagueEdit {
 
 export type LeagueVizData = [RECalculationResult, Calc.WOBAWeights, number, number, number, BasicStats] | null;
 
-export function useLeaguePageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
+export function useLeaguePageModel(id: string | undefined, initialTools: PageToolOption[]) {
   const navigate = useNavigate();
+  const userId = useUserId();
   const [yearlyLeagueData, setYearlyLeagueData] = useState<YearlyLeague | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -48,7 +50,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
-      const targetId = id === 'new' ? fromId : id;
+      const targetId = id === 'new' ? null : id;
       if (!id) return;
 
       const cached = targetId ? db.getSyncCache<YearlyLeague>(`yearlyLeague_${targetId}`) : null;
@@ -79,7 +81,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
       }
       setIsEditMode(id === 'new');
 
-      const pendingData = takePendingEdit<PendingLeagueEdit>('pending_league_edit', pendingEditTarget(id, fromId));
+      const pendingData = takePendingEdit<PendingLeagueEdit>('pending_league_edit', pendingEditTarget(id, null));
       if (pendingData) {
         setLeagueBatterStats(pendingData.leagueBatterStats);
         setSelectedYear(pendingData.selectedYear);
@@ -91,7 +93,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
 
     fetchData();
     return () => { active = false; };
-  }, [fromId, id]);
+  }, [id]);
 
   const addTool = useCallback((option: PageToolOption) => {
     const tool = createPageTool(option);
@@ -127,13 +129,13 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
         const pendingData: PendingLeagueEdit = { leagueIdInput, selectedYear, leagueBatterStats, leagueRunnerStats };
-        savePendingEdit('pending_league_edit', pendingEditTarget(id, fromId), pendingData);
+        savePendingEdit('pending_league_edit', pendingEditTarget(id, null), pendingData);
         openLoginModal();
       }
       return null;
     }
 
-    const actualId = id === 'new' ? (fromId || '') : id || '';
+    const actualId = id === 'new' ? '' : id || '';
     const leagueData = {
       id: actualId,
       leagueId: leagueIdInput,
@@ -142,10 +144,10 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
       runnerStats: leagueRunnerStats,
     };
     const result = await db.saveYearlyLeague(leagueData);
-    takePendingEdit('pending_league_edit', pendingEditTarget(id, fromId));
+    takePendingEdit('pending_league_edit', pendingEditTarget(id, null));
     recordAnalysisEdit('/league', result.id);
     return result.id;
-  }, [fromId, id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, selectedYear]);
+  }, [id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, selectedYear]);
 
   return {
     yearlyLeagueData,
@@ -169,6 +171,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
     analysisError,
     isAnalysisLoading,
     handleSave,
+    canEdit: id === 'new' || Boolean(userId && yearlyLeagueData?.creatorId === userId),
     isMetaValid: leagueIdInput.trim() !== '' && !isNaN(selectedYear) && selectedYear > 0,
   };
 }

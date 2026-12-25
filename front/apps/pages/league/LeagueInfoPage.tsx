@@ -33,6 +33,8 @@ interface LeagueInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	handleSave: () => Promise<string | null>;
+	/** 새 리그이거나 내가 만든 리그 */
+	canEdit: boolean;
 	isMetaValid: boolean;
 	startInEditMode?: boolean;
 	isLoading?: boolean;
@@ -42,7 +44,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
+	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
 	const { data: league } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef);
@@ -75,9 +77,9 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
       batterContent: <BatterInput initialStats={leagueBatterStats} onDataChange={setLeagueBatterStats} />,
       runnerContent: <RunnerAbilityInput runnerStats={leagueRunnerStats} includePassedball
         onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
-      onSave: handleEditorSave, canSave: isMetaValid,
+      onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
+	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions.map(option => option.type === 'league-personal' ? { ...option, liveProps: { year: selectedYear } } : option), ...editorToolOptions],

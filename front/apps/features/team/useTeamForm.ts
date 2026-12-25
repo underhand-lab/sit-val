@@ -5,7 +5,7 @@ import { db } from '../../services/db';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
-import { supabase } from '../../services/supabaseClient';
+import { useUserId } from '../../services/useUserId';
 import { teamPath } from '../hierarchy/trail';
 import type { TeamOverview } from './loadTeam';
 
@@ -24,13 +24,7 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
   const navigate = useNavigate();
   const [value, setValue] = useState(EMPTY_FORM);
   const [isSaving, setIsSaving] = useState(false);
-  const [userId, setUserId] = useState<string>();
-
-  useEffect(() => {
-    db.getCurrentUser().then((user) => setUserId(user?.id));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id));
-    return () => subscription.unsubscribe();
-  }, []);
+  const userId = useUserId();
 
   useEffect(() => {
     if (id && !team) return;
@@ -69,9 +63,10 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
 
   return useMemo(() => ({
     value, setValue, save,
-    isFork: Boolean(team) && (!userId || team?.ref.creatorId !== userId),
+    /** 새 팀이거나 내가 만든 팀일 때만 참. 확인 전에는 undefined */
+    canEdit: !id || (userId === undefined || !team ? undefined : team.ref.creatorId === userId),
     canSave: !isSaving && Boolean(value.name.trim() && value.yearlyLeagueId),
-  }), [isSaving, save, team, userId, value]);
+  }), [id, isSaving, save, team, userId, value]);
 }
 
 export type TeamForm = ReturnType<typeof useTeamForm>;
