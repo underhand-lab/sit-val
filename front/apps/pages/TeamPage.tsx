@@ -91,8 +91,8 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
     lineupOptions,
   } }), [lineupOptions, team, teamForm]);
   const header = useMemo(() => ref
-    ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id }
-    : { title: '', trail: [], subTitle: '' }, [ref]);
+    ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id, isPreparing: false }
+    : { title: '', trail: [], subTitle: '', isPreparing: true }, [ref]);
 
   return (
     <LineupInfoPage

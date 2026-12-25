@@ -41,7 +41,7 @@ interface LineupInfoPageProps {
 	startInEditMode?: boolean;
 	isLoading?: boolean;
 	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
-	header?: { title: string; trail: Crumb[]; subTitle: string };
+	header?: { title: string; trail: Crumb[]; subTitle: string; isPreparing: boolean };
 	storageKey?: string;
 	/** 화면에 표시한 대상이 라인업이 아닐 때의 id */
 	documentId?: string;
@@ -56,7 +56,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id
 }) => {
-	const trail = useTrail(undefined, header ? undefined : yearlyTeamId);
+	const { trail, isLoading: isTrailLoading } = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
 		return [
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
@@ -98,9 +98,10 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={isLoading ? '' : trail.length ? lineupName : `${lineupName} (${selectedYear})`}
+				title={trail.length ? lineupName : `${lineupName} (${selectedYear})`}
 				trail={trail}
 				subTitle={id === 'new' ? '' : id}
+				isPreparing={isLoading || isTrailLoading}
 				{...header}
 				loading={isAnalysisLoading}
 				error={analysisError}

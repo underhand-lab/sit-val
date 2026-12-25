@@ -113,7 +113,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={isLoading || isNameLoading ? '' : league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
+				isPreparing={isLoading || isNameLoading}
+				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}

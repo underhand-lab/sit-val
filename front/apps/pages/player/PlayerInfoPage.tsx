@@ -60,7 +60,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   const isNew = id === 'new';
   const pathLeagueId = (isNew ? yearlyLeagueId : playerInfo?.yearlyLeagueId) || undefined;
   const pathTeamIds = isNew ? yearlyTeamIds : playerInfo?.yearlyTeamIds ?? [];
-  const { trail, isClassified, picker, closePicker } = usePlayerTrail({
+  const { trail, isLoading: isTrailLoading, isClassified, picker, closePicker } = usePlayerTrail({
     isNew, yearlyLeagueId: pathLeagueId, yearlyTeamId: pickTeamId(pathTeamIds, searchParams.get('team'), isNew ? undefined : playerInfo?.rosterTeamIds),
   });
   const displayName = playerName || playerInfo?.name || '';
@@ -185,7 +185,8 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   return (
     <Div id="wrapper">
       <PageHeader 
-        title={isLoading ? '' : isClassified ? displayName : `${displayName} (${selectedYear})`}
+        isPreparing={isLoading || isTrailLoading}
+        title={isClassified ? displayName : `${displayName} (${selectedYear})`}
         trail={trail}
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}
