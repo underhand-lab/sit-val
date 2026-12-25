@@ -1,6 +1,35 @@
 -- 앱에서 읽기만 하는 공용 정보는 관리자만 수정한다.
 drop policy "authenticated write leagues" on public.leagues;
+
+-- 팀은 로그인한 사용자가 추가하고, 추가한 사람만 수정한다.
+-- 기존 팀은 creator_id가 비어 있어 관리자만 수정할 수 있다.
+alter table public.teams add column creator_id uuid references auth.users(id);
+alter table public.teams alter column creator_id set default auth.uid();
+
 drop policy "authenticated write teams" on public.teams;
+
+create policy "owner insert teams"
+on public.teams
+for insert
+to authenticated
+with check ((select auth.uid()) = creator_id);
+
+create policy "owner update teams"
+on public.teams
+for update
+to authenticated
+using ((select auth.uid()) = creator_id)
+with check ((select auth.uid()) = creator_id);
+
+-- 팀을 지우면 연결된 시즌 기록도 지워지므로, 시즌이 없는 팀만 지울 수 있다.
+create policy "owner delete unused teams"
+on public.teams
+for delete
+to authenticated
+using (
+  (select auth.uid()) = creator_id
+  and not exists (select 1 from public.team_seasons s where s.team_id = teams.id)
+);
 
 -- 기존 선수는 creator_id가 비어 있어 관리자만 수정할 수 있다.
 -- 삭제는 다른 사용자의 시즌 기록까지 지우므로 작성자에게도 허용하지 않는다.
