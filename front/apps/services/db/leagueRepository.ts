@@ -14,6 +14,8 @@ const mapLeagueSeasonRow = (row: any): YearlyLeague | null => {
     year: transformed.year,
     stats: transformed.stats,
     runnerStats: pickRunnerStats(row) as any,
+    games: row.games,
+    qualifiedPaPerGame: row.qualified_pa_per_game,
     creatorId: transformed.creator_id || '',
   };
 };
@@ -112,6 +114,8 @@ export const leagueRepository = {
       creator_id: user.id,
       ...pickBatterStats(data.stats),
       ...pickRunnerStats(data.runnerStats ?? null),
+      ...(data.games === undefined ? {} : { games: data.games }),
+      ...(data.qualifiedPaPerGame === undefined ? {} : { qualified_pa_per_game: data.qualifiedPaPerGame }),
     };
 
     if (data.id) {

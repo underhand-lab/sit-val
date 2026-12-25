@@ -88,6 +88,7 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
   const commonItemProps = useMemo<{ team: TeamPanelContext; teamForm: TeamForm } | undefined>(() => team && lineupOptions && ({ teamForm, team: {
     id: team.ref.id,
     players: team.players,
+    qualifiedPa: team.qualifiedPa,
     lineupOptions,
   } }), [lineupOptions, team, teamForm]);
   const header = useMemo(() => ref

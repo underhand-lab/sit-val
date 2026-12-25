@@ -1,8 +1,10 @@
 import { createPageTool } from '../types/pageTools';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Div, InputNumber } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 import { PageHeader } from '../../common/components/PageHeader';
+import { LeagueInfoInput } from '../../features/league/components/LeagueInfoInput';
+import type { QualifyingInput } from '../../features/league/qualifying';
 import { AbilityEditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import BatterInput from '@sit-val/components/BatterInput';
 import { RunnerAbilityInput } from '../../features/visualizer/components/RunnerAbilityInput';
@@ -19,6 +21,10 @@ interface LeagueInfoPageProps {
 	setLeagueIdInput: (val: string) => void;
 	selectedYear: number;
 	setSelectedYear: (val: number) => void;
+	qualifying: QualifyingInput;
+	setQualifying: (val: QualifyingInput) => void;
+	/** 입력한 값으로 계산한 규정 타석 */
+	qualifiedPa?: number;
 	leagueBatterStats: BatterStatsData;
 	setLeagueBatterStats: (val: BatterStatsData) => void;
 	leagueRunnerStats: RunnerStats;
@@ -41,7 +47,7 @@ interface LeagueInfoPageProps {
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
-	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear,
+	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
@@ -61,16 +67,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 
 	const editorToolOptions = React.useMemo(() => {
     const infoContent = (
-      <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-        <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-          <label style={{ minWidth: '72px' }}>리그 명칭</label>
-          <InputNumber type="text" value={leagueIdInput} onChange={e => setLeagueIdInput(e.target.value)} />
-        </Div>
-        <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-          <label style={{ minWidth: '72px' }}>연도</label>
-          <InputNumber value={selectedYear} onChange={e => setSelectedYear(parseInt(e.target.value))} />
-        </Div>
-      </Div>
+      <LeagueInfoInput leagueId={leagueIdInput} onLeagueIdChange={setLeagueIdInput} year={selectedYear} onYearChange={setSelectedYear}
+        qualifying={qualifying} onQualifyingChange={setQualifying} />
     );
     return [{ type: 'league-editor', name: '리그 편집', Component: AbilityEditorTabs, liveProps: {
       label: '리그 편집', infoContent,
@@ -79,7 +77,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
         onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
       onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setSelectedYear]);
+	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, qualifying, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setQualifying, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],
@@ -89,7 +87,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	const commonItemProps = React.useMemo(() => ({
 		batterStats: new BatterStats(leagueBatterStats),
 		yearlyLeagueId: id === 'new' ? undefined : id,
-	}), [id, leagueBatterStats]);
+		qualifiedPa,
+	}), [id, leagueBatterStats, qualifiedPa]);
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;

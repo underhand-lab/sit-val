@@ -15,14 +15,12 @@ import { usePlayerPeek } from './usePlayerPeek';
 import { sortItems, useSortParam, type SortColumn } from './useSortParam';
 
 const PAGE_SIZE = 20;
-/** KBO 정규시즌 144경기 × 3.1. DB에 경기 수가 없어 고정값을 쓴다. */
-const QUALIFIED_PA = 446;
-const MIN_PA_OPTIONS = [
+const listMinPaOptions = (qualifiedPa: number) => [
   { value: 0, label: '타석 전체' },
   { value: 30, label: '규정 타석 30% 이상' },
   { value: 50, label: '규정 타석 50% 이상' },
   { value: 70, label: '규정 타석 70% 이상' },
-  { value: 100, label: `규정 타석(${QUALIFIED_PA}) 이상` },
+  { value: 100, label: `규정 타석(${qualifiedPa}) 이상` },
 ];
 
 interface PlayerRow {
@@ -48,19 +46,22 @@ interface PlayerTableProps {
   /** 팀 화면에서 열면 선수 경로에 이 팀을 표시한다. */
   teamId?: string;
   showTeam?: boolean;
+  /** 리그의 규정 타석. 없으면 타석 조건을 숨긴다. */
+  qualifiedPa?: number;
 }
 
-export function PlayerTable({ players, teamId, showTeam = false }: PlayerTableProps) {
+export function PlayerTable({ players, teamId, showTeam = false, qualifiedPa }: PlayerTableProps) {
   const peek = usePlayerPeek();
   const { query, page: requestedPage, minPaPercent: requestedPercent, setQuery, setPage, setMinPaPercent } = useListParams();
-  const minPaPercent = MIN_PA_OPTIONS.some(({ value }) => value === requestedPercent) ? requestedPercent : 0;
+  const minPaOptions = qualifiedPa ? listMinPaOptions(qualifiedPa) : [];
+  const minPaPercent = minPaOptions.some(({ value }) => value === requestedPercent) ? requestedPercent : 0;
   const columns = showTeam ? PLAYER_TEAM_COLUMNS : PLAYER_COLUMNS;
   const { sort, toggle } = useSortParam('sort', columns, { key: 'pa', descending: true });
   const items = useMemo(() => players
     .map((player) => ({ player, basic: calculateBasicStats(new BatterStats(player.stats)) }))
     .sort((a, b) => b.basic.pa - a.basic.pa || a.player.name.localeCompare(b.player.name)), [players]);
   const found = useMemo(() => items.filter(({ player, basic }) =>
-    basic.pa * 100 >= QUALIFIED_PA * minPaPercent && matchesWords([player.name, ...(showTeam ? player.teamNames ?? [] : [])].join(' '), query)), [items, minPaPercent, query, showTeam]);
+    basic.pa * 100 >= (qualifiedPa ?? 0) * minPaPercent && matchesWords([player.name, ...(showTeam ? player.teamNames ?? [] : [])].join(' '), query)), [items, minPaPercent, qualifiedPa, query, showTeam]);
   const sorted = useMemo(() => sortItems(found, columns, sort), [found, columns, sort?.key, sort?.descending]);
   const pageCount = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
@@ -76,7 +77,7 @@ export function PlayerTable({ players, teamId, showTeam = false }: PlayerTablePr
     <div className="fixed-table-layout">
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <InputText value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} style={{ flex: '1 1 0', width: 'auto', minWidth: 0 }} />
-        <Select value={minPaPercent} onChange={(event) => setMinPaPercent(Number(event.target.value))} options={MIN_PA_OPTIONS} aria-label="타석 조건" style={{ flex: '0 1 auto', width: 'auto', minWidth: 0, maxWidth: '50%', textOverflow: 'ellipsis' }} />
+        {qualifiedPa !== undefined && <Select value={minPaPercent} onChange={(event) => setMinPaPercent(Number(event.target.value))} options={minPaOptions} aria-label="타석 조건" style={{ flex: '0 1 auto', width: 'auto', minWidth: 0, maxWidth: '50%', textOverflow: 'ellipsis' }} />}
       </div>
       {found.length === 0 ? <StatusMessage title="찾는 선수가 없습니다." /> : <>
         <FixedTable resetKey={`${query}|${minPaPercent}|${page}|${sort?.key}.${sort?.descending}`}>

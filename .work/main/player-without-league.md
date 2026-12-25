@@ -16,7 +16,7 @@
 
 * 구현 완료, 빌드 성공.
 * 헤드리스 Chrome에서 쓰기 요청을 가로채, 새 선수 저장과 임시 선수 추가가 리그를 비워 보내는 것을 확인했다. 실제 DB에는 쓰지 않았다.
-* 마이그레이션 SQL은 실행해 보지 않았다. 로컬에 Postgres가 없고 Docker가 꺼져 있다.
+* 실제 DB(`underhand-lab`)에 CLI `db query`로 적용했다. 필수 조건이 풀렸고 선수 기록 3,169개는 그대로다. 이력에는 기록하지 않았다.
 
 ## Decisions
 
@@ -25,8 +25,7 @@
 
 ## Pending
 
-* 실제 DB에 `20261225020000_allow_player_season_without_league.sql` 적용. 적용 전에는 리그 없는 선수를 저장하면 DB 오류가 난다. 화면을 배포하기 전에 먼저 적용한다.
-* `20261225010000_restrict_shared_table_writes.sql`의 적용 여부 확인. `db push`를 쓰면 적용하지 않은 파일이 함께 적용된다.
+* `20261225010000_restrict_shared_table_writes.sql`은 실제 DB에 미적용이다. `db push`를 쓰면 함께 적용된다.
 
 ## Issues
 
@@ -35,3 +34,4 @@
 ## Change Log
 
 * 2026-12-25: 구현
+* 2026-12-25: 실제 DB에 적용 및 확인

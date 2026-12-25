@@ -109,6 +109,7 @@ erDiagram
 * `team_seasons -> lineups -> lineup_slots -> player_seasons` is the lineup calculation path.
 * `player_team_seasons` allows one player season to belong to multiple teams in the same year.
 * `league_seasons` and `player_seasons` allow one row per creator for each league/year and player/year. Seed rows without a creator count as one creator.
+* `league_seasons.games` and `league_seasons.qualified_pa_per_game` are nullable. Qualified PA is `floor(games * qualified_pa_per_game)` and is undefined unless both are set.
 * `player_seasons.league_season_id` is nullable. A player season can exist without a league or a team; league-relative metrics need a league.
 * `leagues` is read-only for app users. App users can add teams; `teams.creator_id` marks who may rename a team, and only a team without seasons can be deleted. `players.creator_id` marks who may rename a player; app users cannot delete players.
 * `player_team_seasons` and `lineup_slots` can be written only by the creator of the parent player season or lineup.

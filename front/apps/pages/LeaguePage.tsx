@@ -48,6 +48,9 @@ function LeaguePage() {
 				setLeagueIdInput={model.setLeagueIdInput}
 				selectedYear={model.selectedYear}
 				setSelectedYear={model.setSelectedYear}
+				qualifying={model.qualifying}
+				setQualifying={model.setQualifying}
+				qualifiedPa={model.qualifiedPa}
 				leagueBatterStats={model.leagueBatterStats}
 				setLeagueBatterStats={model.setLeagueBatterStats}
 				leagueRunnerStats={model.leagueRunnerStats}

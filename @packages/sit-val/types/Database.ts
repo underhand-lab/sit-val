@@ -19,6 +19,10 @@ export interface YearlyLeague {
   year: number;
   stats: ExtendedBatterStats;
   runnerStats?: RunnerStats;
+  /** 팀당 경기 수 */
+  games?: number | null;
+  /** 규정 타석을 정하는 경기당 타석 */
+  qualifiedPaPerGame?: number | null;
   creatorId: string;
 }
 

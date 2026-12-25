@@ -8,6 +8,7 @@ import { useTeamLineupParam } from './useTeamLineupParam';
 export interface TeamPanelContext {
   id: string;
   players: NamedYearlyPlayer[];
+  qualifiedPa?: number;
   /** 고를 수 있는 라인업. 첫 번째가 처음 보여줄 라인업이다. */
   lineupOptions: { value: string; label: string }[];
 }
@@ -23,5 +24,5 @@ export function TeamLineupInfo({ team, data }: { team: TeamPanelContext; data: a
 }
 
 export function TeamPlayers({ team }: { team: TeamPanelContext }) {
-  return team.players.length ? <PlayerTable players={team.players} teamId={team.id} /> : <StatusMessage title="등록된 선수가 없습니다." />;
+  return team.players.length ? <PlayerTable players={team.players} teamId={team.id} qualifiedPa={team.qualifiedPa} /> : <StatusMessage title="등록된 선수가 없습니다." />;
 }
