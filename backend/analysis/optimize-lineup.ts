@@ -13,11 +13,14 @@ const MIN_GAIN = 1e-9;
 const NEGLIGIBLE_MASS = 1e-13;
 const MAX_PLATE_APPEARANCES = 5000;
 
+/** best는 기대 득점이 가장 높은 타순, worst는 가장 낮은 타순을 찾는다. */
+export type LineupGoal = 'best' | 'worst';
+
 export interface LineupOptimizationResult {
     /** 새 타순의 각 자리에 올 선수의 현재 타순 번호(0부터) */
     order: number[];
     currentRE: number;
-    bestRE: number;
+    foundRE: number;
 }
 
 type Evaluate = (order: number[]) => number;
@@ -118,22 +121,26 @@ function averageProfile(profiles: RunnerStats[]): RunnerStats {
 export function optimizeLineup(
     lineup: Record<string, number>[],
     runner: RunnerStats,
+    goal: LineupGoal,
     profiles?: RunnerStats[],
 ): LineupOptimizationResult {
     const starts = createStarts();
-    const evaluate = createOrderEvaluator(lineup, profiles ? averageProfile(profiles) : runner);
+    // 최악을 찾을 때는 부호를 뒤집어 같은 탐색으로 최댓값을 찾는다.
+    const sign = goal === 'best' ? 1 : -1;
+    const evaluateRE = createOrderEvaluator(lineup, profiles ? averageProfile(profiles) : runner);
+    const evaluate: Evaluate = (order) => sign * evaluateRE(order);
     const candidates = starts.map((start) => climb(start, evaluate, BATTERS));
     const pickBest = (items: typeof candidates) => items.reduce((best, item) => item.value > best.value + MIN_GAIN ? item : best);
 
     if (!profiles) {
         const best = pickBest(candidates);
-        return { order: best.order, currentRE: evaluate(starts[0]), bestRE: best.value };
+        return { order: best.order, currentRE: sign * evaluate(starts[0]), foundRE: sign * best.value };
     }
 
     const known = new Map<string, number>();
     const evaluatePrecisely: Evaluate = (order) => {
         const key = order.join();
-        const value = known.get(key) ?? calculateIndividualLineup(
+        const value = known.get(key) ?? sign * calculateIndividualLineup(
             order.map((i) => lineup[i]), order.map((i) => profiles[i]), runner.passedball).total_re;
         known.set(key, value);
         return value;
@@ -141,5 +148,5 @@ export function optimizeLineup(
     const precise = [starts[0], ...candidates.map(({ order }) => order)]
         .map((order) => ({ order, value: evaluatePrecisely(order) }));
     const best = climb(pickBest(precise).order, evaluatePrecisely, 1, PRECISE_ROUNDS);
-    return { order: best.order, currentRE: precise[0].value, bestRE: best.value };
+    return { order: best.order, currentRE: sign * precise[0].value, foundRE: sign * best.value };
 }

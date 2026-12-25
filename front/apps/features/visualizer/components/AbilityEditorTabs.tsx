@@ -26,7 +26,7 @@ export function AbilityEditorTabs({ label, infoContent, infoLabel = '기본 정�
 
 interface EditorTabsProps {
   label: string;
-  /** action은 해당 탭이 열려 있을 때 저장 버튼 오른쪽에 놓인다. */
+  /** action은 해당 탭이 열려 있을 때 저장 버튼 왼쪽에 놓인다. */
   tabs: { label: string; icon?: ReactNode; content: ReactNode; action?: ReactNode }[];
   initialTabIndex?: number;
   /** 없으면 저장 버튼을 숨긴다. */
@@ -51,8 +51,8 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
           </Div>
         </TableScrollFade>
         <div className="editor-tabs-save">
-          {onSave && <Button onClick={onSave} disabled={!canSave}>저장</Button>}
           {activeTab.action}
+          {onSave && <Button onClick={onSave} disabled={!canSave}>저장</Button>}
         </div>
       </Div>
       <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0 }}>

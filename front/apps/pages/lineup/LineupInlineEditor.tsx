@@ -237,7 +237,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   return (
     <EditorTabs label="라인업 정보 편집" initialTabIndex={1} onSave={handleSave} canSave={!isSaveDisabled} tabs={[
       { label: '기본 정보', content: infoContent },
-      { label: '라인업', action: optimizer.button, content: (
+      { label: '라인업', action: optimizer.buttons, content: (
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {optimizer.outcome}
           {lineupContent}
