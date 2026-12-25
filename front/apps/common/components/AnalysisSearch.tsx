@@ -54,17 +54,30 @@ export function AnalysisSearch({ open, onClose, path, SearchPage }: Props) {
   useEffect(() => {
     if (!open || !slot) return;
 
+    const isOutside = (target: EventTarget | null): target is Element =>
+      target instanceof Element && !slot.parentElement?.contains(target);
+
     function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && !slot?.parentElement?.contains(event.target)) onClose();
+      // 링크는 click에서 이동을 막으며 닫는다.
+      if (isOutside(event.target) && !event.target.closest('a[href]')) onClose();
+    }
+    function handleLinkClick(event: MouseEvent) {
+      if (!isOutside(event.target) || !event.target.closest('a[href]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      onClose();
     }
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) closeSearch();
     }
     document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('click', handleLinkClick, true);
     document.addEventListener('keydown', handleEscape);
 
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('click', handleLinkClick, true);
       document.removeEventListener('keydown', handleEscape);
     };
   }, [open, slot, onClose, closeSearch]);
