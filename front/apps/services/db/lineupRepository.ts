@@ -164,6 +164,11 @@ export const lineupRepository = {
     return { ...DEFAULT_RUNNER_STATS };
   },
 
+  async getTeamRunnerStats(yearlyTeamId: string): Promise<RunnerStats> {
+    const contexts = await getTeamSeasonContextMap([yearlyTeamId]);
+    return contexts.get(yearlyTeamId)?.runnerStats ?? { ...DEFAULT_RUNNER_STATS };
+  },
+
   async getYearlyLineupById(id: string) {
     const { data, error } = await supabase.from('lineups').select('*').eq('id', id).maybeSingle();
     if (error) throw error;

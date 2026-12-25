@@ -7,6 +7,7 @@ import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
+import type { Crumb } from '../../features/hierarchy/trail';
 import { useTrail } from '../../features/hierarchy/useTrail';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
@@ -38,6 +39,10 @@ interface LineupInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	startInEditMode?: boolean;
+	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
+	header?: { title: string; trail: Crumb[]; subTitle: string };
+	storageKey?: string;
+	commonItemProps?: Record<string, unknown>;
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
@@ -46,9 +51,9 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false
+	startInEditMode = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps
 }) => {
-	const trail = useTrail(undefined, yearlyTeamId);
+	const trail = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
 		return [
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
@@ -93,6 +98,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				title={trail.length ? lineupName : `${lineupName} (${selectedYear})`}
 				trail={trail}
 				subTitle={id === 'new' ? '' : id}
+				{...header}
 				loading={isAnalysisLoading}
 				error={analysisError}
 			/> 
@@ -105,7 +111,8 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				onAddTool={addTool}
 				isToolMenuOpen={isToolMenuOpen}
 				setIsToolMenuOpen={setIsToolMenuOpen}
-				storageKey="lineup-visualizer-layout"
+				storageKey={storageKey}
+				commonItemProps={commonItemProps}
 			/>
 		</Div>
 	);

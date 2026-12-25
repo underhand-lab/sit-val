@@ -22,6 +22,16 @@ export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
 }
 
+/** 저장하지 않은 채로 분석을 시작할 라인업 */
+export interface LineupDraft {
+  name: string;
+  year: number;
+  yearlyTeamId: string;
+  runnerStats: RunnerStats;
+  playerIds: string[];
+  players: LineupPlayerDisplay[];
+}
+
 interface PendingLineupEdit {
   lineupOrder: string[];
   lineupRunnerStats: RunnerStats;
@@ -61,7 +71,7 @@ async function loadLineupPlayers(playerIds: string[]): Promise<LineupPlayerDispl
   return players.filter((player): player is NonNullable<typeof player> => player !== null);
 }
 
-export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
+export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[], draft?: LineupDraft) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
@@ -82,7 +92,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
-      const targetId = id === 'new' ? fromId : id;
+      const targetId = draft ? null : id === 'new' ? fromId : id;
       if (!id) return;
 
       const cached = targetId ? db.getSyncCache<{ playerIds: string[]; runnerStats: RunnerStats; name: string; year: number }>(`yearlyLineup_${targetId}`) : null;
@@ -104,11 +114,12 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
         setSelectedYear(INITIAL_YEAR);
       }
 
-      const data = targetId ? await db.getYearlyLineupById(targetId) : null;
+      const data = draft ?? (targetId ? await db.getYearlyLineupById(targetId) : null);
       if (!active) return;
-      setYearlyTeamId(id === 'new' ? undefined : data?.yearlyTeamId);
+      setYearlyTeamId(id === 'new' && !draft ? undefined : data?.yearlyTeamId);
       const pendingData = readPendingEdit<PendingLineupEdit>('pending_lineup_edit', pendingEditTarget(id, fromId));
-      const lineupPlayers = await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []);
+      const lineupPlayers = draft && !pendingData ? draft.players
+        : await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []);
       if (!active) return;
       setAvailablePlayers((previous) => {
         const loadedIds = new Set(lineupPlayers.map((player) => player.id));
@@ -120,7 +131,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
         setLineupName(data.name);
         setSelectedYear(data.year);
       }
-      setIsEditMode(id === 'new');
+      setIsEditMode(id === 'new' && !draft);
 
       if (pendingData) {
         takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
@@ -135,7 +146,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setRunnerProfiles({});
     fetchData();
     return () => { active = false; };
-  }, [fromId, id]);
+  }, [draft, fromId, id]);
 
   const syncedLineupPlayers = useMemo(() => {
     if (isLoading) return [];
@@ -224,13 +235,14 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       name: lineupName,
       year: selectedYear,
       playerIds: lineupOrder,
-      runnerStats: lineupRunnerStats
+      runnerStats: lineupRunnerStats,
+      yearlyTeamId: draft?.yearlyTeamId,
     });
 
     takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
+  }, [draft, fromId, id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
 
   return {
     isLoading,
