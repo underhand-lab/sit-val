@@ -40,9 +40,23 @@ async function rows(query) {
   return data || [];
 }
 
+const PAGE_SIZE = 1000;
+const ID_CHUNK_SIZE = 300;
+
+async function allRows(fetchPage) {
+  const result = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const page = await rows(fetchPage(from, from + PAGE_SIZE - 1));
+    result.push(...page);
+    if (page.length < PAGE_SIZE) return result;
+  }
+}
+
 async function byIds(client, table, column, ids, fields) {
-  if (!ids.length) return [];
-  return rows(client.from(table).select(fields).in(column, ids));
+  const unique = [...new Set(ids)];
+  const chunks = Array.from({ length: Math.ceil(unique.length / ID_CHUNK_SIZE) },
+    (_, index) => unique.slice(index * ID_CHUNK_SIZE, (index + 1) * ID_CHUNK_SIZE));
+  return (await Promise.all(chunks.map((chunk) => rows(client.from(table).select(fields).in(column, chunk))))).flat();
 }
 
 async function related(client, seasons) {
@@ -162,7 +176,8 @@ export async function handlePlayerOperation(client, operation, args = {}, access
       return related(client, seasons);
     }
     case 'getAllYearlyPlayersWithNames': {
-      const seasons = await rows(client.from('player_seasons').select('*'));
+      const seasons = await allRows((from, to) => client.from('player_seasons').select('*')
+        .order('year', { ascending: false }).order('id').range(from, to));
       return related(client, seasons);
     }
     case 'getRecentYearlyPlayersWithNames': {

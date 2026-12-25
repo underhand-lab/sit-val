@@ -2,6 +2,7 @@ import type { Player, YearlyLeague, YearlyPlayer, YearlyTeam } from '@packages/s
 import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { pickBatterStats, transformBatterStats } from './mappers';
+import { allRows, rows, rowsByIds } from './pagedRows';
 import { toSaveError } from './saveError';
 import type { NamedYearlyPlayer, PlayerDataProvider, PlayerSaveData } from './playerDataProvider';
 
@@ -20,19 +21,13 @@ const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = 
   } as NamedYearlyPlayer;
 };
 
-const rows = async <T>(query: PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data || [];
-};
-
 async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer[]> {
   if (!seasons.length) return [];
   const ids = seasons.map((row) => row.player_id);
   const seasonIds = seasons.map((row) => row.id);
   const [players, links] = await Promise.all([
-    rows(supabase.from('players').select('id, name').in('id', ids)),
-    rows(supabase.from('player_team_seasons').select('player_season_id, team_season_id').in('player_season_id', seasonIds)),
+    rowsByIds(ids, (chunk) => supabase.from('players').select('id, name').in('id', chunk)),
+    rowsByIds(seasonIds, (chunk) => supabase.from('player_team_seasons').select('player_season_id, team_season_id').in('player_season_id', chunk)),
   ]);
   const names = new Map(players.map((item) => [item.id, item.name]));
   const teams = new Map<string, string[]>();
@@ -144,7 +139,8 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
   },
 
   async getAllYearlyPlayersWithNames() {
-    return relate(await rows(supabase.from('player_seasons').select('*')));
+    return relate(await allRows((from, to) => supabase.from('player_seasons').select('*')
+      .order('year', { ascending: false }).order('id').range(from, to)));
   },
 
   async getRecentYearlyPlayersWithNames(limit = 5) {
