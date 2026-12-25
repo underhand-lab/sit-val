@@ -1,6 +1,6 @@
 import { useMemo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { InputText } from '@shared/bridges/UIBridge';
+import { InputText, Select } from '@shared/bridges/UIBridge';
 import { FixedTable } from '@sit-val/components/FixedTable';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import { calculateBasicStats } from '../../common/api/baseball';
@@ -15,6 +15,15 @@ import { usePlayerPeek } from './usePlayerPeek';
 import { sortItems, useSortParam, type SortColumn } from './useSortParam';
 
 const PAGE_SIZE = 20;
+/** KBO 정규시즌 144경기 × 3.1. DB에 경기 수가 없어 고정값을 쓴다. */
+const QUALIFIED_PA = 446;
+const MIN_PA_OPTIONS = [
+  { value: 0, label: '타석 전체' },
+  { value: 30, label: '규정 타석 30% 이상' },
+  { value: 50, label: '규정 타석 50% 이상' },
+  { value: 70, label: '규정 타석 70% 이상' },
+  { value: 100, label: `규정 타석(${QUALIFIED_PA}) 이상` },
+];
 
 interface PlayerRow {
   player: NamedYearlyPlayer;
@@ -43,14 +52,15 @@ interface PlayerTableProps {
 
 export function PlayerTable({ players, teamId, showTeam = false }: PlayerTableProps) {
   const peek = usePlayerPeek();
-  const { query, page: requestedPage, setQuery, setPage } = useListParams();
+  const { query, page: requestedPage, minPaPercent: requestedPercent, setQuery, setPage, setMinPaPercent } = useListParams();
+  const minPaPercent = MIN_PA_OPTIONS.some(({ value }) => value === requestedPercent) ? requestedPercent : 0;
   const columns = showTeam ? PLAYER_TEAM_COLUMNS : PLAYER_COLUMNS;
   const { sort, toggle } = useSortParam('sort', columns, { key: 'pa', descending: true });
   const items = useMemo(() => players
     .map((player) => ({ player, basic: calculateBasicStats(new BatterStats(player.stats)) }))
     .sort((a, b) => b.basic.pa - a.basic.pa || a.player.name.localeCompare(b.player.name)), [players]);
-  const found = useMemo(() => items.filter(({ player }) =>
-    matchesWords([player.name, ...(showTeam ? player.teamNames ?? [] : [])].join(' '), query)), [items, query, showTeam]);
+  const found = useMemo(() => items.filter(({ player, basic }) =>
+    basic.pa * 100 >= QUALIFIED_PA * minPaPercent && matchesWords([player.name, ...(showTeam ? player.teamNames ?? [] : [])].join(' '), query)), [items, minPaPercent, query, showTeam]);
   const sorted = useMemo(() => sortItems(found, columns, sort), [found, columns, sort?.key, sort?.descending]);
   const pageCount = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
@@ -64,9 +74,12 @@ export function PlayerTable({ players, teamId, showTeam = false }: PlayerTablePr
 
   return (
     <div className="fixed-table-layout">
-      <InputText value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <InputText value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} style={{ flex: '1 1 0', width: 'auto', minWidth: 0 }} />
+        <Select value={minPaPercent} onChange={(event) => setMinPaPercent(Number(event.target.value))} options={MIN_PA_OPTIONS} aria-label="타석 조건" style={{ flex: '0 1 auto', width: 'auto', minWidth: 0, maxWidth: '50%', textOverflow: 'ellipsis' }} />
+      </div>
       {found.length === 0 ? <StatusMessage title="찾는 선수가 없습니다." /> : <>
-        <FixedTable resetKey={`${query}|${page}|${sort?.key}.${sort?.descending}`}>
+        <FixedTable resetKey={`${query}|${minPaPercent}|${page}|${sort?.key}.${sort?.descending}`}>
           <SortableHead columns={columns} sort={sort} onToggle={(column) => toggle(column, items[0])} />
           <tbody>{sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ player, basic }) => (
             <tr key={player.id}>
