@@ -39,6 +39,7 @@ interface LineupInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	startInEditMode?: boolean;
+	isLoading?: boolean;
 	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
 	header?: { title: string; trail: Crumb[]; subTitle: string };
 	storageKey?: string;
@@ -51,7 +52,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps
+	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps
 }) => {
 	const trail = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
@@ -104,6 +105,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 			/> 
 
 			<VisualizerList 
+				isLoading={isLoading}
 				tools={activeTools} 
 				data={vizData} 
 				onToolsSync={setActiveTools}

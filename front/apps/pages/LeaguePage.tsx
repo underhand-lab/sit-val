@@ -35,7 +35,7 @@ function LeaguePage() {
 	const pageId = id || 'new';
 	const model = useLeaguePageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
 
-	const fallback = model.isLoading ? '데이터를 불러오는 중...' : pageId !== 'new' && !model.yearlyLeagueData ? '404 - 리그를 찾을 수 없습니다.' : null;
+	const fallback = !model.isLoading && pageId !== 'new' && !model.yearlyLeagueData ? '404 - 리그를 찾을 수 없습니다.' : null;
 
 	return (<>
 		{fallback ? <>
@@ -64,6 +64,7 @@ function LeaguePage() {
 				handleSave={model.handleSave}
 				isMetaValid={model.isMetaValid}
 				startInEditMode={model.isEditMode}
+				isLoading={model.isLoading}
 			/>
 		)}
 		<PlayerPeek />

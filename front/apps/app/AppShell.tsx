@@ -13,7 +13,7 @@ const AccountPage = lazy(() => import("@front/apps/pages/AccountPage"));
 
 export default function AppShell(): React.JSX.Element {
   return (
-    <Router>
+    <Router future={{ v7_startTransition: true }}>
       <div
         className="app-shell"
         style={{

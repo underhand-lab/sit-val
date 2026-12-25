@@ -15,6 +15,7 @@ import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
 import { useStablePanelItems } from "../hooks/useStablePanelItems";
+import { StatusMessage } from "../../../common/components/StatusMessage";
 import { AnalysisToolDropdown } from "./AnalysisToolDropdown";
 
 interface VisualizerListProps {
@@ -44,6 +45,8 @@ interface VisualizerListProps {
   onLayoutChange?: (layout: SerializedPanelLayout) => void;
   onToolsSync?: (tools: VisualizerListProps["tools"]) => void;
   commonItemProps?: Record<string, any>;
+  /** 탭은 그대로 두고 분석 영역에만 불러오는 중임을 표시한다. */
+  isLoading?: boolean;
 }
 
 export const VisualizerList: React.FC<VisualizerListProps> = memo(
@@ -56,6 +59,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     onLayoutChange,
     onToolsSync,
     commonItemProps,
+    isLoading = false,
   }) => {
     const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
@@ -102,6 +106,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
         const tool = latestTools.find(({ id }) => id && id === item.id) ?? item;
         const Component = tool.Component;
         if (!Component) return null;
+        if (isLoading) return <StatusMessage title="불러오는 중..." />;
 
         const type = typeof Component;
         const isReactElement =
@@ -167,7 +172,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           </Div>
         );
       },
-      [commonItemProps, data, latestTools],
+      [commonItemProps, data, isLoading, latestTools],
     );
 
     const renderTabLabel = useCallback(

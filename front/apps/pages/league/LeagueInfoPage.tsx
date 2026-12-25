@@ -35,13 +35,14 @@ interface LeagueInfoPageProps {
 	handleSave: () => Promise<string | null>;
 	isMetaValid: boolean;
 	startInEditMode?: boolean;
+	isLoading?: boolean;
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false
+	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
 	const { data: league } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef);
@@ -118,6 +119,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 
 			<Div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
+					isLoading={isLoading}
 					tools={activeTools} 
 					data={vizData} 
 					commonItemProps={commonItemProps}

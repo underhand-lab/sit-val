@@ -45,6 +45,7 @@ interface PlayerInfoPageProps {
   handleSave: () => Promise<string | undefined | null>;
   isMetaValid: boolean;
   startInEditMode?: boolean;
+  isLoading?: boolean;
 }
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
@@ -52,7 +53,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
   yearlyLeagueId, setYearlyLeagueId, yearlyTeamIds, connect,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false,
+  handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false,
 }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -194,6 +195,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
       {picker && <ConnectPicker key={picker.kind} kind={picker.kind} left={picker.left} yearlyLeagueId={pathLeagueId} onSelect={handleConnect} onClose={closePicker} />}
 
       <VisualizerList 
+        isLoading={isLoading}
         tools={activeTools} 
         data={mergedVizData} 
         commonItemProps={commonItemProps}

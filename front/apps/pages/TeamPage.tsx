@@ -30,11 +30,11 @@ export default function TeamPage() {
   const { data, error, isLoading } = useLoad(id, loadTeam);
 
   return (<>
-    {data ? <TeamAnalysis key={data.ref.id} team={data} /> : <>
+    {data || isLoading ? <TeamAnalysis team={data ?? undefined} /> : <>
       <PageHeader title="팀" subTitle="" loading={false} error="" />
       <Div style={{ padding: '40px' }}>
         {error ? <StatusMessage title="팀을 불러오지 못했습니다." description={error} tone="error" />
-          : <StatusMessage title={isLoading ? '팀을 불러오는 중...' : '팀을 찾을 수 없습니다.'} />}
+          : <StatusMessage title="팀을 찾을 수 없습니다." />}
       </Div>
     </>}
     <PlayerPeek />
@@ -47,12 +47,13 @@ function describeLineup(team: TeamOverview, name: string, order: string[]) {
   return isUntouched ? '임시 라인업 · 타석이 많은 순서' : '임시 라인업 · 수정함';
 }
 
-function TeamAnalysis({ team }: { team: TeamOverview }) {
-  const { ref, players, lineups, defaultLineupId, draft } = team;
+/** 팀을 불러오는 동안에도 같은 화면을 유지해 탭이 다시 그려지지 않게 한다. */
+function TeamAnalysis({ team }: { team?: TeamOverview }) {
+  const { ref, defaultLineupId, draft } = team ?? {};
   const navigate = useNavigate();
-  const model = useLineupPageModel(defaultLineupId ?? 'new', draft ? `team:${ref.id}` : null, TOOL_OPTIONS, draft);
+  const lineupId = team ? defaultLineupId ?? 'new' : undefined;
+  const model = useLineupPageModel(lineupId, draft ? `team:${draft.yearlyTeamId}` : null, TOOL_OPTIONS, draft);
   const { handleSave, currentLineupPlayers, lineupName, lineupOrder } = model;
-  const trail = useMemo(() => [leagueCrumb(ref.league)], [ref]);
 
   const handleInlineSave = useCallback(async () => {
     try {
@@ -63,29 +64,28 @@ function TeamAnalysis({ team }: { team: TeamOverview }) {
     }
   }, [handleSave, navigate]);
 
-  const commonItemProps = useMemo<{ team: TeamPanelContext }>(() => ({ team: {
-    id: ref.id,
-    players,
-    otherLineups: lineups.filter((lineup) => lineup.id !== defaultLineupId),
+  const commonItemProps = useMemo<{ team: TeamPanelContext } | undefined>(() => team && ({ team: {
+    id: team.ref.id,
+    players: team.players,
+    otherLineups: team.lineups.filter((lineup) => lineup.id !== team.defaultLineupId),
     lineupLabel: describeLineup(team, lineupName, lineupOrder),
     battingOrder: currentLineupPlayers.map((player) => player.name),
-  } }), [currentLineupPlayers, defaultLineupId, lineupName, lineupOrder, lineups, players, ref.id, team]);
-
-  if (model.isLoading) return (<>
-    <PageHeader title={ref.name} trail={trail} subTitle={ref.id} loading={false} error="" />
-    <Div style={{ padding: '40px' }}><StatusMessage title="라인업을 불러오는 중..." /></Div>
-  </>);
+  } }), [currentLineupPlayers, lineupName, lineupOrder, team]);
+  const header = useMemo(() => ref
+    ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id }
+    : { title: '팀', trail: [], subTitle: '' }, [ref]);
 
   return (
     <LineupInfoPage
       {...model}
-      id={defaultLineupId ?? 'new'}
-      header={{ title: ref.name, trail, subTitle: ref.id }}
+      id={lineupId ?? 'new'}
+      header={header}
       storageKey="team-visualizer-layout"
       commonItemProps={commonItemProps}
       handleInlineSave={handleInlineSave}
       toolOptions={TOOL_OPTIONS}
       startInEditMode={model.isEditMode}
+      isLoading={!team || model.isLoading}
     />
   );
 }

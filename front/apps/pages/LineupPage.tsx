@@ -1,5 +1,3 @@
-import { PageHeader } from '../common/components/PageHeader';
-import { Div } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
@@ -37,44 +35,38 @@ const NewLineupPage: React.FC = () => {
 		}
 	}, [model.handleSave, navigate]);
 
-	const fallback = model.isLoading ? '불러오는 중...' : null;
-
-	return (<>
-		{fallback ? <>
-			<PageHeader title="라인업" subTitle="" loading={false} error="" />
-			<Div style={{ padding: '40px' }}>{fallback}</Div>
-		</> : (
-			<LineupInfoPage
-				id={pageId}
-				yearlyTeamId={model.yearlyTeamId}
-				lineupName={model.lineupName}
-				setLineupName={model.setLineupName}
-				selectedYear={model.selectedYear}
-				setSelectedYear={model.setSelectedYear}
-				availablePlayers={model.availablePlayers}
-				setAvailablePlayers={model.setAvailablePlayers}
-				currentLineupPlayers={model.currentLineupPlayers}
-				setCurrentLineupPlayers={model.setCurrentLineupPlayers}
-				lineupOrder={model.lineupOrder}
-				setLineupOrder={model.setLineupOrder}
-				lineupRunnerStats={model.lineupRunnerStats}
-				runnerProfiles={model.runnerProfiles}
-				setRunnerProfiles={model.setRunnerProfiles}
-				handleInlineSave={handleInlineSave}
-				isMetaValid={model.isMetaValid}
-				activeTools={model.activeTools}
-				setActiveTools={model.setActiveTools}
-				vizData={model.vizData}
-				analysisError={model.analysisError}
-				isAnalysisLoading={model.isAnalysisLoading}
-				isToolMenuOpen={model.isToolMenuOpen}
-				setIsToolMenuOpen={model.setIsToolMenuOpen}
-				addTool={model.addTool}
-				toolOptions={TOOL_OPTIONS}
-				startInEditMode={model.isEditMode}
-			/>
-		)}
-	</>);
+	return (
+		<LineupInfoPage
+			id={pageId}
+			yearlyTeamId={model.yearlyTeamId}
+			lineupName={model.lineupName}
+			setLineupName={model.setLineupName}
+			selectedYear={model.selectedYear}
+			setSelectedYear={model.setSelectedYear}
+			availablePlayers={model.availablePlayers}
+			setAvailablePlayers={model.setAvailablePlayers}
+			currentLineupPlayers={model.currentLineupPlayers}
+			setCurrentLineupPlayers={model.setCurrentLineupPlayers}
+			lineupOrder={model.lineupOrder}
+			setLineupOrder={model.setLineupOrder}
+			lineupRunnerStats={model.lineupRunnerStats}
+			runnerProfiles={model.runnerProfiles}
+			setRunnerProfiles={model.setRunnerProfiles}
+			handleInlineSave={handleInlineSave}
+			isMetaValid={model.isMetaValid}
+			activeTools={model.activeTools}
+			setActiveTools={model.setActiveTools}
+			vizData={model.vizData}
+			analysisError={model.analysisError}
+			isAnalysisLoading={model.isAnalysisLoading}
+			isToolMenuOpen={model.isToolMenuOpen}
+			setIsToolMenuOpen={model.setIsToolMenuOpen}
+			addTool={model.addTool}
+			toolOptions={TOOL_OPTIONS}
+			startInEditMode={model.isEditMode}
+			isLoading={model.isLoading}
+		/>
+	);
 };
 
 export default NewLineupPage;

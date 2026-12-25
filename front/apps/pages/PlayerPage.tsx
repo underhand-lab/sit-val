@@ -17,7 +17,7 @@ const PlayerPage: React.FC = () => {
   const pageId = id || 'new';
   const model = usePlayerPageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
 
-  const fallback = model.isLoading ? '불러오는 중...' : pageId !== 'new' && !model.playerYearlyStats ? '404 - 선수를 찾을 수 없습니다.' : null;
+  const fallback = !model.isLoading && pageId !== 'new' && !model.playerYearlyStats ? '404 - 선수를 찾을 수 없습니다.' : null;
 
   return (<>
     {fallback ? <>
@@ -53,6 +53,7 @@ const PlayerPage: React.FC = () => {
         handleSave={model.handleSave}
         isMetaValid={model.isMetaValid}
         startInEditMode={model.isEditMode}
+        isLoading={model.isLoading}
       />
     )}
   </>);
