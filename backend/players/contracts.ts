@@ -5,6 +5,7 @@ export type PlayerApiArgs = {
   search: { query: string };
   getYearlyPlayerData: { playerId: string; year: number };
   getPlayersWithYearlyStats: { year: number };
+  getPlayersByLeague: { yearlyLeagueId: string };
   getAllYearlyPlayersWithNames: Record<string, never>;
   getRecentYearlyPlayersWithNames: { limit?: number };
   getMyYearlyPlayersWithNames: { limit?: number };

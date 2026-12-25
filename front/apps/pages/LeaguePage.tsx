@@ -13,15 +13,23 @@ import RE24Visualizer from '@front/apps/features/league/components/RE24Visualize
 import { useLeaguePageModel } from './hooks/useLeaguePageModel';
 import LeagueInfoPage from './league/LeagueInfoPage';
 import LeagueSearchPage from './league/LeagueSearchPage';
+import { introducePanelTools } from '../features/hierarchy/introducePanelTools';
+import LeaguePlayers from '../features/hierarchy/LeaguePlayers';
+import LeagueTeams from '../features/hierarchy/LeagueTeams';
+import { PlayerPeek } from '../features/hierarchy/PlayerPeek';
 import { PageToolOption } from './types/pageTools';
 
 const TOOL_OPTIONS: PageToolOption[] = [
 	{ type: 'league-info', name: '리그 정보', Component: LeagueVisualizer },
+	{ type: 'league-teams', name: '팀', Component: LeagueTeams },
+	{ type: 'league-players', name: '선수', Component: LeaguePlayers },
 	{ type: 'league-re24', name: 'RE24', Component: RE24Visualizer },
 	{ type: 'league-big-inning', name: '득점 확률', Component: LeagueBigInningVisualizer },
 	{ type: 'league-run-value', name: '타구 가치', Component: RunValueVisualizer },
 	{ type: 'league-personal', name: '개인 가치', Component: PersonalVisualizer },
 ];
+
+introducePanelTools('league-visualizer-layout', TOOL_OPTIONS.filter(({ type }) => ['league-teams', 'league-players'].includes(type)));
 
 function LeaguePage() {
 	const [searchParams] = useSearchParams();
@@ -63,6 +71,7 @@ function LeaguePage() {
 				onSearch={() => setIsSearchOpen(true)}
 			/>
 		)}
+		<PlayerPeek />
 	</>);
 }
 

@@ -9,6 +9,8 @@ import { RunnerAbilityInput } from '../../features/visualizer/components/RunnerA
 import { BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
+import { db } from '../../services/db';
+import { useLoad } from '../../features/hierarchy/useLoad';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 
 interface LeagueInfoPageProps {
@@ -43,6 +45,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch
 }) => {
 	const navigate = useNavigate();
+	const { data: league } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef);
 	const handleEditorSave = React.useCallback(async () => {
 		try {
 			const savedId = await handleSave();
@@ -82,8 +85,9 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	);
 
 	const commonItemProps = React.useMemo(() => ({
-		batterStats: new BatterStats(leagueBatterStats)
-	}), [leagueBatterStats]);
+		batterStats: new BatterStats(leagueBatterStats),
+		yearlyLeagueId: id === 'new' ? undefined : id,
+	}), [id, leagueBatterStats]);
 
 	React.useEffect(() => {
 		if (!startInEditMode) return;
@@ -107,7 +111,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={`${leagueIdInput} (${selectedYear})`}
+				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}

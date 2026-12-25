@@ -2,15 +2,19 @@ import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { analysisNavigationSlotId, analysisSearchSlotId } from './Navigation';
 import { AnalysisStatus } from './AnalysisStatus';
-import { H3 } from '@shared/bridges/UIBridge';
+import { Breadcrumb } from '../../features/hierarchy/Breadcrumb';
+import type { Crumb } from '../../features/hierarchy/trail';
 
 interface PageHeaderProps {
   title: string;
+  trail?: Crumb[];
   subTitle: string;
   loading: boolean;
   error: string;
   onSearch: () => void;
 }
+
+const NO_TRAIL: Crumb[] = [];
 
 function CopyId({ id }: { id: string }) {
   const [message, setMessage] = useState('');
@@ -49,7 +53,7 @@ function CopyId({ id }: { id: string }) {
   );
 }
 
-export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHeaderProps) {
+export function PageHeader({ title, trail = NO_TRAIL, subTitle, loading, error, onSearch }: PageHeaderProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -73,7 +77,7 @@ export function PageHeader({ title, subTitle, loading, error, onSearch }: PageHe
           <path d="m16 16 4.5 4.5" />
         </svg>
       </button>
-      <H3 title={title} style={{ margin: 0, fontSize: 15, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'start' }}>{title}</H3>
+      <Breadcrumb trail={trail} title={title} />
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />
     </div>,

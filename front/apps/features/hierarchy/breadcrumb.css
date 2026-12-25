@@ -1,0 +1,42 @@
+.breadcrumb {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.breadcrumb::-webkit-scrollbar {
+  display: none;
+}
+
+.breadcrumb ol {
+  display: flex;
+  width: max-content;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+.breadcrumb li {
+  margin: 0;
+}
+
+.breadcrumb li + li::before {
+  content: "/";
+  margin-inline: 6px;
+  opacity: 0.5;
+}
+
+.breadcrumb a {
+  opacity: 0.7;
+}
+
+.breadcrumb a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.breadcrumb [aria-current] {
+  font-weight: bold;
+}

@@ -16,6 +16,7 @@ export interface PlayerDataProvider {
   search(query: string): Promise<PlayerSearchResult>;
   getYearlyPlayerData(playerId: string, year: number): Promise<YearlyPlayerData | null>;
   getPlayersWithYearlyStats(year: number): Promise<NamedYearlyPlayer[]>;
+  getPlayersByLeague(yearlyLeagueId: string): Promise<NamedYearlyPlayer[]>;
   getAllYearlyPlayersWithNames(): Promise<NamedYearlyPlayer[]>;
   getRecentYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;
   getMyYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;

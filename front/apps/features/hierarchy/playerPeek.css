@@ -1,0 +1,46 @@
+.player-peek {
+  position: fixed;
+  inset: 52px 0 0 auto;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  box-sizing: border-box;
+  border-inline-start: 1px solid var(--panel-border);
+  background: var(--panel-background);
+  color: var(--panel-text);
+  outline: none;
+}
+
+.player-peek-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+}
+
+.player-peek-header .breadcrumb {
+  flex: 1;
+}
+
+.player-peek-open {
+  flex-shrink: 0;
+  color: var(--panel-primary);
+}
+
+.player-peek-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.player-peek-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+}

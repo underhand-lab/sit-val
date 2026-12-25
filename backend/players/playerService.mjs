@@ -178,6 +178,11 @@ export async function handlePlayerOperation(client, operation, args = {}, access
       const seasons = await rows(client.from('player_seasons').select('*').eq('year', args.year));
       return related(client, seasons);
     }
+    case 'getPlayersByLeague': {
+      const seasons = await allRows((from, to) => client.from('player_seasons').select('*')
+        .eq('league_season_id', args.yearlyLeagueId).order('id').range(from, to));
+      return related(client, seasons);
+    }
     case 'getAllYearlyPlayersWithNames': {
       const seasons = await allRows((from, to) => client.from('player_seasons').select('*')
         .order('year', { ascending: false }).order('id').range(from, to));

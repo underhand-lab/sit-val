@@ -6,7 +6,9 @@ import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats
 import type { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { pickTeamId } from '../../features/hierarchy/trail';
+import { useTrail } from '../../features/hierarchy/useTrail';
 import { PageHeader } from '../../common/components/PageHeader';
 import { db } from '../../services/db';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
@@ -51,6 +53,10 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, onSearch,
 }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const savedInfo = id === 'new' ? null : playerInfo;
+  const trail = useTrail(savedInfo?.yearlyLeagueId, pickTeamId(savedInfo?.yearlyTeamIds ?? [], searchParams.get('team')));
+  const displayName = playerName || playerInfo?.name || '';
   const [yearlyLeagues, setYearlyLeagues] = useState<YearlyLeague[]>([]);
 
   const handleEditorSave = useCallback(async () => {
@@ -166,7 +172,8 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   return (
     <Div id="wrapper">
       <PageHeader 
-        title={`${playerName || playerInfo?.name || ''} (${selectedYear})`} 
+        title={trail.length ? displayName : `${displayName} (${selectedYear})`}
+        trail={trail}
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}
         error={analysisError}

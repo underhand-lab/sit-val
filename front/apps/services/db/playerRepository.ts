@@ -41,6 +41,10 @@ export const playerRepository = {
     return result;
   },
 
+  getPlayersByLeague(yearlyLeagueId: string) {
+    return getPlayerDataProvider().getPlayersByLeague(yearlyLeagueId);
+  },
+
   getRecentYearlyPlayersWithNames(limit = 5) {
     return getPlayerDataProvider().getRecentYearlyPlayersWithNames(limit);
   },

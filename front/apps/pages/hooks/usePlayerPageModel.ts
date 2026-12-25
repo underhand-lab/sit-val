@@ -1,6 +1,6 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
-import * as Calc from '@sit-val/lib/sabermetrics/calc';
+import { buildPlayerVizData, type PlayerVizData } from '../../features/player/playerVizData';
 import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
@@ -27,7 +27,6 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
 
 const INITIAL_YEAR = 2024;
 
-export type PlayerVizData = [RECalculationResult, Calc.WOBAWeights, number, number, number] | null;
 type YearlyPlayerWithName = YearlyPlayer & { name?: string };
 interface PendingPlayerEdit {
   playerName: string;
@@ -147,11 +146,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
 
   const vizData = useMemo<PlayerVizData>(() => {
     if (!leagueAnalysis || leagueAnalysis.league !== leagueData || leagueData.id !== yearlyLeagueId) return null;
-    const { result: analysisResult } = leagueAnalysis;
-    const lgBatter = new BatterStats(leagueData.stats);
-    const weights = Calc.calculateWeightedRunValue(lgBatter, analysisResult.runValue);
-    const lgWobaRaw = Calc.calculateCustomWOBA(weights, lgBatter);
-    return [analysisResult, weights, lgWobaRaw, 0.33 / lgWobaRaw, Calc.calculateLeagueRunPerPA(analysisResult.R[0], lgBatter)];
+    return buildPlayerVizData(leagueAnalysis.result, leagueData.stats);
   }, [leagueAnalysis, leagueData, yearlyLeagueId]);
 
   const addTool = useCallback((option: PageToolOption) => {

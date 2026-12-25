@@ -180,6 +180,12 @@ export const lineupRepository = {
     return result;
   },
 
+  async getLineupsByTeam(yearlyTeamId: string) {
+    const { data, error } = await supabase.from('lineups').select('*').eq('team_season_id', yearlyTeamId).order('name');
+    if (error) throw error;
+    return mapLineupRows(data || []);
+  },
+
   async getRecentYearlyLineups(limit = 5) {
     const { data, error } = await supabase
       .from('lineups')

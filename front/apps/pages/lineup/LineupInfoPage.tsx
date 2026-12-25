@@ -7,10 +7,12 @@ import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
+import { useTrail } from '../../features/hierarchy/useTrail';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
 interface LineupInfoPageProps {
 	id: string;
+	yearlyTeamId?: string;
 	lineupName: string;
 	setLineupName: (val: string) => void;
 	selectedYear: number;
@@ -40,13 +42,14 @@ interface LineupInfoPageProps {
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
-	id, lineupName, setLineupName, selectedYear, setSelectedYear,
+	id, yearlyTeamId, lineupName, setLineupName, selectedYear, setSelectedYear,
 	availablePlayers, setAvailablePlayers, currentLineupPlayers, setCurrentLineupPlayers,
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	startInEditMode = false, onSearch
 }) => {
+	const trail = useTrail(undefined, yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
 		return [
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
@@ -88,7 +91,8 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={`${lineupName} (${selectedYear})`}
+				title={trail.length ? lineupName : `${lineupName} (${selectedYear})`}
+				trail={trail}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}

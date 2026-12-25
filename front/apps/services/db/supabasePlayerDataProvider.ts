@@ -144,6 +144,11 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     return relate(await rows(supabase.from('player_seasons').select('*').eq('year', year)));
   },
 
+  async getPlayersByLeague(yearlyLeagueId) {
+    return relate(await allRows((from, to) => supabase.from('player_seasons').select('*')
+      .eq('league_season_id', yearlyLeagueId).order('id').range(from, to)));
+  },
+
   async getAllYearlyPlayersWithNames() {
     return relate(await allRows((from, to) => supabase.from('player_seasons').select('*')
       .order('year', { ascending: false }).order('id').range(from, to)));

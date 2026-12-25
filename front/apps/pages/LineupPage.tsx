@@ -50,6 +50,7 @@ const NewLineupPage: React.FC = () => {
 		</> : (
 			<LineupInfoPage
 				id={pageId}
+				yearlyTeamId={model.yearlyTeamId}
 				lineupName={model.lineupName}
 				setLineupName={model.setLineupName}
 				selectedYear={model.selectedYear}

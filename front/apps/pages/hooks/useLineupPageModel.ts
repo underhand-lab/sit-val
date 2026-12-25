@@ -70,6 +70,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [lineupOrder, setLineupOrder] = useState<string[]>([]);
   const [lineupName, setLineupName] = useState(INITIAL_LINEUP_NAME);
   const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
+  const [yearlyTeamId, setYearlyTeamId] = useState<string>();
   const [isEditMode, setIsEditMode] = useState(false);
   const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
   const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
@@ -105,6 +106,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
 
       const data = targetId ? await db.getYearlyLineupById(targetId) : null;
       if (!active) return;
+      setYearlyTeamId(id === 'new' ? undefined : data?.yearlyTeamId);
       const pendingData = readPendingEdit<PendingLineupEdit>('pending_lineup_edit', pendingEditTarget(id, fromId));
       const lineupPlayers = await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []);
       if (!active) return;
@@ -232,6 +234,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
 
   return {
     isLoading,
+    yearlyTeamId,
     activeTools,
     setActiveTools,
     vizData,
