@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-const PAGE_PARAM = 'page';
+export const PAGE_PARAM = 'page';
 const QUERY_PARAM = 'q';
 
 /** 목록의 검색어와 쪽을 주소에 담아, 상세 화면에서 돌아와도 보던 자리가 유지되게 한다. */

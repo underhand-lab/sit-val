@@ -208,6 +208,106 @@ table {
   border-bottom: 0;
 }
 
+.fixed-table-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: max(100%, 320px);
+}
+
+.fixed-table-layout > * {
+  flex-shrink: 0;
+}
+
+.fixed-table-layout > .fixed-table {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.fixed-table {
+  isolation: isolate;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
+  border-radius: 10px;
+}
+
+.fixed-table > table {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  table-layout: auto;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.fixed-table th,
+.fixed-table td {
+  white-space: nowrap;
+  border-top: 0;
+  border-left: 0;
+}
+
+.fixed-table tr > :last-child {
+  border-right: 0;
+}
+
+.fixed-table tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.fixed-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.fixed-table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.fixed-table tbody td:first-child {
+  max-width: 160px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background-color: var(--panel-box);
+}
+
+.fixed-table thead th:first-child {
+  z-index: 3;
+}
+
+.fixed-table .sortable-label {
+  padding: 0;
+}
+
+.sortable-label > button {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sortable-label > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.sortable-label > button > span {
+  position: absolute;
+  right: 5px;
+  font-size: 10px;
+}
+
 th,
 td {
   border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);

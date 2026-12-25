@@ -1,18 +1,38 @@
 import { useMemo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { InputText } from '@shared/bridges/UIBridge';
-import { TableScrollFade } from '@sit-val/components/TableScrollFade';
+import { FixedTable } from '@sit-val/components/FixedTable';
 import { BatterStats } from '@sit-val/types/BatterStats';
 import { calculateBasicStats } from '../../common/api/baseball';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { matchesWords } from '../../common/utils/hangulMatch';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { Pagination } from './Pagination';
+import { SortableHead } from './SortableHead';
 import { playerPath } from './trail';
 import { useListParams } from './useListParams';
 import { usePlayerPeek } from './usePlayerPeek';
+import { sortItems, useSortParam, type SortColumn } from './useSortParam';
 
 const PAGE_SIZE = 20;
+
+interface PlayerRow {
+  player: NamedYearlyPlayer;
+  basic: ReturnType<typeof calculateBasicStats>;
+}
+
+const NAME_COLUMN: SortColumn<PlayerRow> = { key: 'name', label: '선수', value: ({ player }) => player.name };
+const TEAM_COLUMN: SortColumn<PlayerRow> = { key: 'team', label: '팀', value: ({ player }) => player.teamNames?.join(', ') ?? '' };
+const STAT_COLUMNS: SortColumn<PlayerRow>[] = [
+  { key: 'pa', label: '타석', value: ({ basic }) => basic.pa },
+  { key: 'hr', label: '홈런', value: ({ player }) => player.stats.hr || 0 },
+  { key: 'avg', label: '타율', value: ({ basic }) => basic.avg },
+  { key: 'obp', label: '출루율', value: ({ basic }) => basic.obp },
+  { key: 'slg', label: '장타율', value: ({ basic }) => basic.slg },
+  { key: 'ops', label: 'OPS', value: ({ basic }) => basic.ops },
+];
+const PLAYER_COLUMNS = [NAME_COLUMN, ...STAT_COLUMNS];
+const PLAYER_TEAM_COLUMNS = [NAME_COLUMN, TEAM_COLUMN, ...STAT_COLUMNS];
 
 interface PlayerTableProps {
   players: NamedYearlyPlayer[];
@@ -24,14 +44,16 @@ interface PlayerTableProps {
 export function PlayerTable({ players, teamId, showTeam = false }: PlayerTableProps) {
   const peek = usePlayerPeek();
   const { query, page: requestedPage, setQuery, setPage } = useListParams();
+  const columns = showTeam ? PLAYER_TEAM_COLUMNS : PLAYER_COLUMNS;
+  const { sort, toggle } = useSortParam('sort', columns, { key: 'pa', descending: true });
   const items = useMemo(() => players
     .map((player) => ({ player, basic: calculateBasicStats(new BatterStats(player.stats)) }))
     .sort((a, b) => b.basic.pa - a.basic.pa || a.player.name.localeCompare(b.player.name)), [players]);
   const found = useMemo(() => items.filter(({ player }) =>
     matchesWords([player.name, ...(showTeam ? player.teamNames ?? [] : [])].join(' '), query)), [items, query, showTeam]);
+  const sorted = useMemo(() => sortItems(found, columns, sort), [found, columns, sort?.key, sort?.descending]);
   const pageCount = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
-  const labels = ['선수', ...(showTeam ? ['팀'] : []), '타석', '홈런', '타율', '출루율', '장타율', 'OPS'];
   const searchLabel = showTeam ? '선수 이름 또는 팀 검색' : '선수 이름 검색';
 
   const openPeek = (event: MouseEvent, playerId: string) => {
@@ -41,25 +63,23 @@ export function PlayerTable({ players, teamId, showTeam = false }: PlayerTablePr
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px' }}>
+    <div className="fixed-table-layout">
       <InputText value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchLabel} aria-label={searchLabel} />
-      {found.length === 0 ? <StatusMessage title="찾는 선수가 없습니다." /> : <div>
-        <TableScrollFade>
-          <table style={{ margin: 0 }}>
-            <thead><tr>{labels.map((label) => <th key={label}>{label}</th>)}</tr></thead>
-            <tbody>{found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ player, basic }) => (
-              <tr key={player.id}>
-                <td><Link to={playerPath(player.id, teamId)} onClick={(event) => openPeek(event, player.id)} style={{ color: 'var(--panel-primary)' }}>{player.name}</Link></td>
-                {showTeam && <td>{player.teamNames?.join(', ') || '—'}</td>}
-                <td>{basic.pa}</td>
-                <td>{player.stats.hr}</td>
-                {[basic.avg, basic.obp, basic.slg, basic.ops].map((value, index) => <td key={index}>{value.toFixed(3)}</td>)}
-              </tr>
-            ))}</tbody>
-          </table>
-        </TableScrollFade>
+      {found.length === 0 ? <StatusMessage title="찾는 선수가 없습니다." /> : <>
+        <FixedTable resetKey={`${query}|${page}|${sort?.key}.${sort?.descending}`}>
+          <SortableHead columns={columns} sort={sort} onToggle={(column) => toggle(column, items[0])} />
+          <tbody>{sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ player, basic }) => (
+            <tr key={player.id}>
+              <td><Link to={playerPath(player.id, teamId)} onClick={(event) => openPeek(event, player.id)} style={{ color: 'var(--panel-primary)' }}>{player.name}</Link></td>
+              {showTeam && <td>{player.teamNames?.join(', ') || '—'}</td>}
+              <td>{basic.pa}</td>
+              <td>{player.stats.hr}</td>
+              {[basic.avg, basic.obp, basic.slg, basic.ops].map((value, index) => <td key={index}>{value.toFixed(3)}</td>)}
+            </tr>
+          ))}</tbody>
+        </FixedTable>
         <Pagination page={page} pageCount={pageCount} onChange={setPage} />
-      </div>}
+      </>}
     </div>
   );
 }
