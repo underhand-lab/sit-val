@@ -4,7 +4,7 @@ import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchy
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { readAnalysisEdits } from '../../services/recentAnalysisEdits';
-import { leaguePath, lineupPath, playerPath, teamPath } from '../hierarchy/trail';
+import { leaguePath, lineupPath, playerPath, teamParentLabel, teamPath } from '../hierarchy/trail';
 
 const KINDS = ['리그', '팀', '선수', '라인업'] as const;
 const RESULT_LIMIT = 30;
@@ -40,7 +40,7 @@ export function buildSearchIndex({ leagues, teams, players, lineups }: SearchSou
   const teamNames = new Map(teams.map((team) => [team.id, team.name]));
   const items: SearchItem[] = [
     ...leagues.map(({ id, name, year }) => ({ id, kind: '리그' as const, name, year, parent: '', to: leaguePath(id) })),
-    ...teams.map(({ id, name, year, league }) => ({ id, kind: '팀' as const, name, year, parent: league.name, to: teamPath(id) })),
+    ...teams.map((team) => ({ id: team.id, kind: '팀' as const, name: team.name, year: team.year, parent: teamParentLabel(team), to: teamPath(team.id) })),
     ...players.map(({ id, name, year }) => ({ id, kind: '선수' as const, name, year, parent: affiliations.get(id) ?? '', to: playerPath(id) })),
     ...lineups.map(({ id, name, year, yearlyTeamId }) => ({ id, kind: '라인업' as const, name, year, parent: teamNames.get(yearlyTeamId ?? '') ?? '', to: lineupPath(id) })),
   ];
@@ -80,6 +80,7 @@ export function suggestItems(index: IndexedItem[]) {
   const byPath = new Map(items.map((item) => [item.to, item]));
   const recent = [
     ...readAnalysisEdits('/league').map((id, order) => ({ order, item: byPath.get(leaguePath(id)) })),
+    ...readAnalysisEdits('/team').map((id, order) => ({ order, item: byPath.get(teamPath(id)) })),
     ...readAnalysisEdits('/player').map((id, order) => ({ order, item: byPath.get(playerPath(id)) })),
     ...readAnalysisEdits('/lineup').map((id, order) => ({ order, item: byPath.get(lineupPath(id)) })),
   ].filter((entry): entry is { order: number; item: SearchItem } => Boolean(entry.item))

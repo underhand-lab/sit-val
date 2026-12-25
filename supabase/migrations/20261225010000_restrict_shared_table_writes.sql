@@ -53,6 +53,7 @@ with check ((select auth.uid()) = creator_id);
 
 drop policy "authenticated write player team seasons" on public.player_team_seasons;
 
+-- 선수를 만든 사람은 소속을, 팀을 만든 사람은 자기 팀의 선수 목록을 바꿀 수 있다.
 create policy "owner write player team seasons"
 on public.player_team_seasons
 for all
@@ -60,10 +61,16 @@ to authenticated
 using (exists (
   select 1 from public.player_seasons s
   where s.id = player_season_id and s.creator_id = (select auth.uid())
+) or exists (
+  select 1 from public.team_seasons t
+  where t.id = team_season_id and t.creator_id = (select auth.uid())
 ))
 with check (exists (
   select 1 from public.player_seasons s
   where s.id = player_season_id and s.creator_id = (select auth.uid())
+) or exists (
+  select 1 from public.team_seasons t
+  where t.id = team_season_id and t.creator_id = (select auth.uid())
 ));
 
 drop policy "authenticated write lineup slots" on public.lineup_slots;

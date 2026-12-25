@@ -51,6 +51,8 @@ export interface YearlyPlayer {
   playerId: string;
   name?: string;
   yearlyTeamIds: string[];
+  /** 이 선수를 넣은 모든 팀. 소속이 아닌 팀도 포함한다. */
+  rosterTeamIds?: string[];
   year: number;
   yearlyLeagueId?: string;
   stats: ExtendedBatterStats;

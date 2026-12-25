@@ -37,7 +37,7 @@ function PeekPanel({ playerId, enteredFrom, onClose }: { playerId: string; enter
   const openerRef = useRef(document.activeElement);
   const { data: player, error, isLoading } = useLoad(playerId, db.getYearlyPlayerById);
   const { data: league, error: leagueError } = useLoad(player?.yearlyLeagueId, loadLeagueAnalysis);
-  const teamId = pickTeamId(player?.yearlyTeamIds ?? [], enteredFrom);
+  const teamId = pickTeamId(player?.yearlyTeamIds ?? [], enteredFrom, player?.rosterTeamIds);
   const trail = useTrail(player?.yearlyLeagueId, teamId);
 
   const handleClose = useCallback(() => {

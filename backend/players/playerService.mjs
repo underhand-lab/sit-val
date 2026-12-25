@@ -18,7 +18,7 @@ function pickBatterStats(stats) {
   return Object.fromEntries(BATTER_KEYS.flatMap((key) => key in source ? [[key, source[key]]] : []));
 }
 
-function mapPlayerSeason(row, name, teamIds = [], teamNames = []) {
+function mapPlayerSeason(row, name, teamIds = [], teamNames = [], rosterTeamIds = teamIds) {
   const item = transformBatterStats(row);
   if (!item) return null;
   return {
@@ -26,6 +26,7 @@ function mapPlayerSeason(row, name, teamIds = [], teamNames = []) {
     playerId: item.player_id,
     name: name || item.name || '알 수 없음',
     yearlyTeamIds: teamIds,
+    rosterTeamIds,
     teamNames,
     year: item.year,
     yearlyLeagueId: item.league_season_id,
@@ -63,15 +64,17 @@ async function byIds(client, table, column, ids, fields) {
 async function related(client, seasons) {
   const [players, teams] = await Promise.all([
     byIds(client, 'players', 'id', seasons.map((row) => row.player_id), 'id, name'),
-    byIds(client, 'player_team_seasons', 'player_season_id', seasons.map((row) => row.id), 'player_season_id, team_season_id, team_seasons(teams(name))'),
+    byIds(client, 'player_team_seasons', 'player_season_id', seasons.map((row) => row.id), 'id, player_season_id, team_season_id, team_seasons(creator_id, teams(name))'),
   ]);
   const names = new Map(players.map((player) => [player.id, player.name]));
   const links = new Map();
   teams.forEach((link) => links.set(link.player_season_id, [...(links.get(link.player_season_id) || []), link]));
   return seasons.map((row) => {
-    const own = links.get(row.id) || [];
+    const linked = links.get(row.id) || [];
+    const own = linked.filter((link) => !link.id.startsWith('roster-')
+      || (row.creator_id && link.team_seasons?.creator_id === row.creator_id));
     return mapPlayerSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
-      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean));
+      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean), linked.map((link) => link.team_season_id));
   }).filter(Boolean);
 }
 
@@ -130,13 +133,15 @@ export async function handlePlayerOperation(client, operation, args = {}, access
       if (error?.code === '23505') throw new Error('같은 선수와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꾸거나 이름을 바꿔 새 선수로 저장해주세요.');
       if (error) throw error;
       if (renamed && !splitPlayer) await savePlayerName();
-      const { error: deleteError } = await client.from('player_team_seasons').delete().eq('player_season_id', targetId);
+      const { error: deleteError } = await client.from('player_team_seasons').delete()
+        .eq('player_season_id', targetId).not('id', 'like', 'roster-%');
       if (deleteError) throw deleteError;
       if (yearlyTeamIds.length) {
         const links = yearlyTeamIds.map((teamSeasonId, index) => ({
           id: `${targetId}-${index}`, player_season_id: targetId, team_season_id: teamSeasonId,
         }));
-        const { error: insertError } = await client.from('player_team_seasons').insert(links);
+        const { error: insertError } = await client.from('player_team_seasons')
+          .upsert(links, { onConflict: 'player_season_id,team_season_id' });
         if (insertError) throw insertError;
       }
       return { mode: ownsExisting ? 'modify' : 'fork', id: targetId };

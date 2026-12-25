@@ -18,7 +18,7 @@ export default function LeagueTeams({ yearlyLeagueId }: { yearlyLeagueId?: strin
         <thead><tr><th>팀</th><th>선수</th><th>라인업</th></tr></thead>
         <tbody>{teams.map((team) => (
           <tr key={team.id}>
-            <td><Link to={teamPath(team.id)} style={{ color: 'var(--panel-primary)' }}>{team.name}</Link></td>
+            <td><Link to={teamPath(team.id)} style={{ color: 'var(--panel-primary)' }}>{team.name}</Link>{team.creatorId && ' (사용자 팀)'}</td>
             <td>{team.playerCount}</td>
             <td>{team.lineupCount}</td>
           </tr>

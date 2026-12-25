@@ -3,16 +3,18 @@ import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { pickBatterStats, transformBatterStats } from './mappers';
 import { allRows, rows, rowsByIds } from './pagedRows';
+import { isOwnAffiliation, ROSTER_LINK_PATTERN } from './rosterLink';
 import { toSaveError } from './saveError';
 import type { NamedYearlyPlayer, PlayerDataProvider, PlayerSaveData } from './playerDataProvider';
 
-const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = [], teamNames: string[] = []): NamedYearlyPlayer => {
+const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = [], teamNames: string[] = [], rosterTeamIds: string[] = teamIds): NamedYearlyPlayer => {
   const transformed = transformBatterStats(row)!;
   return {
     id: transformed.id,
     playerId: transformed.player_id,
     name: name || transformed.name || '알 수 없음',
     yearlyTeamIds: teamIds,
+    rosterTeamIds,
     teamNames,
     year: transformed.year,
     yearlyLeagueId: transformed.league_season_id,
@@ -29,15 +31,16 @@ async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer
   const [players, links] = await Promise.all([
     rowsByIds(ids, (chunk) => supabase.from('players').select('id, name').in('id', chunk)),
     rowsByIds<Record<string, any>>(seasonIds, (chunk) => supabase.from('player_team_seasons')
-      .select('player_season_id, team_season_id, team_seasons(teams(name))').in('player_season_id', chunk)),
+      .select('id, player_season_id, team_season_id, team_seasons(creator_id, teams(name))').in('player_season_id', chunk)),
   ]);
   const names = new Map(players.map((item) => [item.id, item.name]));
   const teams = new Map<string, Record<string, any>[]>();
   links.forEach((link) => teams.set(link.player_season_id, [...(teams.get(link.player_season_id) || []), link]));
   return seasons.map((row) => {
-    const own = teams.get(row.id) || [];
+    const linked = teams.get(row.id) || [];
+    const own = linked.filter((link) => isOwnAffiliation(link, row.creator_id));
     return mapSeason(row, names.get(row.player_id), own.map((link) => link.team_season_id),
-      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean));
+      own.map((link) => link.team_seasons?.teams?.name).filter(Boolean), linked.map((link) => link.team_season_id));
   });
 }
 
@@ -92,13 +95,15 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     const { error } = await write;
     if (error) throw toSaveError(error, DUPLICATE_PLAYER_MESSAGE);
     if (renamed && !splitPlayer) await savePlayerName();
-    const { error: deleteError } = await supabase.from('player_team_seasons').delete().eq('player_season_id', targetId);
+    const { error: deleteError } = await supabase.from('player_team_seasons').delete()
+      .eq('player_season_id', targetId).not('id', 'like', ROSTER_LINK_PATTERN);
     if (deleteError) throw deleteError;
     if (yearlyTeamIds.length) {
       const links = yearlyTeamIds.map((teamSeasonId, index) => ({
         id: `${targetId}-${index}`, player_season_id: targetId, team_season_id: teamSeasonId,
       }));
-      const { error: insertError } = await supabase.from('player_team_seasons').insert(links);
+      const { error: insertError } = await supabase.from('player_team_seasons')
+        .upsert(links, { onConflict: 'player_season_id,team_season_id' });
       if (insertError) throw insertError;
     }
     return { mode: ownsExisting ? 'modify' : 'fork', id: targetId };

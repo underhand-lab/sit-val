@@ -1,6 +1,5 @@
 import { supabase } from '../supabaseClient';
 import { cacheStore } from './cache';
-import { authRepository } from './authRepository';
 import { allRows, rows } from './pagedRows';
 
 export interface YearlyLeagueRef {
@@ -15,12 +14,15 @@ export interface YearlyTeamRef {
   teamId: string;
   name: string;
   year: number;
+  /** 공용 팀은 비어 있다. */
+  creatorId: string;
   league: YearlyLeagueRef;
 }
 
 export interface YearlyTeamSummary {
   id: string;
   name: string;
+  creatorId: string;
   playerCount: number;
   lineupCount: number;
 }
@@ -31,10 +33,11 @@ const mapLeague = (row: Record<string, any>): YearlyLeagueRef => ({
   id: row.id, leagueId: row.league_id, name: row.leagues?.name ?? row.league_id, year: row.year,
 });
 
-const TEAM_COLUMNS = `id, team_id, year, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
+const TEAM_COLUMNS = `id, team_id, year, creator_id, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
 
 const mapTeam = (row: Record<string, any>): YearlyTeamRef => ({
-  id: row.id, teamId: row.team_id, name: row.teams?.name ?? row.team_id, year: row.year, league: mapLeague(row.league_seasons),
+  id: row.id, teamId: row.team_id, name: row.teams?.name ?? row.team_id, year: row.year,
+  creatorId: row.creator_id ?? '', league: mapLeague(row.league_seasons),
 });
 
 const cached = async <T>(key: string, load: () => Promise<T | null>): Promise<T | null> => {
@@ -77,35 +80,16 @@ export const hierarchyRepository = {
     return result;
   },
 
-  async createYearlyTeam(name: string, yearlyLeagueId: string): Promise<YearlyTeamRef> {
-    const user = await authRepository.getCurrentUser();
-    if (!user) throw new Error('팀을 추가하려면 로그인해주세요.');
-    const league = await hierarchyRepository.getYearlyLeagueRef(yearlyLeagueId);
-    if (!league) throw new Error('팀을 추가할 리그를 찾을 수 없습니다.');
-
-    const teamId = `team-${crypto.randomUUID()}`;
-    const { error } = await supabase.from('teams').insert([{ id: teamId, code: teamId, name }]);
-    if (error) throw new Error(error.message);
-    const id = `${teamId}-${league.year}`;
-    const { error: seasonError } = await supabase.from('team_seasons')
-      .insert([{ id, team_id: teamId, league_season_id: league.id, year: league.year, creator_id: user.id }]);
-    if (seasonError) {
-      await supabase.from('teams').delete().eq('id', teamId);
-      throw new Error(seasonError.message);
-    }
-    cacheStore.clear('allYearlyTeamRefs');
-    return { id, teamId, name, year: league.year, league };
-  },
-
   async getTeamsByLeague(yearlyLeagueId: string): Promise<YearlyTeamSummary[]> {
     const found = await rows<Record<string, any>>(supabase.from('team_seasons')
-      .select('id, team_id, teams(name), player_team_seasons(count), lineups!lineups_team_season_id_fkey(count)')
+      .select('id, team_id, creator_id, teams(name), player_team_seasons(count), lineups!lineups_team_season_id_fkey(count)')
       .eq('league_season_id', yearlyLeagueId));
     return found.map((row) => ({
       id: row.id,
       name: row.teams?.name ?? row.team_id,
+      creatorId: row.creator_id ?? '',
       playerCount: row.player_team_seasons?.[0]?.count ?? 0,
       lineupCount: row.lineups?.[0]?.count ?? 0,
-    })).sort((a, b) => a.name.localeCompare(b.name));
+    })).sort((a, b) => Number(Boolean(a.creatorId)) - Number(Boolean(b.creatorId)) || a.name.localeCompare(b.name));
   },
 };

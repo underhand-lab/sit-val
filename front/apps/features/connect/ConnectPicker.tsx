@@ -4,6 +4,7 @@ import { StatusMessage } from '../../common/components/StatusMessage';
 import { matchesWords } from '../../common/utils/hangulMatch';
 import { db } from '../../services/db';
 import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchyRepository';
+import { teamParentLabel } from '../hierarchy/trail';
 import { useLoad } from '../hierarchy/useLoad';
 import './connectPicker.css';
 
@@ -74,7 +75,7 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
   };
 
   const addTeam = async () => {
-    const team = await db.createYearlyTeam(name, yearlyLeagueId!);
+    const team = await db.saveYearlyTeam({ name, yearlyLeagueId: yearlyLeagueId!, playerIds: [] });
     return { league: team.league, team };
   };
 
@@ -94,7 +95,7 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
               className="analysis-search-row analysis-search-result">
               <span className="analysis-search-year">{option.league.year}</span>
               <span className="analysis-search-name">{nameOf(option)}</span>
-              {option.team && <span className="analysis-search-parent">{option.league.name}</span>}
+              {option.team && <span className="analysis-search-parent">{teamParentLabel(option.team)}</span>}
             </button>
           ))}
       </div>

@@ -27,11 +27,12 @@ interface EditorTabsProps {
   label: string;
   tabs: { label: string; icon?: ReactNode; content: ReactNode }[];
   initialTabIndex?: number;
+  saveLabel?: string;
   onSave: () => void;
   canSave: boolean;
 }
 
-export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }: EditorTabsProps) {
+export function EditorTabs({ label, tabs, initialTabIndex = 0, saveLabel = '저장', onSave, canSave }: EditorTabsProps) {
   const [activeTabIndex, setActiveTabIndex] = useState(initialTabIndex);
   const activeTab = tabs[activeTabIndex];
   return (
@@ -40,7 +41,7 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
         <TableScrollFade className="editor-tabs-overflow">
           <Div role="tablist" aria-label={label} className="editor-tabs-list">
             {tabs.map((tab, index) => (
-              <button key={tab.label} type="button" role="tab" aria-selected={activeTabIndex === index}
+              <button key={index} type="button" role="tab" aria-selected={activeTabIndex === index}
                 onClick={() => setActiveTabIndex(index)} style={tabStyle(activeTabIndex === index)}>
                 {tab.icon}{tab.label}
               </button>
@@ -48,7 +49,7 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
           </Div>
         </TableScrollFade>
         <div className="editor-tabs-save">
-          <Button onClick={onSave} disabled={!canSave}>저장</Button>
+          <Button onClick={onSave} disabled={!canSave}>{saveLabel}</Button>
         </div>
       </Div>
       <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0 }}>
