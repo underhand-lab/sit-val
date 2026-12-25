@@ -9,6 +9,7 @@ export interface MyItem {
   year: number;
   /** 리그 자신이거나 리그가 없으면 비어 있다. */
   leagueName: string;
+  isPrivate: boolean;
 }
 
 export const MY_ITEMS_PAGE_SIZE = 20;
@@ -40,11 +41,11 @@ export const myItemsRepository = {
     if (!user) return { items: [], total: 0 };
     const { table, columns, map } = SOURCES[kind];
     const from = (page - 1) * MY_ITEMS_PAGE_SIZE;
-    const { data, count, error } = await supabase.from(table).select(columns, { count: 'exact' })
+    const { data, count, error } = await supabase.from(table).select(`${columns}, security_level`, { count: 'exact' })
       .eq('creator_id', user.id)
       .order('year', { ascending: false }).order('id', { ascending: false })
       .range(from, from + MY_ITEMS_PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
-    return { items: (data ?? []).map((row: any) => ({ id: row.id, year: row.year, ...map(row) })), total: count ?? 0 };
+    return { items: (data ?? []).map((row: any) => ({ id: row.id, year: row.year, isPrivate: row.security_level > 0, ...map(row) })), total: count ?? 0 };
   },
 };

@@ -3,6 +3,7 @@ import { authRepository } from './authRepository';
 import { cacheStore } from './cache';
 import { hierarchyRepository, type YearlyTeamRef } from './hierarchyRepository';
 import { rows } from './pagedRows';
+import { levelOf, visibilityRepository } from './visibilityRepository';
 import { createRosterLinkId } from './rosterLink';
 
 export interface TeamSaveData {
@@ -14,6 +15,7 @@ export interface TeamSaveData {
   /** 리그를 연동하면 리그의 연도를 쓴다. */
   year: number;
   playerIds: string[];
+  isPrivate?: boolean;
 }
 
 type SeasonRow = Record<string, any>;
@@ -34,7 +36,7 @@ async function insertTeam(data: TeamSaveData, link: SeasonLink, userId: string) 
   await run(supabase.from('teams').insert([{ id: teamId, code: teamId, name: data.name }]));
   try {
     await run(supabase.from('team_seasons').insert([{
-      id, team_id: teamId, ...link, creator_id: userId,
+      id, team_id: teamId, ...link, creator_id: userId, security_level: levelOf(data.isPrivate ?? false),
     }]));
     if (data.playerIds.length) await run(supabase.from('player_team_seasons').insert(rosterLinks(id, data.playerIds)));
   } catch (error) {
@@ -80,6 +82,9 @@ export const teamRepository = {
     const id = season
       ? await updateTeam(data, link, season)
       : await insertTeam(data, link, user.id);
+    // 비공개 팀에 새로 넣은 선수도 비공개로 맞춘다.
+    const wasPrivate = season?.security_level > 0;
+    if (data.isPrivate !== undefined && (data.isPrivate || wasPrivate)) await visibilityRepository.setTeamPrivate(id, data.isPrivate);
     [`yearlyTeamRef_${id}`, 'allYearlyTeamRefs', 'allYearlyPlayersWithNames'].forEach(cacheStore.clear);
     const saved = await hierarchyRepository.getYearlyTeamRef(id);
     return saved ?? { id, teamId: id, name: data.name, year: link.year, creatorId: user.id, yearlyLeagueId: league?.id, league: league ?? undefined };

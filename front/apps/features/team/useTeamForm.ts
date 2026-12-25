@@ -19,6 +19,7 @@ interface TeamFormValue {
   /** 리그를 연동하면 리그의 연도를 쓴다. */
   year: number;
   roster: NamedYearlyPlayer[];
+  isPrivate: boolean;
 }
 
 interface SaveOptions {
@@ -28,12 +29,12 @@ interface SaveOptions {
   finish?: (team: YearlyTeamRef) => Promise<string>;
 }
 
-const EMPTY_FORM: TeamFormValue = { name: '', yearlyLeagueId: '', year: new Date().getFullYear(), roster: [] };
+const EMPTY_FORM: TeamFormValue = { name: '', yearlyLeagueId: '', year: new Date().getFullYear(), roster: [], isPrivate: false };
 
-const toForm = ({ ref, players }: TeamOverview): TeamFormValue => ({ name: ref.name, yearlyLeagueId: ref.yearlyLeagueId ?? '', year: ref.year, roster: players });
+const toForm = ({ ref, players }: TeamOverview): TeamFormValue => ({ name: ref.name, yearlyLeagueId: ref.yearlyLeagueId ?? '', year: ref.year, roster: players, isPrivate: Boolean(ref.securityLevel) });
 
-const toComparable = ({ name, yearlyLeagueId, year, roster }: TeamFormValue) =>
-  JSON.stringify([name, yearlyLeagueId, year, roster.map((player) => player.id).sort()]);
+const toComparable = ({ name, yearlyLeagueId, year, roster, isPrivate }: TeamFormValue) =>
+  JSON.stringify([name, yearlyLeagueId, year, isPrivate, roster.map((player) => player.id).sort()]);
 
 /** 편집 중인 팀. 탭을 옮겨도 입력이 남도록 화면에서 보관한다. */
 export function useTeamForm(id: string | undefined, team: TeamOverview | null | undefined, onUpdated: () => void) {
@@ -65,7 +66,7 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
         return;
       }
       const saved = await db.saveYearlyTeam({
-        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, year: value.year, playerIds: value.roster.map((player) => player.id),
+        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, year: value.year, isPrivate: value.isPrivate, playerIds: value.roster.map((player) => player.id),
       });
       takePendingEdit(PENDING_KEY, pendingEditTarget(id, null));
       recordAnalysisEdit('/team', saved.id);

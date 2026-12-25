@@ -58,6 +58,7 @@ export function SheetUpload({ label, onUpload, children }: Props) {
         <Button disabled={isBusy} onClick={() => inputRef.current?.click()} style={{ margin: 0 }}>{isBusy ? '저장 중...' : 'CSV·엑셀 올리기'}</Button>
         {children}
       </Div>
+      <span style={{ fontSize: '13px', opacity: 0.7, textAlign: 'left' }}>직접 기록했거나 이용 권한이 있는 자료만 올려주세요.</span>
       {errors.length > 0 && (
         <Div role="alert" style={{ color: '#c0392b', fontSize: '13px' }}>
           <span>저장하지 않았습니다.</span>

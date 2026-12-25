@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { cacheStore } from './cache';
+import { levelOf } from './visibilityRepository';
 
 export interface SheetPlayer {
   /** 오류를 알릴 때 쓰는 파일의 행 번호 */
@@ -28,6 +29,8 @@ export interface TeamSheetSaveData {
   /** 파일에 없지만 팀에 함께 넣을 선수 */
   rosterIds?: string[];
   players: SheetPlayer[];
+  /** 새 팀일 때만 쓴다. 이미 있는 팀은 팀의 공개 범위를 따른다. */
+  isPrivate?: boolean;
 }
 
 export interface TeamSheetSaved {
@@ -49,12 +52,13 @@ export const playerSheetRepository = {
     const saved = await save({
       team_id: data.teamId, name: data.name, year: data.year, league_id: data.yearlyLeagueId || undefined,
       lineup_id: data.lineupId, lineup_name: `${data.name} 라인업`, roster_ids: data.rosterIds ?? [], players: data.players,
+      security_level: levelOf(data.isPrivate ?? false),
     });
     return { teamId: saved.team_id, lineupId: saved.lineup_id ?? undefined };
   },
 
   /** 팀에 넣지 않고 선수 기록만 저장한다. */
-  async savePlayerSheet(players: SheetPlayer[]): Promise<void> {
-    await save({ players });
+  async savePlayerSheet(players: SheetPlayer[], isPrivate: boolean): Promise<void> {
+    await save({ players, security_level: levelOf(isPrivate) });
   },
 };

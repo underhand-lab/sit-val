@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Button, Div, InputNumber, InputText } from '@shared/bridges/UIBridge';
 import { FormRow } from '../../common/components/FormRow';
+import { VisibilitySelect } from '../../common/components/VisibilitySelect';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
@@ -53,6 +54,10 @@ export function TeamEditor({ team, teamForm }: { team: TeamPanelContext; teamFor
         </FormRow>
         <span style={{ fontSize: '13px', opacity: 0.7 }}>리그를 연동하지 않으면 팀원 성적의 평균을 리그 평균으로 씁니다.</span>
       </>}
+      <FormRow label="공개 범위">
+        <VisibilitySelect isPrivate={value.isPrivate} onChange={(isPrivate) => setValue((previous) => ({ ...previous, isPrivate }))} />
+      </FormRow>
+      <span style={{ fontSize: '13px', opacity: 0.7 }}>비공개로 하면 팀에 넣은 내 선수와 내 라인업도 비공개가 됩니다. 나와 서비스 운영자만 볼 수 있습니다.</span>
       <TeamSheetRow team={team} teamForm={teamForm} />
     </Div>
   );

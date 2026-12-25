@@ -16,6 +16,8 @@ export interface YearlyTeamRef {
   year: number;
   /** 공용 팀은 비어 있다. */
   creatorId: string;
+  /** 0이면 전체 공개 */
+  securityLevel?: number;
   /** 연동한 리그가 없으면 비어 있다. */
   yearlyLeagueId?: string;
   /** 리그가 없거나 읽을 수 없으면 비어 있다. */
@@ -36,11 +38,11 @@ const mapLeague = (row: Record<string, any>): YearlyLeagueRef => ({
   id: row.id, leagueId: row.league_id, name: row.leagues?.name ?? row.league_id, year: row.year,
 });
 
-const TEAM_COLUMNS = `id, team_id, year, creator_id, league_season_id, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
+const TEAM_COLUMNS = `id, team_id, year, creator_id, security_level, league_season_id, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
 
 const mapTeam = (row: Record<string, any>): YearlyTeamRef => ({
   id: row.id, teamId: row.team_id, name: row.teams?.name ?? row.team_id, year: row.year,
-  creatorId: row.creator_id ?? '', yearlyLeagueId: row.league_season_id ?? undefined,
+  creatorId: row.creator_id ?? '', securityLevel: row.security_level ?? 0, yearlyLeagueId: row.league_season_id ?? undefined,
   league: row.league_seasons ? mapLeague(row.league_seasons) : undefined,
 });
 

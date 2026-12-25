@@ -22,7 +22,7 @@ export function TeamSheetRow({ team, teamForm }: { team: TeamPanelContext; teamF
 
     const saved = await db.saveTeamSheet({
       teamId: team.id, name: value.name.trim(), year: league?.year ?? value.year, yearlyLeagueId: value.yearlyLeagueId,
-      lineupId: lineup?.id, rosterIds: team.id ? [] : value.roster.map(({ id }) => id), players: parsed.players,
+      lineupId: lineup?.id, rosterIds: team.id ? [] : value.roster.map(({ id }) => id), players: parsed.players, isPrivate: value.isPrivate,
     });
     recordAnalysisEdit('/team', saved.teamId);
     alert(describeSaved(parsed));
