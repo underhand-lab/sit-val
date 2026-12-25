@@ -62,6 +62,8 @@ export interface YearlyPlayer {
   stats: ExtendedBatterStats;
   runnerStats?: IndividualRunnerStats | null;
   creatorId: string;
+  /** 이 등급 이상인 사용자와 작성자만 읽는다. 0은 공개 */
+  securityLevel?: number;
 }
 
 export interface YearlyLineup {
@@ -72,6 +74,8 @@ export interface YearlyLineup {
   runnerStats: RunnerStats;
   creatorId: string;
   yearlyTeamId?: string;
+  /** 이 등급 이상인 사용자와 작성자만 읽는다. 0은 공개 */
+  securityLevel?: number;
 }
 
 export interface DBStore {

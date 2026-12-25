@@ -104,6 +104,7 @@ const mapLineupRow = async (row: any): Promise<YearlyLineup | null> => {
     runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
+    securityLevel: row.security_level ?? 0,
   };
 };
 
@@ -123,6 +124,7 @@ const mapLineupRows = async (rows: any[]): Promise<YearlyLineup[]> => {
     runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
+    securityLevel: row.security_level ?? 0,
   }));
 };
 
@@ -228,7 +230,7 @@ export const lineupRepository = {
       const { error } = await supabase.from('lineups').update(payload).eq('id', targetId);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from('lineups').insert([payload]);
+      const { error } = await supabase.from('lineups').insert([{ ...payload, security_level: existing?.securityLevel ?? 0 }]);
       if (error) throw error;
     }
 
