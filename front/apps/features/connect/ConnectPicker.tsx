@@ -10,7 +10,8 @@ import { SearchPopup } from '../search/SearchPopup';
 import { SearchRowContent } from '../search/SearchRowContent';
 
 export interface PlayerConnection {
-  league: YearlyLeagueRef;
+  /** 리그가 없는 팀이면 비어 있다. */
+  league?: YearlyLeagueRef;
   team?: YearlyTeamRef;
 }
 
@@ -30,7 +31,8 @@ const loadOptions = async (kind: string): Promise<PlayerConnection[]> => kind ==
   ? (await db.getAllYearlyLeagueRefs()).map((league) => ({ league }))
   : (await db.getAllYearlyTeamRefs()).map((team) => ({ league: team.league, team }));
 
-const nameOf = ({ league, team }: PlayerConnection) => (team ?? league).name;
+const itemOf = ({ league, team }: PlayerConnection) => (team ?? league)!;
+const nameOf = (option: PlayerConnection) => itemOf(option).name;
 
 export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
@@ -40,9 +42,9 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
   const label = kind === 'league' ? '리그' : '팀';
   const name = query.trim();
   const candidates = (options ?? [])
-    .filter(({ league, team }) => !team || !yearlyLeagueId || league.id === yearlyLeagueId)
-    .sort((a, b) => b.league.year - a.league.year || nameOf(a).localeCompare(nameOf(b)));
-  const found = candidates.filter((option) => matchesWords(`${option.league.year} ${option.league.name} ${nameOf(option)}`, query));
+    .filter(({ league, team }) => !team || !yearlyLeagueId || league?.id === yearlyLeagueId)
+    .sort((a, b) => itemOf(b).year - itemOf(a).year || nameOf(a).localeCompare(nameOf(b)));
+  const found = candidates.filter((option) => matchesWords([itemOf(option).year, option.league?.name, nameOf(option)].filter(Boolean).join(' '), query));
   const canAddTeam = kind === 'team' && Boolean(yearlyLeagueId && name && options)
     && !candidates.some((option) => nameOf(option) === name);
 
@@ -58,7 +60,7 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
   };
 
   const addTeam = async () => {
-    const team = await db.saveYearlyTeam({ name, yearlyLeagueId: yearlyLeagueId!, playerIds: [] });
+    const team = await db.saveYearlyTeam({ name, yearlyLeagueId, year: new Date().getFullYear(), playerIds: [] });
     return { league: team.league, team };
   };
 
@@ -69,9 +71,9 @@ export function ConnectPicker({ kind, yearlyLeagueId, left, onSelect, onClose }:
           : isLoading ? <StatusMessage title="목록을 불러오는 중..." />
           : found.length === 0 ? <StatusMessage title={name ? '검색 결과가 없습니다.' : `등록된 ${label}이 없습니다.`.replace('리그이', '리그가')} />
           : found.map((option) => (
-            <button key={(option.team ?? option.league).id} type="button" disabled={isBusy} onClick={() => connect(() => option)}
+            <button key={itemOf(option).id} type="button" disabled={isBusy} onClick={() => connect(() => option)}
               className="analysis-search-row analysis-search-result">
-              <SearchRowContent year={option.league.year} league={option.team && option.league.name} name={nameOf(option)}
+              <SearchRowContent year={itemOf(option).year} league={option.team && option.league?.name} name={nameOf(option)}
                 parent={option.team && userTeamLabel(option.team)} />
             </button>
           ))}

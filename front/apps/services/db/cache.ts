@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_PREFIX = `sit_val_cache_${CACHE_VERSION}_`;
 const DEFAULT_TTL_MS = 1000 * 60 * 30;
 const memoryCache: Record<string, CacheEnvelope<unknown>> = {};

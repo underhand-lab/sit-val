@@ -6,6 +6,7 @@ import { db } from '../../services/db';
 import { MY_ITEMS_PAGE_SIZE, type MyItem, type MyItemKind } from '../../services/db/myItemsRepository';
 import { Pagination } from '../hierarchy/Pagination';
 import { useLoad } from '../hierarchy/useLoad';
+import { MyPlayerSheet } from './MyPlayerSheet';
 
 const KINDS: Record<MyItemKind, { label: string; subject: string }> = {
   league: { label: '리그', subject: '리그가' },
@@ -22,7 +23,8 @@ const loadItems = (key: string) => {
 export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
-  const { data, error } = useLoad(`${kind}|${page}`, loadItems);
+  const [revision, setRevision] = useState(0);
+  const { data, error } = useLoad(`${kind}|${page}`, loadItems, { revision });
   const { label, subject } = KINDS[kind];
 
   return (
@@ -31,6 +33,7 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
         <strong style={{ fontSize: '15px' }}>내 {label}</strong>
         <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>
       </Div>
+      {kind === 'player' && <MyPlayerSheet onSaved={() => setRevision((previous) => previous + 1)} />}
       {error ? <StatusMessage title={`${label} 목록을 불러오지 못했습니다.`} description={error} tone="error" />
         : !data ? <StatusMessage title="불러오는 중..." isDelayed />
         : data.total === 0 ? <StatusMessage title={`아직 만든 ${subject} 없습니다.`} />

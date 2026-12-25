@@ -5,6 +5,8 @@ import { lineupRepository } from './db/lineupRepository';
 import { playerRepository } from './db/playerRepository';
 import { hierarchyRepository } from './db/hierarchyRepository';
 import { teamRepository } from './db/teamRepository';
+import { playerSheetRepository } from './db/playerSheetRepository';
+import { referenceLeagueRepository } from './db/referenceLeague';
 import { myItemsRepository } from './db/myItemsRepository';
 import { leagueNameRepository } from './db/leagueNames';
 import { configurePlayerDataProvider } from './db/playerDataProvider';
@@ -22,6 +24,8 @@ export const db = {
   ...lineupRepository,
   ...hierarchyRepository,
   ...teamRepository,
+  ...playerSheetRepository,
+  ...referenceLeagueRepository,
   ...myItemsRepository,
 
   async seed() {

@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
 import { useAnalysis } from './useAnalysis';
 import type { RECalculationResult } from '../../../../backend/analysis';
+import { pickTeamId } from '@front/apps/features/hierarchy/trail';
+import type { ReferenceLeague } from '@front/apps/services/db/referenceLeague';
 import { db } from '@front/apps/services/db';
 import { YearlyLeague, YearlyPlayer } from '@front/apps/types/Database';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
@@ -38,12 +40,12 @@ interface PendingPlayerEdit {
   yearlyTeamIds?: string[];
 }
 
-export function usePlayerPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
+export function usePlayerPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[], enteredTeamId: string | null = null) {
   const navigate = useNavigate();
   const [playerYearlyStats, setPlayerYearlyStats] = useState<YearlyPlayer | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadedLeague, setLoadedLeague] = useState<{ id: string; league: YearlyLeague | null } | null>(null);
-  const leagueData = loadedLeague?.league ?? null;
+  const [loadedLeague, setLoadedLeague] = useState<{ key: string; reference: ReferenceLeague | null } | null>(null);
+  const leagueData = loadedLeague?.reference?.league ?? null;
   const [yearlyLeagueId, setYearlyLeagueId] = useState('');
   const [yearlyTeamIds, setYearlyTeamIds] = useState<string[]>([]);
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
@@ -117,24 +119,26 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     return () => { active = false; };
   }, [fromId, id]);
 
+  const referenceTeamId = pickTeamId(yearlyTeamIds, enteredTeamId, playerYearlyStats?.rosterTeamIds);
+  const referenceKey = yearlyLeagueId || referenceTeamId ? `${yearlyLeagueId}|${referenceTeamId ?? ''}` : '';
   useEffect(() => {
-    if (!yearlyLeagueId) {
+    if (!referenceKey) {
       setLoadedLeague(null);
       return;
     }
 
     let active = true;
-    db.getYearlyLeagueById(yearlyLeagueId)
-      .then((league) => { if (active) setLoadedLeague({ id: yearlyLeagueId, league: league || null }); })
-      .catch(() => { if (active) setLoadedLeague({ id: yearlyLeagueId, league: null }); });
+    db.getReferenceLeague(yearlyLeagueId, referenceTeamId)
+      .then((reference) => { if (active) setLoadedLeague({ key: referenceKey, reference }); })
+      .catch(() => { if (active) setLoadedLeague({ key: referenceKey, reference: null }); });
     return () => { active = false; };
-  }, [yearlyLeagueId]);
+  }, [referenceKey, referenceTeamId, yearlyLeagueId]);
 
-  const isLeagueLoading = Boolean(yearlyLeagueId) && loadedLeague?.id !== yearlyLeagueId;
-  const analysisInput = useMemo(() => yearlyLeagueId && !isLeagueLoading && leagueData ? {
+  const isLeagueLoading = Boolean(referenceKey) && loadedLeague?.key !== referenceKey;
+  const analysisInput = useMemo(() => referenceKey && !isLeagueLoading && leagueData ? {
     league: leagueData,
     request: { type: 'calculate-re' as const, batterAbility: calculateBatterAbility(new BatterStats(leagueData.stats)), runnerAbility: commonRunnerStats },
-  } : null, [commonRunnerStats, isLeagueLoading, leagueData, yearlyLeagueId]);
+  } : null, [commonRunnerStats, isLeagueLoading, leagueData, referenceKey]);
   const { settled, isLoading: isCalculating, error: analysisError } = useAnalysis<RECalculationResult, NonNullable<typeof analysisInput>>(analysisInput);
   const isAnalysisLoading = isLeagueLoading || isCalculating;
   const hasLeague = isLeagueLoading || analysisInput !== null;
@@ -183,9 +187,9 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const connect = useCallback(async (resolve: ResolveConnection) => {
     if (id === 'new') {
       const { league, team } = await resolve();
-      setYearlyLeagueId(league.id);
-      setYearlyTeamIds((previous) => team ? [team.id] : league.id === yearlyLeagueId ? previous : []);
-      setSelectedYear(league.year);
+      setYearlyLeagueId(league?.id ?? '');
+      setYearlyTeamIds((previous) => team ? [team.id] : league?.id === yearlyLeagueId ? previous : []);
+      setSelectedYear((team ?? league)!.year);
       return null;
     }
     if (!playerYearlyStats) return null;
@@ -199,11 +203,11 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
 
     const { league, team } = await resolve();
     const teamIds = team ? [team.id] : [];
-    const result = await db.saveYearlyPlayer({ ...playerYearlyStats, yearlyLeagueId: league.id, yearlyTeamIds: teamIds });
+    const result = await db.saveYearlyPlayer({ ...playerYearlyStats, yearlyLeagueId: league?.id, yearlyTeamIds: teamIds });
     recordAnalysisEdit('/player', result.id);
     if (isMine) {
-      setPlayerYearlyStats({ ...playerYearlyStats, yearlyLeagueId: league.id, yearlyTeamIds: teamIds });
-      setYearlyLeagueId(league.id);
+      setPlayerYearlyStats({ ...playerYearlyStats, yearlyLeagueId: league?.id, yearlyTeamIds: teamIds });
+      setYearlyLeagueId(league?.id ?? '');
       setYearlyTeamIds(teamIds);
     }
     return result.id;
@@ -213,6 +217,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     playerYearlyStats,
     isLoading,
     leagueData,
+    isTeamAverage: loadedLeague?.reference?.isTeamAverage ?? false,
     yearlyLeagueId,
     setYearlyLeagueId,
     yearlyTeamIds,

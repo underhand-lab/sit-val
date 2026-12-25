@@ -15,7 +15,7 @@ const PlayerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const id = searchParams.get('id') || undefined;
   const pageId = id || 'new';
-  const model = usePlayerPageModel(pageId, searchParams.get('from'), TOOL_OPTIONS);
+  const model = usePlayerPageModel(pageId, searchParams.get('from'), TOOL_OPTIONS, searchParams.get('team'));
 
   const fallback = !model.isLoading && pageId !== 'new' && !model.playerYearlyStats ? '404 - 선수를 찾을 수 없습니다.' : null;
 
@@ -32,6 +32,7 @@ const PlayerPage: React.FC = () => {
         selectedYear={model.selectedYear}
         setSelectedYear={model.setSelectedYear}
         leagueData={model.leagueData}
+        isTeamAverage={model.isTeamAverage}
         currentBatterStats={model.currentBatterStats}
         setCurrentBatterStats={model.setCurrentBatterStats}
         currentRunnerStats={model.currentRunnerStats}

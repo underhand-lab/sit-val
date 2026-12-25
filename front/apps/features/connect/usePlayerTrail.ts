@@ -15,7 +15,8 @@ export function usePlayerTrail({ yearlyLeagueId, yearlyTeamId, isNew }: { yearly
     const pick = (kind: PickerState['kind'], label: string): Crumb => ({
       label, onSelect: (event: MouseEvent<HTMLElement>) => setPicker({ kind, left: event.currentTarget.getBoundingClientRect().left }),
     });
-    const [league, team] = known;
+    const league = known.find(({ target }) => target?.kind === '리그');
+    const team = known.find(({ target }) => target?.kind === '팀');
     // 저장 전에는 이동하면 입력한 내용이 사라지므로, 고른 항목도 다시 고르는 버튼으로 둔다.
     return [
       league && !isNew ? league : pick('league', league?.label ?? '리그 선택'),

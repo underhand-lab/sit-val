@@ -21,7 +21,7 @@ const plateAppearances = (player: NamedYearlyPlayer) => new BatterStats(player.s
 function listSiblingIds({ leagues, teams, players }: SearchSources, { kind, leagueId, teamId }: SwitchTarget): string[] {
   if (kind === '리그') return [...leagues].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name)).map(({ id }) => id);
   if (kind === '팀') {
-    return teams.filter(({ league }) => !leagueId || league.id === leagueId)
+    return teams.filter(({ league }) => !leagueId || league?.id === leagueId)
       .sort((a, b) => Number(Boolean(a.creatorId)) - Number(Boolean(b.creatorId)) || b.year - a.year || a.name.localeCompare(b.name))
       .map(({ id }) => id);
   }

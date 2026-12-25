@@ -1,0 +1,69 @@
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { Button, Div, InputFile } from '@shared/bridges/UIBridge';
+import { saveBlobWithPicker } from '@shared/utils/save-blob';
+import { openLoginModal } from '../../services/authModal';
+import { db } from '../../services/db';
+import type { ParsedSheet } from './playerSheet';
+import { readSheet, SHEET_ACCEPT } from './readSheet';
+
+export const downloadCsv = (csv: string, name: string) =>
+  saveBlobWithPicker(new Blob([csv], { type: 'text/csv' }), name, [{ description: 'CSV', accept: { 'text/csv': ['.csv'] } }], false, '.csv');
+
+export const describeSaved = ({ players, estimatedCount, ignoredColumns }: ParsedSheet) => {
+  const updated = players.filter(({ id }) => id).length;
+  return [
+    `선수 ${players.length - updated}명을 추가하고 ${updated}명을 수정했습니다.`,
+    estimatedCount && `땅볼과 뜬공이 비어 있는 ${estimatedCount}명은 나머지 아웃을 나눠 채운 추정값입니다.`,
+    ignoredColumns.length && `쓰지 않은 열: ${ignoredColumns.join(', ')}`,
+  ].filter(Boolean).join('\n');
+};
+
+interface Props {
+  label?: string;
+  /** 저장하고, 저장할 수 없으면 이유를 돌려준다. */
+  onUpload: (rows: string[][], userId: string) => Promise<string[] | void>;
+  /** 올리기 버튼 옆에 놓을 버튼 */
+  children: ReactNode;
+}
+
+/** CSV나 엑셀 파일을 골라 바로 저장한다. */
+export function SheetUpload({ label, onUpload, children }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setErrors([]);
+    setIsBusy(true);
+    try {
+      const user = await db.getCurrentUser();
+      if (user) setErrors(await onUpload(await readSheet(file), user.id) ?? []);
+      else if (confirm('파일을 올리려면 로그인이 필요합니다. 로그인한 뒤 파일을 다시 선택해주세요.')) openLoginModal();
+    } catch (error) {
+      setErrors([error instanceof Error ? error.message : '파일을 저장하지 못했습니다.']);
+    } finally {
+      input.value = '';
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <Div style={{ display: 'grid', gap: '8px' }}>
+      <Div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+        {label && <span style={{ width: '112px', flexShrink: 0 }}>{label}</span>}
+        <InputFile ref={inputRef} accept={SHEET_ACCEPT} aria-label="CSV 또는 엑셀 파일" onChange={handleFile} style={{ display: 'none' }} />
+        <Button disabled={isBusy} onClick={() => inputRef.current?.click()} style={{ margin: 0 }}>{isBusy ? '저장 중...' : 'CSV·엑셀 올리기'}</Button>
+        {children}
+      </Div>
+      {errors.length > 0 && (
+        <Div role="alert" style={{ color: '#c0392b', fontSize: '13px' }}>
+          <span>저장하지 않았습니다.</span>
+          <ul style={{ margin: '4px 0 0', paddingLeft: '20px' }}>{errors.map((error) => <li key={error}>{error}</li>)}</ul>
+        </Div>
+      )}
+    </Div>
+  );
+}
