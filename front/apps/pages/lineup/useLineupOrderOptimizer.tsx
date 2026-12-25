@@ -19,7 +19,7 @@ interface LineupOrderOptimizerOptions {
 
 interface Search { key: string; isBest?: boolean; error?: string }
 
-interface Applied { lineup: string; order: number[]; currentRE: number; bestRE: number }
+interface Applied { lineup: string; order: number[] }
 
 const MIN_VISIBLE_GAIN = 0.0005;
 const describeLineup = (players: LineupPlayerDisplay[]) => players.map((player) => player.id).join('|');
@@ -27,7 +27,7 @@ const describeLineup = (players: LineupPlayerDisplay[]) => players.map((player) 
 /** 결과를 보러 다른 탭에 다녀와도 취소할 수 있게 마지막 적용을 남긴다. */
 let lastApplied: Applied | null = null;
 
-/** 찾은 타순을 바로 적용한다. 찾기 버튼과 적용 결과를 서로 다른 자리에 놓을 수 있게 나눠 돌려준다. */
+/** 찾은 타순을 바로 적용한다. 적용한 뒤에는 찾기 버튼이 취소 버튼으로 바뀐다. 버튼과 안내 문구를 서로 다른 자리에 놓을 수 있게 나눠 돌려준다. */
 export function useLineupOrderOptimizer({ players, runnerStats, runnerProfiles, onApply }: LineupOrderOptimizerOptions) {
   const [search, setSearch] = useState<Search | null>(null);
   const [applied, setApplied] = useState(lastApplied);
@@ -67,7 +67,7 @@ export function useLineupOrderOptimizer({ players, runnerStats, runnerProfiles, 
         setSearch({ key, isBest: true });
         return;
       }
-      rememberApplied({ lineup: describeLineup(order.map((from) => players[from])), order, currentRE, bestRE });
+      rememberApplied({ lineup: describeLineup(order.map((from) => players[from])), order });
       setSearch(null);
       onApply(order);
     } catch (error) {
@@ -80,21 +80,16 @@ export function useLineupOrderOptimizer({ players, runnerStats, runnerProfiles, 
     onApply(order.map((_, position) => order.indexOf(position)));
   };
 
-  const button = (
+  const button = undoable ? (
+    <Button onClick={() => handleUndo(undoable)}>최적 타순 취소</Button>
+  ) : (
     <Button onClick={handleSearch} disabled={!isComplete || isSearching}>
       {isSearching ? '찾는 중...' : '최적 타순 찾기'}
     </Button>
   );
   const message = !isComplete ? '최적 타순은 9명을 모두 지정하면 찾을 수 있습니다.'
     : active?.error ?? (active?.isBest ? '더 나은 타순을 찾지 못했습니다.' : null);
-  const outcome = message ? <Div role="status">{message}</Div> : undoable ? (
-    <Div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-      <span role="status">
-        최적 타순 적용됨 · 9이닝 기대 득점 {undoable.currentRE.toFixed(3)} → {undoable.bestRE.toFixed(3)} (+{(undoable.bestRE - undoable.currentRE).toFixed(3)})
-      </span>
-      <Button onClick={() => handleUndo(undoable)}>취소</Button>
-    </Div>
-  ) : null;
+  const outcome = message ? <Div role="status">{message}</Div> : null;
 
   return { button, outcome };
 }
