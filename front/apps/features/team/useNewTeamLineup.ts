@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { useLineupPageModel } from '../../pages/hooks/useLineupPageModel';
+import { INITIAL_RUNNER_STATS, type useLineupPageModel } from '../../pages/hooks/useLineupPageModel';
 import { db } from '../../services/db';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { useLoad } from '../hierarchy/useLoad';
@@ -16,15 +16,16 @@ export function useNewTeamLineup(
   { isLoading, setAvailablePlayers, setLineupOrder, setLineupRunnerStats, setSelectedYear }: ReturnType<typeof useLineupPageModel>,
   roster: NamedYearlyPlayer[],
   yearlyLeagueId: string,
+  year: number,
 ) {
   const { data: league } = useLoad(yearlyLeagueId || undefined, loadLeague);
   const applied = useRef<NamedYearlyPlayer[]>([]);
 
   useEffect(() => {
-    if (isLoading || !league) return;
-    setLineupRunnerStats(league.runnerStats);
-    setSelectedYear(league.year);
-  }, [isLoading, league, setLineupRunnerStats, setSelectedYear]);
+    if (isLoading || (yearlyLeagueId && !league)) return;
+    setLineupRunnerStats(league?.runnerStats ?? INITIAL_RUNNER_STATS);
+    setSelectedYear(league?.year ?? year);
+  }, [isLoading, league, setLineupRunnerStats, setSelectedYear, year, yearlyLeagueId]);
 
   useEffect(() => {
     if (isLoading || applied.current === roster) return;

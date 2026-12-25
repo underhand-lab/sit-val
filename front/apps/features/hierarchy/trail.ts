@@ -24,12 +24,14 @@ export const userTeamLabel = (team: YearlyTeamRef) => team.creatorId ? '사용�
 
 export const leagueLabel = (league: YearlyLeagueRef) => `${league.name} ${league.year}`;
 
-export const teamTarget = (team: YearlyTeamRef): SwitchTarget => ({ kind: '팀', id: team.id, leagueId: team.league.id });
+export const teamTarget = (team: YearlyTeamRef): SwitchTarget => ({ kind: '팀', id: team.id, leagueId: team.league?.id });
 
 export const leagueCrumb = (league: YearlyLeagueRef): Crumb => ({
   label: leagueLabel(league), to: leaguePath(league.id), target: { kind: '리그', id: league.id },
 });
-export const teamCrumb = (team: YearlyTeamRef): Crumb => ({ label: team.name, to: teamPath(team.id), target: teamTarget(team) });
+/** 리그가 없으면 경로에 연도가 나오지 않으므로 이름에 붙인다. */
+export const teamTitle = (team: YearlyTeamRef) => team.league ? team.name : `${team.name} (${team.year})`;
+export const teamCrumb = (team: YearlyTeamRef): Crumb => ({ label: teamTitle(team), to: teamPath(team.id), target: teamTarget(team) });
 
 export function pickTeamId(teamIds: string[], enteredFrom: string | null, rosterTeamIds: string[] = teamIds): string | undefined {
   return enteredFrom && (teamIds.includes(enteredFrom) || rosterTeamIds.includes(enteredFrom)) ? enteredFrom : teamIds[teamIds.length - 1];

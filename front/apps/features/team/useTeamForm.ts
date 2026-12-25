@@ -14,8 +14,12 @@ const PENDING_KEY = 'pending_team_edit';
 
 interface TeamFormValue {
   name: string;
+  /** 비어 있으면 연동한 리그가 없다. */
   yearlyLeagueId: string;
+  /** 리그를 연동하면 리그의 연도를 쓴다. */
+  year: number;
   roster: NamedYearlyPlayer[];
+  isPrivate: boolean;
 }
 
 interface SaveOptions {
@@ -25,7 +29,12 @@ interface SaveOptions {
   finish?: (team: YearlyTeamRef) => Promise<string>;
 }
 
-const EMPTY_FORM: TeamFormValue = { name: '', yearlyLeagueId: '', roster: [] };
+const EMPTY_FORM: TeamFormValue = { name: '', yearlyLeagueId: '', year: new Date().getFullYear(), roster: [], isPrivate: false };
+
+const toForm = ({ ref, players }: TeamOverview): TeamFormValue => ({ name: ref.name, yearlyLeagueId: ref.yearlyLeagueId ?? '', year: ref.year, roster: players, isPrivate: Boolean(ref.securityLevel) });
+
+const toComparable = ({ name, yearlyLeagueId, year, roster, isPrivate }: TeamFormValue) =>
+  JSON.stringify([name, yearlyLeagueId, year, isPrivate, roster.map((player) => player.id).sort()]);
 
 /** 편집 중인 팀. 탭을 옮겨도 입력이 남도록 화면에서 보관한다. */
 export function useTeamForm(id: string | undefined, team: TeamOverview | null | undefined, onUpdated: () => void) {
@@ -36,11 +45,11 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
 
   useEffect(() => {
     if (id && !team) return;
-    const saved = team ? { name: team.ref.name, yearlyLeagueId: team.ref.league.id, roster: team.players } : EMPTY_FORM;
+    const saved = team ? toForm(team) : EMPTY_FORM;
     let active = true;
     // 임시 저장은 한 번만 꺼낼 수 있으므로, 취소된 실행에서는 꺼내지 않는다.
     queueMicrotask(() => {
-      if (active) setValue(takePendingEdit<TeamFormValue>(PENDING_KEY, pendingEditTarget(id, null)) ?? saved);
+      if (active) setValue({ ...saved, ...takePendingEdit<TeamFormValue>(PENDING_KEY, pendingEditTarget(id, null)) });
     });
     return () => { active = false; };
   }, [id, team]);
@@ -57,7 +66,7 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
         return;
       }
       const saved = await db.saveYearlyTeam({
-        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, playerIds: value.roster.map((player) => player.id),
+        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, year: value.year, isPrivate: value.isPrivate, playerIds: value.roster.map((player) => player.id),
       });
       takePendingEdit(PENDING_KEY, pendingEditTarget(id, null));
       recordAnalysisEdit('/team', saved.id);
@@ -77,7 +86,9 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
     value, setValue, save,
     /** 새 팀이거나 내가 만든 팀일 때만 참. 확인 전에는 undefined */
     canEdit: !id || (userId === undefined || !team ? undefined : team.ref.creatorId === userId),
-    canSave: !isSaving && Boolean(value.name.trim() && value.yearlyLeagueId),
+    canSave: !isSaving && Boolean(value.name.trim() && (value.yearlyLeagueId || value.year > 0)),
+    /** 저장하지 않은 변경이 있으면 참 */
+    isDirty: Boolean(team) && toComparable(value) !== toComparable(toForm(team!)),
   }), [id, isSaving, save, team, userId, value]);
 }
 

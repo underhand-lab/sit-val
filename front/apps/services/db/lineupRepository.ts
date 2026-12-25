@@ -104,6 +104,7 @@ const mapLineupRow = async (row: any): Promise<YearlyLineup | null> => {
     runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
+    securityLevel: row.security_level ?? 0,
   };
 };
 
@@ -123,6 +124,7 @@ const mapLineupRows = async (rows: any[]): Promise<YearlyLineup[]> => {
     runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
+    securityLevel: row.security_level ?? 0,
   }));
 };
 
@@ -228,8 +230,10 @@ export const lineupRepository = {
       const { error } = await supabase.from('lineups').update(payload).eq('id', targetId);
       if (error) throw error;
     } else {
-      const { error } = await supabase.from('lineups').insert([payload]);
-      if (error) throw error;
+      const { data: team } = await supabase.from('team_seasons').select('security_level').eq('id', teamSeasonId).maybeSingle();
+      const securityLevel = existing?.securityLevel ?? (data.yearlyTeamId ? team?.security_level : 0) ?? 0;
+      const { error } = await supabase.from('lineups').insert([{ ...payload, security_level: securityLevel }]);
+      if (error) throw new Error(error.message);
     }
 
     await supabase.from('lineup_slots').delete().eq('lineup_id', targetId);

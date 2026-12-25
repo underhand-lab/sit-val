@@ -1,6 +1,8 @@
 import { StatusMessage } from '../../common/components/StatusMessage';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { PlayerTable } from '../hierarchy/PlayerTable';
+import type { YearlyLineup } from '@packages/sit-val/types/Database';
+import type { TeamSheetSaved } from '../../services/db/playerSheetRepository';
 import { SearchSelect } from '../search/SearchSelect';
 import LineupVisualizer from '../lineup/components/LineupVisualizer';
 import { useTeamLineupParam } from './useTeamLineupParam';
@@ -14,6 +16,9 @@ export interface TeamPanelContext {
   emptySlotCount?: number;
   /** 고를 수 있는 라인업. 첫 번째가 처음 보여줄 라인업이다. */
   lineupOptions: { value: string; label: string }[];
+  /** 보고 있는 라인업이 저장된 것이면 있다. */
+  savedLineup?: YearlyLineup;
+  onSheetSaved: (saved: TeamSheetSaved) => void;
 }
 
 export function TeamLineupInfo({ team, data }: { team: TeamPanelContext; data: any }) {

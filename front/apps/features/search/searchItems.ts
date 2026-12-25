@@ -37,14 +37,14 @@ interface IndexedItem {
   parentLetters: string;
 }
 
-const lineupParent = (team?: YearlyTeamRef) => ({ league: team?.league.name, parent: team?.name ?? '' });
+const lineupParent = (team?: YearlyTeamRef) => ({ league: team?.league?.name, parent: team?.name ?? '' });
 
 export function buildSearchIndex({ leagues, teams, players, lineups }: SearchSources): IndexedItem[] {
   const affiliations = getPlayerAffiliations(players);
   const teamsById = new Map(teams.map((team) => [team.id, team]));
   const items: SearchItem[] = [
     ...leagues.map(({ id, name, year }) => ({ id, kind: '리그' as const, name, year, parent: '', to: leaguePath(id) })),
-    ...teams.map((team) => ({ id: team.id, kind: '팀' as const, name: team.name, year: team.year, league: team.league.name, parent: userTeamLabel(team), to: teamPath(team.id) })),
+    ...teams.map((team) => ({ id: team.id, kind: '팀' as const, name: team.name, year: team.year, league: team.league?.name, parent: userTeamLabel(team), to: teamPath(team.id) })),
     ...players.map(({ id, name, year, leagueName }) => ({ id, kind: '선수' as const, name, year, league: leagueName, parent: affiliations.get(id) ?? '', to: playerPath(id) })),
     ...lineups.map(({ id, name, year, yearlyTeamId }) => ({ id, kind: '라인업' as const, name, year, ...lineupParent(teamsById.get(yearlyTeamId ?? '')), to: lineupPath(id) })),
   ];

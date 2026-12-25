@@ -73,7 +73,8 @@ async function loadLineupPlayers(playerIds: string[]): Promise<LineupPlayerDispl
   return players.filter((player): player is NonNullable<typeof player> => player !== null);
 }
 
-export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[], draft?: LineupDraft) {
+/** revision을 바꾸면 저장된 라인업을 다시 불러온다. */
+export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[], draft?: LineupDraft, revision = 0) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
@@ -145,7 +146,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setRunnerProfiles({});
     fetchData();
     return () => { active = false; };
-  }, [draft, fromId, id]);
+  }, [draft, fromId, id, revision]);
 
   const syncedLineupPlayers = useMemo(() => {
     if (isLoading) return [];

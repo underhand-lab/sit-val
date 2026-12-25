@@ -21,6 +21,7 @@ const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = 
     stats: transformed.stats,
     runnerStats: row.runner_stats ?? null,
     creatorId: transformed.creator_id || '',
+    securityLevel: transformed.security_level ?? 0,
   } as NamedYearlyPlayer;
 };
 
@@ -85,7 +86,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     const savePlayerName = async () => {
       if (!data.name) return;
       const { error } = await supabase.from('players').upsert({ id: playerId, name: data.name });
-      if (error) throw error;
+      if (error) throw new Error(error.message);
     };
     if (!existing || splitPlayer) await savePlayerName();
     const { yearlyTeamIds = [], runnerStats } = data;
@@ -98,7 +99,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     const targetId = ownsExisting ? data.id : `${playerId}-${data.year}-${Date.now()}`;
     const write = ownsExisting
       ? supabase.from('player_seasons').update(payload).eq('id', targetId).eq('creator_id', user.id)
-      : supabase.from('player_seasons').insert([{ ...payload, id: targetId }]);
+      : supabase.from('player_seasons').insert([{ ...payload, id: targetId, security_level: existing?.securityLevel ?? 0 }]);
     const { error } = await write;
     if (error) throw toSaveError(error, DUPLICATE_PLAYER_MESSAGE);
     if (renamed && !splitPlayer) await savePlayerName();
@@ -192,7 +193,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
   async addPlayer(player) {
     await requireUser();
     const { error } = await supabase.from('players').insert([player]);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
   },
 
   getYearlyPlayers(year) {

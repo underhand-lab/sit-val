@@ -16,7 +16,12 @@ export interface YearlyTeamRef {
   year: number;
   /** 공용 팀은 비어 있다. */
   creatorId: string;
-  league: YearlyLeagueRef;
+  /** 0이면 전체 공개 */
+  securityLevel?: number;
+  /** 연동한 리그가 없으면 비어 있다. */
+  yearlyLeagueId?: string;
+  /** 리그가 없거나 읽을 수 없으면 비어 있다. */
+  league?: YearlyLeagueRef;
 }
 
 export interface YearlyTeamSummary {
@@ -33,11 +38,12 @@ const mapLeague = (row: Record<string, any>): YearlyLeagueRef => ({
   id: row.id, leagueId: row.league_id, name: row.leagues?.name ?? row.league_id, year: row.year,
 });
 
-const TEAM_COLUMNS = `id, team_id, year, creator_id, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
+const TEAM_COLUMNS = `id, team_id, year, creator_id, security_level, league_season_id, teams(name), league_seasons(${LEAGUE_COLUMNS})`;
 
 const mapTeam = (row: Record<string, any>): YearlyTeamRef => ({
   id: row.id, teamId: row.team_id, name: row.teams?.name ?? row.team_id, year: row.year,
-  creatorId: row.creator_id ?? '', league: mapLeague(row.league_seasons),
+  creatorId: row.creator_id ?? '', securityLevel: row.security_level ?? 0, yearlyLeagueId: row.league_season_id ?? undefined,
+  league: row.league_seasons ? mapLeague(row.league_seasons) : undefined,
 });
 
 const cached = async <T>(key: string, load: () => Promise<T | null>): Promise<T | null> => {
@@ -60,7 +66,7 @@ export const hierarchyRepository = {
     return cached<YearlyTeamRef>(`yearlyTeamRef_${id}`, async () => {
       const [row] = await rows<Record<string, any>>(supabase.from('team_seasons')
         .select(TEAM_COLUMNS).eq('id', id).limit(1));
-      return row?.league_seasons ? mapTeam(row) : null;
+      return row ? mapTeam(row) : null;
     });
   },
 
@@ -75,7 +81,7 @@ export const hierarchyRepository = {
   async getAllYearlyTeamRefs(): Promise<YearlyTeamRef[]> {
     const found = await allRows<Record<string, any>>((from, to) =>
       supabase.from('team_seasons').select(TEAM_COLUMNS).order('id').range(from, to));
-    const result = found.filter((row) => row.league_seasons).map(mapTeam);
+    const result = found.map(mapTeam);
     cacheStore.set('allYearlyTeamRefs', result);
     return result;
   },

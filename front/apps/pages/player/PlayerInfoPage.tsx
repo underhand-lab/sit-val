@@ -27,6 +27,7 @@ interface PlayerInfoPageProps {
   setSelectedYear: (year: number) => void;
   setPlayerName: (name: string) => void;
   leagueData: YearlyLeague | null;
+  isTeamAverage: boolean;
   currentBatterStats: any;
   setCurrentBatterStats: (stats: any) => void;
   currentRunnerStats: IndividualRunnerStats;
@@ -52,7 +53,7 @@ interface PlayerInfoPageProps {
 }
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
-  id, playerName, playerInfo, selectedYear, setSelectedYear, setPlayerName, leagueData,
+  id, playerName, playerInfo, selectedYear, setSelectedYear, setPlayerName, leagueData, isTeamAverage,
   currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
   yearlyLeagueId, setYearlyLeagueId, yearlyTeamIds, connect,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
@@ -94,7 +95,8 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   const commonItemProps = useMemo(() => ({
     batterStats: new BatterStats(currentBatterStats || playerInfo?.stats || INITIAL_BATTER_STATS),
     leagueBasic: leagueData ? calculateBasicStats(new BatterStats(leagueData.stats)) : undefined,
-  }), [currentBatterStats, playerInfo, leagueData]);
+    isTeamAverage,
+  }), [currentBatterStats, playerInfo, leagueData, isTeamAverage]);
 
   const leagueOptions = useMemo(() => [
     { value: '', name: '선택 안함' },

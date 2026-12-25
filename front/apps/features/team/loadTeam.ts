@@ -22,7 +22,7 @@ export async function loadTeam(id: string): Promise<TeamOverview | null> {
   if (!ref) return null;
   const [roster, lineups, runnerStats, league] = await Promise.all([
     db.getTeamWithPlayers(ref.teamId, ref.year), db.getLineupsByTeam(id), db.getTeamRunnerStats(id),
-    db.getYearlyLeagueById(ref.league.id),
+    ref.league ? db.getYearlyLeagueById(ref.league.id) : null,
   ]);
   const players = roster.players as NamedYearlyPlayer[];
   const qualifiedPa = league ? calculateQualifiedPa(league) : undefined;
