@@ -20,7 +20,7 @@ const HomePage: React.FC = () => {
   };
 
   return (
-    <Div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "32px 20px", boxSizing: "border-box" }}>
+    <Div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", alignItems: "safe center", justifyContent: "center", padding: "32px 20px", boxSizing: "border-box" }}>
       <Div style={{ width: "100%", maxWidth: "720px", textAlign: "center" }}>
         <h1 style={{ color: vars.text, fontSize: "clamp(28px, 6vw, 44px)", lineHeight: 1.2, margin: "0 0 12px" }}>무엇을 분석할까요?</h1>
         <p style={{ color: vars.text, opacity: 0.65, margin: "0 0 32px" }}>분석할 대상을 선택하고 검색을 시작하세요.</p>

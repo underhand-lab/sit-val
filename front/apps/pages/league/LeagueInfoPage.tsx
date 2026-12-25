@@ -114,7 +114,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 				onSearch={onSearch}
 			/>
 
-			<Div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+			<Div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
 					tools={activeTools} 
 					data={vizData} 

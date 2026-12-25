@@ -135,6 +135,7 @@ function ThemeIcon({ mode }: { mode: 'light' | 'dark' }) {
 const styles: Record<string, React.CSSProperties> = {
     navContainer: {
         position: 'sticky',
+        flexShrink: 0,
         top: 0,
         left: 0,
         right: 0,
@@ -177,10 +178,10 @@ const styles: Record<string, React.CSSProperties> = {
         display: 'flex',
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',
-        WebkitMaskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 30px), transparent)',
-        maskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 30px), transparent)',
-        margin: '0 -30px',
-        padding: '0 30px'
+        WebkitMaskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 20px), transparent)',
+        maskImage: 'linear-gradient(to right, transparent, black 30px, black calc(100% - 20px), transparent)',
+        margin: '0 -20px 0 -30px',
+        padding: '0 20px 0 30px'
     },
     navLinksContainer: {
         display: 'flex',

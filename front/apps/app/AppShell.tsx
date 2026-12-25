@@ -16,7 +16,6 @@ export default function AppShell(): React.JSX.Element {
       <div
         className="app-shell"
         style={{
-          minHeight: "100vh",
           width: "100%",
           display: "flex",
           flexDirection: "column",
