@@ -1,12 +1,10 @@
-import { BatterStats } from '@sit-val/types/BatterStats';
 import { db } from '../../services/db';
 import type { YearlyTeamRef } from '../../services/db/hierarchyRepository';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import type { YearlyLineup } from '@packages/sit-val/types/Database';
 import { calculateQualifiedPa } from '../league/qualifying';
 import type { LineupDraft } from '../../pages/hooks/useLineupPageModel';
-
-const LINEUP_SIZE = 9;
+import { pickRegulars } from './pickRegulars';
 
 export interface TeamOverview {
   ref: YearlyTeamRef;
@@ -17,15 +15,6 @@ export interface TeamOverview {
   defaultLineupId?: string;
   /** 대표 라인업이 없을 때만 있다. */
   draft?: LineupDraft;
-}
-
-function pickRegulars(players: NamedYearlyPlayer[]): NamedYearlyPlayer[] {
-  return players
-    .map((player) => ({ player, pa: new BatterStats(player.stats).pa }))
-    .filter(({ pa }) => pa > 0)
-    .sort((a, b) => b.pa - a.pa || a.player.id.localeCompare(b.player.id))
-    .slice(0, LINEUP_SIZE)
-    .map(({ player }) => player);
 }
 
 export async function loadTeam(id: string): Promise<TeamOverview | null> {

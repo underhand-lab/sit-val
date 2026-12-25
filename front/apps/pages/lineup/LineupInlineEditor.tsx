@@ -5,6 +5,7 @@ import { SearchSelect } from '../../features/search/SearchSelect';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
+import { FormRow } from '../../common/components/FormRow';
 import { ListItemCard } from '../../common/components/ListItemCard';
 import { swapItems, useDragSwap } from './useDragSwap';
 import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
@@ -130,14 +131,12 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
 
   const infoContent = (
     <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-      <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-        <label style={{ minWidth: '88px' }}>라인업 이름</label>
+      <FormRow label="라인업 이름">
         <InputNumber type="text" value={lineupName} onChange={(e) => setLineupName(e.target.value)} />
-      </Div>
-      <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-        <label style={{ minWidth: '88px' }}>연도</label>
+      </FormRow>
+      <FormRow label="연도">
         <InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
-      </Div>
+      </FormRow>
     </Div>
   );
 

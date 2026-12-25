@@ -24,7 +24,6 @@ export interface PlayerDataProvider {
   getPlayersByLeague(yearlyLeagueId: string): Promise<NamedYearlyPlayer[]>;
   getAllYearlyPlayersWithNames(): Promise<NamedYearlyPlayer[]>;
   getRecentYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;
-  getMyYearlyPlayersWithNames(limit?: number): Promise<NamedYearlyPlayer[]>;
   getTeamWithPlayers(teamId: string, year: number): Promise<{ team: YearlyTeam | null; players: YearlyPlayer[] }>;
   getPlayers(): Promise<Player[]>;
   addPlayer(player: Player): Promise<void>;

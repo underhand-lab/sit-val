@@ -170,12 +170,6 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     return relate(await rows(supabase.from('player_seasons').select('*').order('year', { ascending: false }).order('id', { ascending: false }).limit(limit)));
   },
 
-  async getMyYearlyPlayersWithNames(limit = 5) {
-    const user = await requireUser();
-    return relate(await rows(supabase.from('player_seasons').select('*').eq('creator_id', user.id)
-      .order('year', { ascending: false }).order('id', { ascending: false }).limit(limit)));
-  },
-
   async getTeamWithPlayers(teamId, year) {
     const teamSeasons = await rows(supabase.from('team_seasons').select('*').eq('team_id', teamId).eq('year', year).limit(1));
     const team = teamSeasons[0];

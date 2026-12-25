@@ -1,14 +1,15 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { Div, Button, InputNumber } from '@shared/bridges/UIBridge';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../services/db';
 import { openLoginModal } from '../services/authModal';
-import { YearlyLeague, YearlyLineup, YearlyPlayer } from '@packages/sit-val/types/Database';
+import { FormRow } from '../common/components/FormRow';
+import { MyItemsPanel } from '../features/account/MyItemsPanel';
+import { introducePanelTools } from '../features/hierarchy/introducePanelTools';
 import { VisualizerList } from '../features/visualizer/components/VisualizerList';
 
-const ACCOUNT_ANALYSIS_LIMIT = 5;
+const LAYOUT_KEY = 'account-panels-layout';
 
-type PlayerListItem = YearlyPlayer & { name: string };
 type AccountPanel = {
   id?: string;
   type: string;
@@ -17,69 +18,15 @@ type AccountPanel = {
   props?: Record<string, any>;
 };
 
-const sectionTitleStyle: React.CSSProperties = {
-  fontSize: '15px',
-  color: 'var(--panel-text)',
-  fontWeight: 'bold',
-  marginBottom: '10px',
-};
+// 저장된 탭 배치에는 예전 props가 남아 있을 수 있어 종류를 컴포넌트에 고정한다.
+const MY_ITEM_PANELS: AccountPanel[] = [
+  { type: 'account-my-leagues', name: '내 리그', Component: () => <MyItemsPanel kind="league" /> },
+  { type: 'account-my-teams', name: '내 팀', Component: () => <MyItemsPanel kind="team" /> },
+  { type: 'account-my-players', name: '내 선수', Component: () => <MyItemsPanel kind="player" /> },
+  { type: 'account-my-lineups', name: '내 라인업', Component: () => <MyItemsPanel kind="lineup" /> },
+];
 
-const listStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '8px',
-};
-
-const itemStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  alignItems: 'center',
-  gap: '12px',
-  padding: '12px 14px',
-  borderRadius: '8px',
-  border: '1px solid var(--panel-surface)',
-  backgroundColor: 'var(--panel-background)',
-};
-
-const emptyStyle: React.CSSProperties = {
-  fontSize: '13px',
-  color: 'var(--panel-text)',
-  opacity: 0.6,
-};
-
-interface AccountAnalysisListPanelProps {
-  title: string;
-  type: 'league' | 'player' | 'lineup';
-  items: Array<{ id: string; year: number; label: string }>;
-}
-
-const AccountAnalysisListPanel: React.FC<AccountAnalysisListPanelProps> = ({ title, type, items }) => {
-  const panelListStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  };
-
-  return (
-    <Div>
-      <Div style={sectionTitleStyle}>{title}</Div>
-      <Div style={panelListStyle}>
-        {items.length === 0 ? (
-          <Div style={emptyStyle}>아직 만든 {title}이 없습니다.</Div>
-        ) : (
-          items.map((item) => (
-            <Link key={item.id} to={`/${type}?id=${encodeURIComponent(item.id)}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              <Div style={itemStyle}>
-                <span>{item.label} {item.year}</span>
-                <span style={{ opacity: 0.6, fontSize: '12px' }}>열기</span>
-              </Div>
-            </Link>
-          ))
-        )}
-      </Div>
-    </Div>
-  );
-};
+introducePanelTools(LAYOUT_KEY, MY_ITEM_PANELS.filter(({ type }) => type === 'account-my-teams'));
 
 interface AccountSettingsPanelProps {
   email: string;
@@ -103,16 +50,12 @@ const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({
   handleLogout,
 }) => (
   <Div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-    <Div style={sectionTitleStyle}>계정 설정</Div>
-
-    <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>이메일 계정</label>
+    <FormRow label="이메일 계정">
       <input value={email} disabled style={{ ...inputStyle, opacity: 0.5, cursor: 'not-allowed' }} />
-    </Div>
+    </FormRow>
 
     <form onSubmit={handleUpdateNickname} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>닉네임</label>
+      <FormRow label="닉네임">
         <InputNumber
           type="text"
           value={nickname}
@@ -121,7 +64,7 @@ const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({
           required
           style={inputStyle}
         />
-      </Div>
+      </FormRow>
 
       {message && <Div style={{ color: 'var(--panel-primary)', fontSize: '12px', textAlign: 'center' }}>{message}</Div>}
 
@@ -144,9 +87,6 @@ const AccountPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [myLeagues, setMyLeagues] = useState<YearlyLeague[]>([]);
-  const [myPlayers, setMyPlayers] = useState<PlayerListItem[]>([]);
-  const [myLineups, setMyLineups] = useState<YearlyLineup[]>([]);
   const [accountPanels, setAccountPanels] = useState<AccountPanel[]>([]);
   const navigate = useNavigate();
 
@@ -160,14 +100,6 @@ const AccountPage: React.FC = () => {
       }
       setEmail(user.email || '');
       setNickname(user.user_metadata?.nickname || '');
-      const [leagues, players, lineups] = await Promise.all([
-        db.getMyYearlyLeagues(ACCOUNT_ANALYSIS_LIMIT),
-        db.getMyYearlyPlayersWithNames(ACCOUNT_ANALYSIS_LIMIT),
-        db.getMyYearlyLineups(ACCOUNT_ANALYSIS_LIMIT),
-      ]);
-      setMyLeagues(leagues);
-      setMyPlayers(players);
-      setMyLineups(lineups);
     };
     fetchUser();
   }, [navigate]);
@@ -209,33 +141,6 @@ const AccountPage: React.FC = () => {
     boxSizing: 'border-box'
   }), []);
 
-  const leaguePanelItems = useMemo(
-    () => myLeagues.map((league) => ({
-      id: league.id,
-      year: league.year,
-      label: league.leagueId,
-    })),
-    [myLeagues]
-  );
-
-  const playerPanelItems = useMemo(
-    () => myPlayers.map((player) => ({
-      id: player.id,
-      year: player.year,
-      label: player.name,
-    })),
-    [myPlayers]
-  );
-
-  const lineupPanelItems = useMemo(
-    () => myLineups.map((lineup) => ({
-      id: lineup.id,
-      year: lineup.year,
-      label: lineup.name,
-    })),
-    [myLineups]
-  );
-
   const settingsPanelProps = useMemo(
     () => ({
       email,
@@ -251,36 +156,7 @@ const AccountPage: React.FC = () => {
   );
 
   const panelToolOptions = useMemo<AccountPanel[]>(() => ([
-    {
-      type: 'account-my-leagues',
-      name: '내 리그 분석',
-      Component: AccountAnalysisListPanel,
-      props: {
-        title: '내 리그 분석',
-        type: 'league',
-        items: leaguePanelItems,
-      },
-    },
-    {
-      type: 'account-my-players',
-      name: '내 선수 분석',
-      Component: AccountAnalysisListPanel,
-      props: {
-        title: '내 선수 분석',
-        type: 'player',
-        items: playerPanelItems,
-      },
-    },
-    {
-      type: 'account-my-lineups',
-      name: '내 라인업 분석',
-      Component: AccountAnalysisListPanel,
-      props: {
-        title: '내 라인업 분석',
-        type: 'lineup',
-        items: lineupPanelItems,
-      },
-    },
+    ...MY_ITEM_PANELS,
     {
       type: 'account-settings',
       name: '계정 설정',
@@ -290,12 +166,12 @@ const AccountPage: React.FC = () => {
         lockRemove: true,
       },
     },
-  ].map(panel => ({ ...panel, id: panel.type }))), [leaguePanelItems, lineupPanelItems, playerPanelItems, settingsPanelProps]);
+  ].map(panel => ({ ...panel, id: panel.type }))), [settingsPanelProps]);
 
   useEffect(() => {
     setAccountPanels((prev) => {
       if (prev.length > 0 || panelToolOptions.length === 0) return prev;
-      const initialPanels = ['account-settings', 'account-my-leagues']
+      const initialPanels = ['account-settings', ...MY_ITEM_PANELS.map(({ type }) => type)]
         .map((type) => panelToolOptions.find((option) => option.type === type))
         .filter(Boolean) as AccountPanel[];
       return initialPanels.length > 0 ? initialPanels : [panelToolOptions[0]];
@@ -337,7 +213,7 @@ const AccountPage: React.FC = () => {
         toolOptions={panelToolOptions}
         onAddTool={handleAddAccountPanel}
         onToolsSync={setAccountPanels}
-        storageKey="account-panels-layout"
+        storageKey={LAYOUT_KEY}
       />
     </Div>
   );

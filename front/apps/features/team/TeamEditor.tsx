@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Button, Div, InputText } from '@shared/bridges/UIBridge';
+import { FormRow } from '../../common/components/FormRow';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
@@ -37,15 +38,13 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
 
   const infoContent = (
     <Div style={{ display: 'grid', gap: '12px' }}>
-      <Div style={{ display: 'grid', gap: '8px' }}>
-        <label htmlFor="team-name">팀 이름</label>
-        <InputText id="team-name" value={value.name} onChange={(event) => setValue((previous) => ({ ...previous, name: event.target.value }))} />
-      </Div>
-      <Div style={{ display: 'grid', gap: '8px' }}>
-        <label>리그</label>
+      <FormRow label="팀 이름">
+        <InputText value={value.name} onChange={(event) => setValue((previous) => ({ ...previous, name: event.target.value }))} />
+      </FormRow>
+      <FormRow label="리그">
         <SearchSelect label="리그 검색" value={value.yearlyLeagueId} options={leagueOptions}
           onChange={(yearlyLeagueId) => setValue((previous) => ({ ...previous, yearlyLeagueId }))} />
-      </Div>
+      </FormRow>
     </Div>
   );
 
@@ -68,7 +67,7 @@ export function TeamEditor({ teamForm }: { teamForm: TeamForm }) {
 
   if (!canEdit) return <StatusMessage title={canEdit === undefined ? '불러오는 중...' : '내가 만든 팀만 편집할 수 있습니다.'} />;
 
-  return <EditorTabs label="팀 편집" onSave={save} canSave={canSave} tabs={[
+  return <EditorTabs label="팀 편집" onSave={() => save()} canSave={canSave} tabs={[
     { label: '기본 정보', content: infoContent },
     { label: `선수 ${value.roster.length}명`, content: rosterContent },
   ]} />;

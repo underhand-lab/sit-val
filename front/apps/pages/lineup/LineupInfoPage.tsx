@@ -46,6 +46,8 @@ interface LineupInfoPageProps {
 	/** 화면에 표시한 대상이 라인업이 아닐 때의 id */
 	documentId?: string;
 	commonItemProps?: Record<string, unknown>;
+	/** 화면을 열 때 먼저 보여줄 도구 */
+	openToolType?: string;
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
@@ -54,7 +56,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id
+	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id, openToolType
 }) => {
 	const { trail, isLoading: isTrailLoading } = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
@@ -111,7 +113,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				isLoading={isLoading}
 				isPending={isAnalysisLoading}
 				documentId={documentId}
-				openToolType={id === 'new' && !header ? 'lineup-editor' : undefined}
+				openToolType={openToolType}
 				tools={activeTools} 
 				data={vizData} 
 				onToolsSync={setActiveTools}

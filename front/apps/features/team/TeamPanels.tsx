@@ -6,9 +6,12 @@ import LineupVisualizer from '../lineup/components/LineupVisualizer';
 import { useTeamLineupParam } from './useTeamLineupParam';
 
 export interface TeamPanelContext {
-  id: string;
+  /** 저장하기 전이면 없다. */
+  id?: string;
   players: NamedYearlyPlayer[];
   qualifiedPa?: number;
+  /** 분석하려면 더 채워야 하는 타순 수 */
+  emptySlotCount?: number;
   /** 고를 수 있는 라인업. 첫 번째가 처음 보여줄 라인업이다. */
   lineupOptions: { value: string; label: string }[];
 }
@@ -19,7 +22,8 @@ export function TeamLineupInfo({ team, data }: { team: TeamPanelContext; data: a
   return (<>
     <SearchSelect label="라인업 검색" value={value} onChange={selectLineup}
       options={team.lineupOptions.map((option) => ({ value: option.value, name: option.label }))} />
-    <LineupVisualizer data={data} />
+    {team.emptySlotCount ? <StatusMessage title={`타순에 선수 ${team.emptySlotCount}명을 더 채우면 분석 결과가 나옵니다.`} />
+      : <LineupVisualizer data={data} />}
   </>);
 }
 

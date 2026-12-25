@@ -49,10 +49,6 @@ export const playerRepository = {
     return getPlayerDataProvider().getRecentYearlyPlayersWithNames(limit);
   },
 
-  getMyYearlyPlayersWithNames(limit = 5) {
-    return getPlayerDataProvider().getMyYearlyPlayersWithNames(limit);
-  },
-
   getTeamWithPlayers(teamId: string, year: number) {
     return getPlayerDataProvider().getTeamWithPlayers(teamId, year);
   },

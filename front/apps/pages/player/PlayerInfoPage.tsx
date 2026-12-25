@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConnectPicker, type ResolveConnection } from '../../features/connect/ConnectPicker';
 import { usePlayerTrail } from '../../features/connect/usePlayerTrail';
 import { pickTeamId, playerPath } from '../../features/hierarchy/trail';
+import { FormRow } from '../../common/components/FormRow';
 import { PageHeader } from '../../common/components/PageHeader';
 import { SearchSelect } from '../../features/search/SearchSelect';
 import { db } from '../../services/db';
@@ -104,19 +105,16 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
     const playerInfoContent = (
       <Div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-          <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-            <label style={{ minWidth: '72px' }}>선수 이름</label>
+          <FormRow label="선수 이름">
             <InputNumber type="text" value={playerName} onChange={(e) => setPlayerName(e.target.value)} />
-          </Div>
-          <Div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '220px' }}>
-            <label style={{ minWidth: '72px' }}>분석 연도</label>
+          </FormRow>
+          <FormRow label="분석 연도">
             <InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
-          </Div>
+          </FormRow>
         </Div>
-        <Div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <label>연동 리그 설정</label>
+        <FormRow label="연동 리그 설정">
           <SearchSelect label="리그 검색" value={yearlyLeagueId || ''} onChange={setYearlyLeagueId} options={leagueOptions} />
-        </Div>
+        </FormRow>
       </Div>
     );
 

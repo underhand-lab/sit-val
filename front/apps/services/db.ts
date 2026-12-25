@@ -5,6 +5,7 @@ import { lineupRepository } from './db/lineupRepository';
 import { playerRepository } from './db/playerRepository';
 import { hierarchyRepository } from './db/hierarchyRepository';
 import { teamRepository } from './db/teamRepository';
+import { myItemsRepository } from './db/myItemsRepository';
 import { leagueNameRepository } from './db/leagueNames';
 import { configurePlayerDataProvider } from './db/playerDataProvider';
 import { supabasePlayerDataProvider } from './db/supabasePlayerDataProvider';
@@ -21,6 +22,7 @@ export const db = {
   ...lineupRepository,
   ...hierarchyRepository,
   ...teamRepository,
+  ...myItemsRepository,
 
   async seed() {
     console.log('Seed should be handled via Supabase Dashboard/SQL');

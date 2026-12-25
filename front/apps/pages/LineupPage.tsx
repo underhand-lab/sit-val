@@ -64,6 +64,7 @@ const NewLineupPage: React.FC = () => {
 			addTool={model.addTool}
 			toolOptions={TOOL_OPTIONS}
 			startInEditMode={model.isEditMode}
+			openToolType={pageId === 'new' ? 'lineup-editor' : undefined}
 			isLoading={model.isLoading}
 		/>
 	);

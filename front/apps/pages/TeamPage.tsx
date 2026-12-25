@@ -6,26 +6,16 @@ import { StatusMessage } from '../common/components/StatusMessage';
 import { PlayerPeek } from '../features/hierarchy/PlayerPeek';
 import { leagueCrumb, lineupPath, teamTarget } from '../features/hierarchy/trail';
 import { useLoad } from '../features/hierarchy/useLoad';
-import LeadoffVisualizer from '../features/lineup/components/LeadoffVisualizer';
-import LineupBigInningVisualizer from '../features/lineup/components/LineupBigInningVisualizer';
-import LineupRE24 from '../features/lineup/components/LineupRE24';
 import { loadTeam, type TeamOverview } from '../features/team/loadTeam';
-import { TeamEditor } from '../features/team/TeamEditor';
 import { useTeamLineupParam } from '../features/team/useTeamLineupParam';
 import { useTeamForm, type TeamForm } from '../features/team/useTeamForm';
-import { TeamLineupInfo, TeamPlayers, type TeamPanelContext } from '../features/team/TeamPanels';
+import type { TeamPanelContext } from '../features/team/TeamPanels';
+import { TEAM_EDITOR_TOOL, TEAM_TOOLS } from '../features/team/teamTools';
 import { useLineupPageModel } from './hooks/useLineupPageModel';
 import LineupInfoPage from './lineup/LineupInfoPage';
-import type { PageToolOption } from './types/pageTools';
+import { NewTeamPage } from './team/NewTeamPage';
 
-const INITIAL_TOOLS: PageToolOption[] = [
-  { type: 'team-lineup-info', name: '라인업 정보', Component: TeamLineupInfo },
-  { type: 'team-players', name: '선수', Component: TeamPlayers },
-  { type: 'lineup-re24', name: '팀 RE24', Component: LineupRE24 },
-  { type: 'lineup-leadoff', name: '선두타자 분석', Component: LeadoffVisualizer },
-  { type: 'lineup-big-inning', name: '득점 확률', Component: LineupBigInningVisualizer },
-];
-const TOOL_OPTIONS: PageToolOption[] = [...INITIAL_TOOLS, { type: 'team-editor', name: '팀 편집', Component: TeamEditor }];
+const TOOL_OPTIONS = [...TEAM_TOOLS, TEAM_EDITOR_TOOL];
 
 export default function TeamPage() {
   const [searchParams] = useSearchParams();
@@ -35,12 +25,7 @@ export default function TeamPage() {
   const reload = useCallback(() => setRevision((previous) => previous + 1), []);
   const teamForm = useTeamForm(id, data, reload);
 
-  if (!id) return (<>
-    <PageHeader title="새 팀" subTitle="" loading={false} error="" />
-    <Div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '24px', boxSizing: 'border-box', width: '100%' }}>
-      <TeamEditor teamForm={teamForm} />
-    </Div>
-  </>);
+  if (!id) return <NewTeamPage teamForm={teamForm} />;
 
   return (<>
     {data || isLoading ? <TeamAnalysis teamId={id} team={data ?? undefined} teamForm={teamForm} /> : <>
@@ -73,7 +58,7 @@ function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamO
   const selectedId = (lineupOptions?.find((option) => option.value === requestedId) ?? lineupOptions?.[0])?.value;
   const draft = selectedId === DRAFT_LINEUP ? team?.draft : undefined;
   const lineupId = draft ? 'new' : selectedId;
-  const model = useLineupPageModel(lineupId, draft ? `team:${draft.yearlyTeamId}` : null, INITIAL_TOOLS, draft);
+  const model = useLineupPageModel(lineupId, draft ? `team:${draft.yearlyTeamId}` : null, TEAM_TOOLS, draft);
   const { handleSave } = model;
 
   const handleInlineSave = useCallback(async () => {

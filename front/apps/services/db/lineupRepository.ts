@@ -169,6 +169,10 @@ export const lineupRepository = {
     return contexts.get(yearlyTeamId)?.runnerStats ?? { ...DEFAULT_RUNNER_STATS };
   },
 
+  async getLeagueRunnerStats(yearlyLeagueId: string): Promise<RunnerStats> {
+    return (await getLeagueSeasonRunnerStatsMap([yearlyLeagueId])).get(yearlyLeagueId) ?? { ...DEFAULT_RUNNER_STATS };
+  },
+
   async getYearlyLineupById(id: string) {
     const { data, error } = await supabase.from('lineups').select('*').eq('id', id).maybeSingle();
     if (error) throw error;
@@ -195,21 +199,6 @@ export const lineupRepository = {
     const { data, error } = await supabase
       .from('lineups')
       .select('*')
-      .order('year', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return mapLineupRows(data || []);
-  },
-
-  async getMyYearlyLineups(limit = 5) {
-    const user = await authRepository.getCurrentUser();
-    if (!user) return [];
-
-    const { data, error } = await supabase
-      .from('lineups')
-      .select('*')
-      .eq('creator_id', user.id)
       .order('year', { ascending: false })
       .order('id', { ascending: false })
       .limit(limit);

@@ -27,7 +27,8 @@ export interface LineupPlayerDisplay extends YearlyPlayer {
 export interface LineupDraft {
   name: string;
   year: number;
-  yearlyTeamId: string;
+  /** 저장하지 않은 팀이면 없다. */
+  yearlyTeamId?: string;
   runnerStats: RunnerStats;
   playerIds: string[];
   players: LineupPlayerDisplay[];
@@ -40,7 +41,7 @@ interface PendingLineupEdit {
   selectedYear: number;
 }
 
-const INITIAL_RUNNER_STATS: RunnerStats = {
+export const INITIAL_RUNNER_STATS: RunnerStats = {
   passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03,
   s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40,
   '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30,
@@ -49,8 +50,8 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
   fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
 };
 
-const INITIAL_YEAR = 2024;
-const INITIAL_LINEUP_NAME = '새 라인업';
+export const INITIAL_YEAR = 2024;
+export const INITIAL_LINEUP_NAME = '새 라인업';
 
 export type LineupVizData = [LineupCalculationResult, BasicStats, YearlyPlayer['stats']] | null;
 
@@ -212,12 +213,18 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setIsToolMenuOpen(false);
   }, []);
 
-  const handleSave = useCallback(async () => {
+  const keepPendingEdit = useCallback(() => {
+    const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear };
+    savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
+  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
+  const dropPendingEdit = useCallback(() => { takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId)); }, [fromId, id]);
+
+  /** changes는 저장할 때만 바꿀 값이다. */
+  const handleSave = useCallback(async (changes: { yearlyTeamId?: string; name?: string; year?: number } = {}) => {
     const user = await db.getCurrentUser();
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
-        const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear };
-        savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
+        keepPendingEdit();
         openLoginModal();
       }
       return null;
@@ -230,12 +237,13 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       playerIds: lineupOrder,
       runnerStats: lineupRunnerStats,
       yearlyTeamId: draft?.yearlyTeamId,
+      ...changes,
     });
 
-    takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
+    dropPendingEdit();
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [draft, fromId, id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
+  }, [draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
 
   return {
     isLoading,
@@ -257,12 +265,15 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setSelectedYear,
     isEditMode,
     lineupRunnerStats,
+    setLineupRunnerStats,
     runnerProfiles,
     setRunnerProfiles,
     isToolMenuOpen,
     setIsToolMenuOpen,
     addTool,
     handleSave,
+    keepPendingEdit,
+    dropPendingEdit,
     isMetaValid: lineupName.trim() !== '' && !isNaN(selectedYear) && selectedYear > 0,
   };
 }
