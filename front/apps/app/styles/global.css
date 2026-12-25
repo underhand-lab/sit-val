@@ -25,6 +25,17 @@
   background: var(--panel-background);
 }
 
+/* 탭 배경이 잘린 자리에서 제목과 닫기 버튼도 함께 가린다. */
+[data-panel-tab-right-exit] > [data-panel-tab-bar] [data-panel-tab-active]:not([data-tab-insertion])::after {
+  --cut-x: calc(100% - var(--panel-tab-right-mask-inset));
+  --cut-y: var(--panel-tab-right-descent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--panel-background);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut-x) 100%, var(--cut-x) var(--cut-y), 0 var(--cut-y));
+}
+
 html,
 body {
   padding: 0;
