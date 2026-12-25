@@ -59,8 +59,12 @@ async function related(client, seasons) {
 }
 
 async function isSharedPlayer(client, playerId, userId) {
-  const seasons = await rows(client.from('player_seasons').select('creator_id').eq('player_id', playerId));
-  return seasons.some((season) => season.creator_id !== userId);
+  const [players, seasons] = await Promise.all([
+    rows(client.from('players').select('*').eq('id', playerId)),
+    rows(client.from('player_seasons').select('creator_id').eq('player_id', playerId)),
+  ]);
+  return players.some((player) => 'creator_id' in player && player.creator_id !== userId)
+    || seasons.some((season) => season.creator_id !== userId);
 }
 
 async function requireUser(client, accessToken) {

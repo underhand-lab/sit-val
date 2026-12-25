@@ -43,8 +43,12 @@ async function relate(seasons: Record<string, any>[]): Promise<NamedYearlyPlayer
 const DUPLICATE_PLAYER_MESSAGE = '같은 선수와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꾸거나 이름을 바꿔 새 선수로 저장해주세요.';
 
 async function isSharedPlayer(playerId: string, userId: string) {
-  const seasons = await rows(supabase.from('player_seasons').select('creator_id').eq('player_id', playerId));
-  return seasons.some((season) => season.creator_id !== userId);
+  const [players, seasons] = await Promise.all([
+    rows<Record<string, unknown>>(supabase.from('players').select('*').eq('id', playerId)),
+    rows(supabase.from('player_seasons').select('creator_id').eq('player_id', playerId)),
+  ]);
+  return players.some((player) => 'creator_id' in player && player.creator_id !== userId)
+    || seasons.some((season) => season.creator_id !== userId);
 }
 
 const requireUser = async () => {
