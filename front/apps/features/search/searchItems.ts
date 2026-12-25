@@ -1,5 +1,5 @@
-import * as Hangul from 'hangul-js';
 import type { YearlyLineup } from '@packages/sit-val/types/Database';
+import { toLetters as letters } from '../../common/utils/hangulMatch';
 import type { YearlyLeagueRef, YearlyTeamRef } from '../../services/db/hierarchyRepository';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
@@ -34,8 +34,6 @@ interface IndexedItem {
   parent: string;
   parentLetters: string;
 }
-
-const letters = (text: string) => Hangul.disassemble(text).join('');
 
 export function buildSearchIndex({ leagues, teams, players, lineups }: SearchSources): IndexedItem[] {
   const affiliations = getPlayerAffiliations(players);
