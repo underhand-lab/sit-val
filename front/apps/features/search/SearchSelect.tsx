@@ -18,12 +18,14 @@ interface Props {
   value: string;
   options: SearchSelectOption[];
   onChange: (value: string) => void;
+  /** 있으면 같은 이름이 없는 검색어를 새 항목으로 추가할 수 있다. */
+  create?: { suffix: string; onCreate: (name: string) => void };
 }
 
 const textOf = ({ year, league, name, parent }: SearchRowData) => [year, league, name, parent].filter(Boolean).join(' ');
 
 /** 화면 안에서 하나를 고르는 칸. 누르면 칸이 그대로 검색 입력창이 되고 바로 아래에 목록이 붙는다. */
-export function SearchSelect({ label, value, options, onChange }: Props) {
+export function SearchSelect({ label, value, options, onChange, create }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const query = useDeferredValue(searchTerm.trim());
@@ -39,6 +41,8 @@ export function SearchSelect({ label, value, options, onChange }: Props) {
     const words = query.split(/\s+/).filter(Boolean).map(toLetters);
     return index.filter(({ letters }) => words.every((word) => letters.includes(word))).map(({ option }) => option);
   }, [index, query]);
+
+  const canCreate = Boolean(create && query) && !options.some(({ name }) => name.toLowerCase() === query.toLowerCase());
 
   useEffect(() => {
     if (resultsRef.current) resultsRef.current.scrollTop = 0;
@@ -62,11 +66,18 @@ export function SearchSelect({ label, value, options, onChange }: Props) {
       close();
       return;
     }
-    if (inputRef.current) moveFocus(event, inputRef.current, panelRef.current, () => found[0] && select(found[0].value));
+    if (inputRef.current) moveFocus(event, inputRef.current, panelRef.current, () => {
+      if (found[0]) select(found[0].value);
+      else if (canCreate) add();
+    });
   };
   const select = (next: string) => {
     close();
     onChange(next);
+  };
+  const add = () => {
+    close();
+    create?.onCreate(query);
   };
 
   return (
@@ -85,7 +96,12 @@ export function SearchSelect({ label, value, options, onChange }: Props) {
                 <SearchRowContent {...option} />
               </button>
             ))}
-            {found.length === 0 && <StatusMessage title={query ? '검색 결과가 없습니다.' : '고를 수 있는 항목이 없습니다.'} />}
+            {canCreate && (
+              <button type="button" className="analysis-search-row analysis-search-result" onClick={add}>
+                <SearchRowContent name={query} parent={create?.suffix} />
+              </button>
+            )}
+            {found.length === 0 && !canCreate && <StatusMessage title={query ? '검색 결과가 없습니다.' : '고를 수 있는 항목이 없습니다.'} />}
             {found.length > LIST_LIMIT && <StatusMessage title={`${found.length - LIST_LIMIT}개가 더 있습니다. 검색어로 좁혀주세요.`} />}
           </div>
         </div>,

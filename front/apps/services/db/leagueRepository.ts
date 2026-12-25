@@ -22,14 +22,15 @@ const mapLeagueSeasonRow = (row: any): YearlyLeague | null => {
 
 const DUPLICATE_LEAGUE_MESSAGE = '같은 리그와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꿔주세요.';
 
-async function resolveLeagueId(input: string): Promise<string> {
-  const { data, error } = await supabase.from('leagues').select('id, code, name');
-  if (error) throw error;
-  const name = input.trim().toLowerCase();
-  const league = (data || []).find((row) => [row.id, row.code, row.name].some((value) => value?.toLowerCase() === name));
-  if (!league) throw new Error(`등록되지 않은 리그입니다. 사용할 수 있는 리그: ${(data || []).map((row) => row.name).join(', ')}`);
-  return league.id;
+async function insertLeague(name: string): Promise<string> {
+  const id = `league-${crypto.randomUUID()}`;
+  const { error } = await supabase.from('leagues').insert([{ id, code: id, name }]);
+  if (error) throw new Error(error.message);
+  return id;
 }
+
+const clearSeasonCaches = (id: string, leagueId: string) =>
+  [`yearlyLeague_${id}`, `yearlyLeagueRef_${id}`, `yearlyLeagues_${leagueId}`, 'allYearlyLeagues', 'allYearlyLeagueRefs'].forEach(cacheStore.clear);
 
 export const leagueRepository = {
   getSyncCache: cacheStore.get,
@@ -97,8 +98,8 @@ export const leagueRepository = {
     return transformed;
   },
 
-  /** id가 없으면 새 기록을 만들고, 있으면 내 기록일 때만 수정한다. */
-  async saveYearlyLeague(data: Omit<YearlyLeague, 'creatorId'>) {
+  /** id가 없으면 새 기록을 만들고, 있으면 내 기록일 때만 수정한다. newLeagueName이 있으면 그 이름의 리그를 먼저 등록한다. */
+  async saveYearlyLeague({ newLeagueName, ...data }: Omit<YearlyLeague, 'creatorId'> & { newLeagueName?: string }) {
     const user = await authRepository.getCurrentUser();
     if (!user) throw new Error('로그인이 필요합니다.');
 
@@ -107,7 +108,8 @@ export const leagueRepository = {
       if (!existing) throw new Error('저장할 리그를 찾을 수 없습니다.');
       if (existing.creatorId !== user.id) throw new Error('내가 만든 리그만 수정할 수 있습니다.');
     }
-    const leagueId = await resolveLeagueId(data.leagueId);
+    if (!newLeagueName && !data.leagueId) throw new Error('리그를 선택하거나 새 이름을 입력해주세요.');
+    const leagueId = newLeagueName ? await insertLeague(newLeagueName) : data.leagueId;
     const payload = {
       league_id: leagueId,
       year: data.year,
@@ -118,26 +120,16 @@ export const leagueRepository = {
       ...(data.qualifiedPaPerGame === undefined ? {} : { qualified_pa_per_game: data.qualifiedPaPerGame }),
     };
 
-    if (data.id) {
-      const { error } = await supabase
-        .from('league_seasons')
-        .update(payload)
-        .eq('id', data.id);
-      if (error) throw toSaveError(error, DUPLICATE_LEAGUE_MESSAGE);
-      cacheStore.clear(`yearlyLeague_${data.id}`);
-      cacheStore.clear(`yearlyLeagues_${leagueId}`);
-      cacheStore.clear('allYearlyLeagues');
-      return { mode: 'modify', id: data.id } as const;
+    const id = data.id || `${leagueId}-${data.year}-${Date.now()}`;
+    const { error } = data.id
+      ? await supabase.from('league_seasons').update(payload).eq('id', id)
+      : await supabase.from('league_seasons').insert([{ ...payload, id }]);
+    if (error) {
+      if (newLeagueName) await supabase.from('leagues').delete().eq('id', leagueId);
+      throw toSaveError(error, DUPLICATE_LEAGUE_MESSAGE);
     }
-
-    const newId = `${leagueId}-${data.year}-${Date.now()}`;
-    const { error } = await supabase
-      .from('league_seasons')
-      .insert([{ ...payload, id: newId }]);
-    if (error) throw toSaveError(error, DUPLICATE_LEAGUE_MESSAGE);
-    cacheStore.clear(`yearlyLeagues_${leagueId}`);
-    cacheStore.clear('allYearlyLeagues');
-    return { mode: 'create', id: newId } as const;
+    clearSeasonCaches(id, leagueId);
+    return { mode: data.id ? 'modify' : 'create', id, leagueId } as const;
   },
 
   async deleteYearlyLeague(id: string) {

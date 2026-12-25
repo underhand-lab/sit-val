@@ -1,23 +1,36 @@
 import type { ReactNode } from 'react';
 import { Div, InputNumber } from '@shared/bridges/UIBridge';
+import type { League } from '@packages/sit-val/types/Database';
+import { SearchSelect } from '../../search/SearchSelect';
 import { calculateQualifiedPa, toQualifyingRule, type QualifyingInput } from '../qualifying';
 
+const NEW_LEAGUE = 'new';
+
 interface Props {
+  leagues: League[];
   leagueId: string;
-  onLeagueIdChange: (value: string) => void;
+  /** 저장할 때 새로 등록할 리그 이름. 없으면 빈 문자열이다. */
+  newLeagueName: string;
+  onLeagueChange: (choice: { id: string; newName: string }) => void;
   year: number;
   onYearChange: (value: number) => void;
   qualifying: QualifyingInput;
   onQualifyingChange: (value: QualifyingInput) => void;
 }
 
-export function LeagueInfoInput({ leagueId, onLeagueIdChange, year, onYearChange, qualifying, onQualifyingChange }: Props) {
+export function LeagueInfoInput({ leagues, leagueId, newLeagueName, onLeagueChange, year, onYearChange, qualifying, onQualifyingChange }: Props) {
   const qualifiedPa = calculateQualifiedPa(toQualifyingRule(qualifying));
+  const options = [
+    ...(newLeagueName ? [{ value: NEW_LEAGUE, name: newLeagueName, parent: '새로 등록' }] : []),
+    ...leagues.map(({ id, name }) => ({ value: id, name })),
+  ];
   return (
     <Div style={{ display: 'grid', gap: '12px' }}>
       <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
         <Field label="리그 명칭">
-          <InputNumber type="text" value={leagueId} onChange={(event) => onLeagueIdChange(event.target.value)} />
+          <SearchSelect label="리그 검색 또는 새 이름 입력" value={newLeagueName ? NEW_LEAGUE : leagueId} options={options}
+            onChange={(value) => { if (value !== NEW_LEAGUE) onLeagueChange({ id: value, newName: '' }); }}
+            create={{ suffix: '새로 등록', onCreate: (newName) => onLeagueChange({ id: '', newName }) }} />
         </Field>
         <Field label="연도">
           <InputNumber value={year} onChange={(event) => onYearChange(parseInt(event.target.value))} />

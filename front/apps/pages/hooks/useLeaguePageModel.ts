@@ -12,8 +12,9 @@ import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
 import { useUserId } from '@front/apps/services/useUserId';
 import { BasicStats } from '@front/apps/types/BasicStats';
-import { YearlyLeague } from '@front/apps/types/Database';
+import { League, YearlyLeague } from '@front/apps/types/Database';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
+import { useLoad } from '@front/apps/features/hierarchy/useLoad';
 import { calculateQualifiedPa, EMPTY_QUALIFYING, isQualifyingValid, toQualifyingInput, toQualifyingRule, type QualifyingInput } from '@front/apps/features/league/qualifying';
 import { openLoginModal } from '@front/apps/services/authModal';
 
@@ -21,10 +22,13 @@ const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr:
 const INITIAL_RUNNER_STATS: RunnerStats = { passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03, s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40, '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30, '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7, '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85, fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3 };
 
 const INITIAL_YEAR = 2024;
-const INITIAL_LEAGUE_ID = 'kbo';
+const loadLeagues = () => db.getLeagues();
+
+const NO_LEAGUES: League[] = [];
 
 interface PendingLeagueEdit {
   leagueIdInput: string;
+  newLeagueName?: string;
   selectedYear: number;
   leagueBatterStats: BatterStatsData;
   leagueRunnerStats: RunnerStats;
@@ -43,7 +47,10 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
   const [leagueRunnerStats, setLeagueRunnerStats] = useState(INITIAL_RUNNER_STATS);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [selectedYear, setSelectedYear] = useState<number>(INITIAL_YEAR);
-  const [leagueIdInput, setLeagueIdInput] = useState<string>(INITIAL_LEAGUE_ID);
+  const [leagueIdInput, setLeagueIdInput] = useState('');
+  const [newLeagueName, setNewLeagueName] = useState('');
+  const [leaguesRevision, setLeaguesRevision] = useState(0);
+  const { data: leagues } = useLoad('leagues', loadLeagues, { revision: leaguesRevision });
   const [qualifying, setQualifying] = useState(EMPTY_QUALIFYING);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
 
@@ -60,6 +67,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
         setLeagueRunnerStats(cached.runnerStats || INITIAL_RUNNER_STATS);
         setSelectedYear(cached.year);
         setLeagueIdInput(cached.leagueId);
+        setNewLeagueName('');
         setQualifying(toQualifyingInput(cached));
         setIsLoading(false);
       } else {
@@ -68,7 +76,8 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
         setLeagueBatterStats(INITIAL_BATTER_STATS);
         setLeagueRunnerStats(INITIAL_RUNNER_STATS);
         setSelectedYear(INITIAL_YEAR);
-        setLeagueIdInput(INITIAL_LEAGUE_ID);
+        setLeagueIdInput('');
+        setNewLeagueName('');
         setQualifying(EMPTY_QUALIFYING);
       }
 
@@ -89,6 +98,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
         setLeagueBatterStats(pendingData.leagueBatterStats);
         setSelectedYear(pendingData.selectedYear);
         setLeagueIdInput(pendingData.leagueIdInput);
+        setNewLeagueName(pendingData.newLeagueName ?? '');
         setLeagueRunnerStats(pendingData.leagueRunnerStats);
         setQualifying(pendingData.qualifying ?? EMPTY_QUALIFYING);
       }
@@ -98,6 +108,11 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     fetchData();
     return () => { active = false; };
   }, [id]);
+
+  const setLeagueChoice = useCallback(({ id: leagueId, newName }: { id: string; newName: string }) => {
+    setLeagueIdInput(leagueId);
+    setNewLeagueName(newName);
+  }, []);
 
   const addTool = useCallback((option: PageToolOption) => {
     const tool = createPageTool(option);
@@ -125,7 +140,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     const user = await db.getCurrentUser();
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
-        const pendingData: PendingLeagueEdit = { leagueIdInput, selectedYear, leagueBatterStats, leagueRunnerStats, qualifying };
+        const pendingData: PendingLeagueEdit = { leagueIdInput, newLeagueName, selectedYear, leagueBatterStats, leagueRunnerStats, qualifying };
         savePendingEdit('pending_league_edit', pendingEditTarget(id, null), pendingData);
         openLoginModal();
       }
@@ -137,6 +152,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     const leagueData = {
       id: actualId,
       leagueId: leagueIdInput,
+      newLeagueName,
       year: selectedYear,
       stats: { ...leagueBatterStats, r: 0, rbi: 0 },
       runnerStats: leagueRunnerStats,
@@ -146,9 +162,12 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     };
     const result = await db.saveYearlyLeague(leagueData);
     takePendingEdit('pending_league_edit', pendingEditTarget(id, null));
+    setLeagueIdInput(result.leagueId);
+    setNewLeagueName('');
+    setLeaguesRevision((previous) => previous + 1);
     recordAnalysisEdit('/league', result.id);
     return result.id;
-  }, [id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, qualifying, selectedYear, yearlyLeagueData]);
+  }, [id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, newLeagueName, qualifying, selectedYear, yearlyLeagueData]);
 
   return {
     yearlyLeagueData,
@@ -163,8 +182,10 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     setIsToolMenuOpen,
     selectedYear,
     setSelectedYear,
+    leagues: leagues ?? NO_LEAGUES,
     leagueIdInput,
-    setLeagueIdInput,
+    newLeagueName,
+    setLeagueChoice,
     qualifying,
     setQualifying,
     qualifiedPa: calculateQualifiedPa(toQualifyingRule(qualifying)),
@@ -176,6 +197,6 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     isAnalysisLoading,
     handleSave,
     canEdit: id === 'new' || Boolean(userId && yearlyLeagueData?.creatorId === userId),
-    isMetaValid: leagueIdInput.trim() !== '' && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying),
+    isMetaValid: Boolean(leagueIdInput || newLeagueName) && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying),
   };
 }

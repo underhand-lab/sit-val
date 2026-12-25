@@ -39,7 +39,7 @@
 
 ## Issues
 
-* KBO를 전제로 한 곳이 남아 있다. 범위 밖이라 고치지 않았다: `getYearlyPlayerData`의 `league-kbo` 조회(현재 호출하는 화면 없음), 새 리그 이름 기본값 `kbo`(`useLeaguePageModel`).
+* KBO를 전제로 한 곳이 남아 있다. 범위 밖이라 고치지 않았다: `getYearlyPlayerData`의 `league-kbo` 조회(현재 호출하는 화면 없음). 새 리그 이름 기본값 `kbo`는 `register-league.md` 작업에서 없앴다.
 * `@shared`의 `SearchableSelect`는 이제 쓰는 곳이 없다. 공용 부품이라 삭제하지 않았다.
 
 ## Change Log

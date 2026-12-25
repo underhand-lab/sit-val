@@ -45,7 +45,9 @@ function LeaguePage() {
 			<LeagueInfoPage
 				id={pageId}
 				leagueIdInput={model.leagueIdInput}
-				setLeagueIdInput={model.setLeagueIdInput}
+				leagues={model.leagues}
+				newLeagueName={model.newLeagueName}
+				setLeagueChoice={model.setLeagueChoice}
 				selectedYear={model.selectedYear}
 				setSelectedYear={model.setSelectedYear}
 				qualifying={model.qualifying}

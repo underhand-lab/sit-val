@@ -11,6 +11,7 @@ import { RunnerAbilityInput } from '../../features/visualizer/components/RunnerA
 import { BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { BatterStats } from '@sit-val/types/BatterStats';
+import type { League } from '@packages/sit-val/types/Database';
 import { db } from '../../services/db';
 import { useLoad } from '../../features/hierarchy/useLoad';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
@@ -18,7 +19,9 @@ import { VisualizerList } from '../../features/visualizer/components/VisualizerL
 interface LeagueInfoPageProps {
 	id: string;
 	leagueIdInput: string;
-	setLeagueIdInput: (val: string) => void;
+	leagues: League[];
+	newLeagueName: string;
+	setLeagueChoice: (choice: { id: string; newName: string }) => void;
 	selectedYear: number;
 	setSelectedYear: (val: number) => void;
 	qualifying: QualifyingInput;
@@ -47,13 +50,15 @@ interface LeagueInfoPageProps {
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
-	id, leagueIdInput, setLeagueIdInput, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
+	id, leagueIdInput, leagues, newLeagueName, setLeagueChoice, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
 	const { data: league, isLoading: isNameLoading } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef, { keep: true });
+	const leagueName = newLeagueName || leagues.find((item) => item.id === leagueIdInput)?.name
+		|| (league?.leagueId === leagueIdInput ? league.name : '');
 	const handleEditorSave = React.useCallback(async () => {
 		try {
 			const savedId = await handleSave();
@@ -67,7 +72,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 
 	const editorToolOptions = React.useMemo(() => {
     const infoContent = (
-      <LeagueInfoInput leagueId={leagueIdInput} onLeagueIdChange={setLeagueIdInput} year={selectedYear} onYearChange={setSelectedYear}
+      <LeagueInfoInput leagues={leagues} leagueId={leagueIdInput} newLeagueName={newLeagueName} onLeagueChange={setLeagueChoice}
+        year={selectedYear} onYearChange={setSelectedYear}
         qualifying={qualifying} onQualifyingChange={setQualifying} />
     );
     return [{ type: 'league-editor', name: '리그 편집', Component: AbilityEditorTabs, liveProps: {
@@ -77,7 +83,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
         onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
       onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, qualifying, selectedYear, setLeagueBatterStats, setLeagueIdInput, setLeagueRunnerStats, setQualifying, setSelectedYear]);
+	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, leagues, newLeagueName, qualifying, selectedYear, setLeagueBatterStats, setLeagueChoice, setLeagueRunnerStats, setQualifying, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],
@@ -113,7 +119,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 		<Div id="wrapper">
 			<PageHeader
 				isPreparing={isLoading || isNameLoading}
-				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
+				title={leagueName ? `${leagueName} ${selectedYear}` : `새 리그 (${selectedYear})`}
 				titleTarget={id === 'new' ? undefined : { kind: '리그', id }}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
