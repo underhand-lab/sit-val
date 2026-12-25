@@ -47,6 +47,9 @@ const Navigation = () => {
             <Div className="navigation-content" style={styles.navContent}>
                 <Div className="navigation-body">
                     <Div className="navigation-target">
+                        <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
+                    </Div>
+                    <Div className="navigation-search">
                         <div id={analysisSearchSlotId} />
                         <button
                           type="button"
@@ -62,7 +65,6 @@ const Navigation = () => {
                             <path d="m16 16 4.5 4.5" />
                           </svg>
                         </button>
-                        <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
                     </Div>
                     <Div className="navigation-links">
                         <NavItem item={accountItem} />

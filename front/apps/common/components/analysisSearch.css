@@ -9,7 +9,7 @@
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   min-width: 0;
   height: 100%;
 }
@@ -18,6 +18,12 @@
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
+}
+
+.navigation-search {
+  display: flex;
+  align-items: center;
   min-width: 0;
 }
 
