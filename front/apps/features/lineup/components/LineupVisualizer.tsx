@@ -41,7 +41,7 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
     <Div className="result-visualizer" style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, overflowX: 'hidden' }}>
       <Div style={{ padding: '20px', textAlign: 'center' }}>
         <span style={{ fontSize: '0.9em', color: '#666' }}>9이닝당 팀 기대 득점</span>
-        <Div style={{ fontSize: '2.4em', fontWeight: 'bold', color: '#e74c3c', marginTop: '5px' }}>
+        <Div className="analysis-value" style={{ fontSize: '2.4em', fontWeight: 'bold', color: '#e74c3c', marginTop: '5px' }}>
           {expectedRuns}
         </Div>
       </Div>

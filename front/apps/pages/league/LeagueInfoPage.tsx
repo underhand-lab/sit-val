@@ -47,7 +47,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
-	const { data: league } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef);
+	const { data: league, isLoading: isNameLoading } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef, { keep: true });
 	const handleEditorSave = React.useCallback(async () => {
 		try {
 			const savedId = await handleSave();
@@ -113,7 +113,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
+				title={isLoading || isNameLoading ? '' : league?.leagueId === leagueIdInput ? `${league.name} ${selectedYear}` : `${leagueIdInput} (${selectedYear})`}
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}
@@ -122,6 +122,8 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 			<Div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
 				<VisualizerList 
 					isLoading={isLoading}
+					isPending={isAnalysisLoading}
+					documentId={id}
 					tools={activeTools} 
 					data={vizData} 
 					commonItemProps={commonItemProps}

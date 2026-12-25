@@ -1,0 +1,28 @@
+.analysis-view[data-phase="leaving"] :is(tbody td:not(.runner-state), tbody td:not(.runner-state) *, .analysis-value) {
+  color: transparent !important;
+  transition: color 140ms ease;
+}
+
+.analysis-view[data-phase="entering"] :is(tbody td:not(.runner-state), tbody td:not(.runner-state) *, .analysis-value) {
+  animation: analysis-text-appear 140ms ease;
+}
+
+/* 금방 끝나는 불러오기에서는 안내가 보이지 않게 한다. */
+.delayed-status {
+  animation: delayed-status-appear 150ms ease 300ms both;
+}
+
+@keyframes analysis-text-appear {
+  from { color: transparent; }
+}
+
+@keyframes delayed-status-appear {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analysis-view[data-phase] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

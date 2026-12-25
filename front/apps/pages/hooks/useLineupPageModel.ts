@@ -7,7 +7,7 @@ import { RunnerStats } from '@sit-val/types/RunnerStats';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBasicStats } from '@front/apps/common/api/baseball';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
-import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
+import { useAnalysis } from './useAnalysis';
 import type { LineupCalculationResult } from '../../../../backend/analysis';
 import { openLoginModal } from '@front/apps/services/authModal';
 import { db } from '@front/apps/services/db';
@@ -85,9 +85,6 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
   const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<LineupCalculationResult | null>(null);
-  const [analysisError, setAnalysisError] = useState('');
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -188,30 +185,25 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     return { abilities, teamStats };
   }, [currentLineupPlayers, normalizedLineupOrder]);
 
-  useEffect(() => {
-    if (!lineupInputs) {
-      setAnalysisResult(null);
-      return;
-    }
-    let active = true;
-    setIsAnalysisLoading(true);
-    setAnalysisResult(null);
-    setAnalysisError('');
+  const analysisInput = useMemo(() => {
+    if (!lineupInputs) return null;
     const individualRunnerStats = normalizedLineupOrder.map(playerId => {
       const player = currentLineupPlayers.find(candidate => candidate.id === playerId);
       return runnerProfiles[playerId] ?? (player && resolvePlayerRunnerStats(player)) ?? null;
     });
-    requestAnalysis<LineupCalculationResult>({ individualRunnerStats, type: 'calculate-lineup-re', lineupAbilities: lineupInputs.abilities, runnerAbility: lineupRunnerStats })
-      .then((result) => { if (active) setAnalysisResult(result); })
-      .catch((error: Error) => { if (active) setAnalysisError(error.message); })
-      .finally(() => { if (active) setIsAnalysisLoading(false); });
-    return () => { active = false; };
+    return {
+      teamStats: lineupInputs.teamStats,
+      request: { individualRunnerStats, type: 'calculate-lineup-re' as const, lineupAbilities: lineupInputs.abilities, runnerAbility: lineupRunnerStats },
+    };
   }, [currentLineupPlayers, lineupInputs, lineupRunnerStats, normalizedLineupOrder, runnerProfiles]);
+  const { settled, isLoading: isCalculating, error: analysisError } = useAnalysis<LineupCalculationResult, NonNullable<typeof analysisInput>>(analysisInput);
+  const isAnalysisLoading = !analysisInput || isCalculating;
 
   const vizData = useMemo<LineupVizData>(() => {
-    if (!lineupInputs || !analysisResult) return null;
-    return [analysisResult, calculateBasicStats(new BatterStats(lineupInputs.teamStats)), lineupInputs.teamStats];
-  }, [analysisResult, lineupInputs]);
+    if (!settled?.result) return null;
+    const { teamStats } = settled.input;
+    return [settled.result, calculateBasicStats(new BatterStats(teamStats)), teamStats];
+  }, [settled]);
 
   const addTool = useCallback((option: PageToolOption) => {
     const tool = createPageTool(option);

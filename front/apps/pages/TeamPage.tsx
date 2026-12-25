@@ -31,7 +31,7 @@ export default function TeamPage() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get('id') || undefined;
   const [revision, setRevision] = useState(0);
-  const { data, error, isLoading } = useLoad(id, loadTeam, revision);
+  const { data, error, isLoading } = useLoad(id, loadTeam, { revision });
   const reload = useCallback(() => setRevision((previous) => previous + 1), []);
   const teamForm = useTeamForm(id, data, reload);
 
@@ -43,7 +43,7 @@ export default function TeamPage() {
   </>);
 
   return (<>
-    {data || isLoading ? <TeamAnalysis team={data ?? undefined} teamForm={teamForm} /> : <>
+    {data || isLoading ? <TeamAnalysis teamId={id} team={data ?? undefined} teamForm={teamForm} /> : <>
       <PageHeader title="팀" subTitle="" loading={false} error="" />
       <Div style={{ padding: '40px' }}>
         {error ? <StatusMessage title="팀을 불러오지 못했습니다." description={error} tone="error" />
@@ -61,7 +61,7 @@ function describeLineup(team: TeamOverview, name: string, order: string[]) {
 }
 
 /** 팀을 불러오는 동안에도 같은 화면을 유지해 탭이 다시 그려지지 않게 한다. */
-function TeamAnalysis({ team, teamForm }: { team?: TeamOverview; teamForm: TeamForm }) {
+function TeamAnalysis({ teamId, team, teamForm }: { teamId: string; team?: TeamOverview; teamForm: TeamForm }) {
   const { ref, defaultLineupId, draft } = team ?? {};
   const navigate = useNavigate();
   const lineupId = team ? defaultLineupId ?? 'new' : undefined;
@@ -86,12 +86,13 @@ function TeamAnalysis({ team, teamForm }: { team?: TeamOverview; teamForm: TeamF
   } }), [currentLineupPlayers, lineupName, lineupOrder, team, teamForm]);
   const header = useMemo(() => ref
     ? { title: ref.name, trail: [leagueCrumb(ref.league)], subTitle: ref.id }
-    : { title: '팀', trail: [], subTitle: '' }, [ref]);
+    : { title: '', trail: [], subTitle: '' }, [ref]);
 
   return (
     <LineupInfoPage
       {...model}
       id={lineupId ?? 'new'}
+      documentId={teamId}
       header={header}
       storageKey="team-visualizer-layout"
       commonItemProps={commonItemProps}

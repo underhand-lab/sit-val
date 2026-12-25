@@ -15,11 +15,11 @@ const COLUMNS: SortColumn<YearlyTeamSummary>[] = [
 ];
 
 export default function LeagueTeams({ yearlyLeagueId }: { yearlyLeagueId?: string }) {
-  const { data: teams, error, isLoading } = useLoad(yearlyLeagueId, db.getTeamsByLeague);
+  const { data: teams, error, isLoading } = useLoad(yearlyLeagueId, db.getTeamsByLeague, { keep: true });
   const { sort, toggle } = useSortParam('teamSort', COLUMNS);
 
   if (error) return <StatusMessage title="팀을 불러오지 못했습니다." description={error} tone="error" />;
-  if (isLoading) return <StatusMessage title="팀을 불러오는 중..." />;
+  if (isLoading) return <StatusMessage title="팀을 불러오는 중..." isDelayed />;
   if (!teams?.length) return <StatusMessage title="이 리그에 등록된 팀이 없습니다." />;
 
   return (

@@ -8,7 +8,7 @@ import { RunnerStats } from '@sit-val/types/RunnerStats';
 import type { ResolveConnection } from '../../features/connect/ConnectPicker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
-import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
+import { useAnalysis } from './useAnalysis';
 import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
 import { YearlyLeague, YearlyPlayer } from '@front/apps/types/Database';
@@ -42,7 +42,8 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const navigate = useNavigate();
   const [playerYearlyStats, setPlayerYearlyStats] = useState<YearlyPlayer | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [leagueData, setLeagueData] = useState<YearlyLeague | null>(null);
+  const [loadedLeague, setLoadedLeague] = useState<{ id: string; league: YearlyLeague | null } | null>(null);
+  const leagueData = loadedLeague?.league ?? null;
   const [yearlyLeagueId, setYearlyLeagueId] = useState('');
   const [yearlyTeamIds, setYearlyTeamIds] = useState<string[]>([]);
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
@@ -53,9 +54,6 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [isEditMode, setIsEditMode] = useState(false);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
-  const [leagueAnalysis, setLeagueAnalysis] = useState<{ league: YearlyLeague; result: RECalculationResult } | null>(null);
-  const [analysisError, setAnalysisError] = useState('');
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -121,40 +119,29 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
 
   useEffect(() => {
     if (!yearlyLeagueId) {
-      setLeagueData(null);
+      setLoadedLeague(null);
       return;
     }
 
     let active = true;
     db.getYearlyLeagueById(yearlyLeagueId)
-      .then((league) => { if (active) setLeagueData(league || null); })
-      .catch(() => { if (active) setLeagueData(null); });
+      .then((league) => { if (active) setLoadedLeague({ id: yearlyLeagueId, league: league || null }); })
+      .catch(() => { if (active) setLoadedLeague({ id: yearlyLeagueId, league: null }); });
     return () => { active = false; };
   }, [yearlyLeagueId]);
 
-  useEffect(() => {
-    if (!leagueData || leagueData.id !== yearlyLeagueId) {
-      setLeagueAnalysis(null);
-      setIsAnalysisLoading(false);
-      setAnalysisError('');
-      return;
-    }
-    let active = true;
-    const ability = calculateBatterAbility(new BatterStats(leagueData.stats));
-    setIsAnalysisLoading(true);
-    setLeagueAnalysis(null);
-    setAnalysisError('');
-    requestAnalysis<RECalculationResult>({ type: 'calculate-re', batterAbility: ability, runnerAbility: commonRunnerStats })
-      .then((result) => { if (active) setLeagueAnalysis({ league: leagueData, result }); })
-      .catch((error: Error) => { if (active) setAnalysisError(error.message); })
-      .finally(() => { if (active) setIsAnalysisLoading(false); });
-    return () => { active = false; };
-  }, [commonRunnerStats, leagueData, yearlyLeagueId]);
+  const isLeagueLoading = Boolean(yearlyLeagueId) && loadedLeague?.id !== yearlyLeagueId;
+  const analysisInput = useMemo(() => yearlyLeagueId && !isLeagueLoading && leagueData ? {
+    league: leagueData,
+    request: { type: 'calculate-re' as const, batterAbility: calculateBatterAbility(new BatterStats(leagueData.stats)), runnerAbility: commonRunnerStats },
+  } : null, [commonRunnerStats, isLeagueLoading, leagueData, yearlyLeagueId]);
+  const { settled, isLoading: isCalculating, error: analysisError } = useAnalysis<RECalculationResult, NonNullable<typeof analysisInput>>(analysisInput);
+  const isAnalysisLoading = isLeagueLoading || isCalculating;
+  const hasLeague = isLeagueLoading || analysisInput !== null;
 
-  const vizData = useMemo<PlayerVizData>(() => {
-    if (!leagueAnalysis || leagueAnalysis.league !== leagueData || leagueData.id !== yearlyLeagueId) return null;
-    return buildPlayerVizData(leagueAnalysis.result, leagueData.stats);
-  }, [leagueAnalysis, leagueData, yearlyLeagueId]);
+  const vizData = useMemo<PlayerVizData>(() =>
+    hasLeague && settled?.result ? buildPlayerVizData(settled.result, settled.input.league.stats) : null
+  , [hasLeague, settled]);
 
   const addTool = useCallback((option: PageToolOption) => {
     const tool = createPageTool(option);

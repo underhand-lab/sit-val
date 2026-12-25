@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { calculateBasicStats } from '@front/apps/common/api/baseball';
 import { calculateBatterAbility } from '@front/apps/common/api/stats';
-import { requestAnalysis } from '@front/apps/services/analysisWorkerClient';
+import { useAnalysis } from './useAnalysis';
 import type { RECalculationResult } from '../../../../backend/analysis';
 import { db } from '@front/apps/services/db';
 import { useUserId } from '@front/apps/services/useUserId';
@@ -43,9 +43,6 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
   const [selectedYear, setSelectedYear] = useState<number>(INITIAL_YEAR);
   const [leagueIdInput, setLeagueIdInput] = useState<string>(INITIAL_LEAGUE_ID);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
-  const [analysisResult, setAnalysisResult] = useState<RECalculationResult | null>(null);
-  const [analysisError, setAnalysisError] = useState('');
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -101,28 +98,21 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     setIsToolMenuOpen(false);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const batterStats = new BatterStats(leagueBatterStats);
-    const ability = calculateBatterAbility(batterStats);
-    setIsAnalysisLoading(true);
-    setAnalysisResult(null);
-    setAnalysisError('');
-    requestAnalysis<RECalculationResult>({ type: 'calculate-re', batterAbility: ability, runnerAbility: leagueRunnerStats })
-      .then((result) => { if (active) setAnalysisResult(result); })
-      .catch((error: Error) => { if (active) setAnalysisError(error.message); })
-      .finally(() => { if (active) setIsAnalysisLoading(false); });
-    return () => { active = false; };
-  }, [leagueBatterStats, leagueRunnerStats]);
+  const analysisInput = useMemo(() => ({
+    batterStats: leagueBatterStats,
+    request: { type: 'calculate-re' as const, batterAbility: calculateBatterAbility(new BatterStats(leagueBatterStats)), runnerAbility: leagueRunnerStats },
+  }), [leagueBatterStats, leagueRunnerStats]);
+  const { settled, isLoading: isAnalysisLoading, error: analysisError } = useAnalysis<RECalculationResult, typeof analysisInput>(analysisInput);
 
   const vizData = useMemo<LeagueVizData>(() => {
-    if (!analysisResult) return null;
-    const batterStats = new BatterStats(leagueBatterStats);
+    if (!settled?.result) return null;
+    const { result, input } = settled;
+    const batterStats = new BatterStats(input.batterStats);
     const basic = calculateBasicStats(batterStats);
-    const weights = Calc.calculateWeightedRunValue(batterStats, analysisResult.runValue);
+    const weights = Calc.calculateWeightedRunValue(batterStats, result.runValue);
     const lgWobaRaw = Calc.calculateCustomWOBA(weights, batterStats);
-    return [analysisResult, weights, lgWobaRaw, 0.33 / lgWobaRaw, Calc.calculateLeagueRunPerPA(analysisResult.R[0], batterStats), basic];
-  }, [analysisResult, leagueBatterStats]);
+    return [result, weights, lgWobaRaw, 0.33 / lgWobaRaw, Calc.calculateLeagueRunPerPA(result.R[0], batterStats), basic];
+  }, [settled]);
 
   const handleSave = useCallback(async () => {
     const user = await db.getCurrentUser();

@@ -185,7 +185,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   return (
     <Div id="wrapper">
       <PageHeader 
-        title={isClassified ? displayName : `${displayName} (${selectedYear})`}
+        title={isLoading ? '' : isClassified ? displayName : `${displayName} (${selectedYear})`}
         trail={trail}
         subTitle={id === 'new' ? '' : id}
         loading={isAnalysisLoading}
@@ -196,6 +196,8 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
 
       <VisualizerList 
         isLoading={isLoading}
+        isPending={isAnalysisLoading}
+        documentId={id}
         tools={activeTools} 
         data={mergedVizData} 
         commonItemProps={commonItemProps}

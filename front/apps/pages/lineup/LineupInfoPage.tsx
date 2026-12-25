@@ -43,6 +43,8 @@ interface LineupInfoPageProps {
 	/** 라인업이 아닌 화면에서 쓸 때의 상단 표시 */
 	header?: { title: string; trail: Crumb[]; subTitle: string };
 	storageKey?: string;
+	/** 화면에 표시한 대상이 라인업이 아닐 때의 id */
+	documentId?: string;
 	commonItemProps?: Record<string, unknown>;
 }
 
@@ -52,7 +54,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps
+	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id
 }) => {
 	const trail = useTrail(undefined, header ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
@@ -96,7 +98,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	return (
 		<Div id="wrapper">
 			<PageHeader
-				title={trail.length ? lineupName : `${lineupName} (${selectedYear})`}
+				title={isLoading ? '' : trail.length ? lineupName : `${lineupName} (${selectedYear})`}
 				trail={trail}
 				subTitle={id === 'new' ? '' : id}
 				{...header}
@@ -106,6 +108,8 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 
 			<VisualizerList 
 				isLoading={isLoading}
+				isPending={isAnalysisLoading}
+				documentId={documentId}
 				tools={activeTools} 
 				data={vizData} 
 				onToolsSync={setActiveTools}

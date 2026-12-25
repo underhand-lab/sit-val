@@ -3,6 +3,7 @@ import React, {
   useCallback,
   memo,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { Button, Div, vars } from "@shared/bridges/UIBridge";
@@ -15,6 +16,7 @@ import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
 import { useStablePanelItems } from "../hooks/useStablePanelItems";
+import { useDocumentTransition } from "../hooks/useDocumentTransition";
 import { StatusMessage } from "../../../common/components/StatusMessage";
 import { AnalysisToolDropdown } from "./AnalysisToolDropdown";
 
@@ -47,6 +49,10 @@ interface VisualizerListProps {
   commonItemProps?: Record<string, any>;
   /** 탭은 그대로 두고 분석 영역에만 불러오는 중임을 표시한다. */
   isLoading?: boolean;
+  /** 화면에 표시한 대상. 바뀌면 글자를 지웠다가 새 값을 나타낸다. */
+  documentId?: string;
+  /** 새 분석 결과를 계산하는 중 */
+  isPending?: boolean;
 }
 
 export const VisualizerList: React.FC<VisualizerListProps> = memo(
@@ -60,6 +66,8 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     onToolsSync,
     commonItemProps,
     isLoading = false,
+    documentId = "",
+    isPending = false,
   }) => {
     const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
@@ -98,6 +106,9 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       resolveRef,
     });
 
+    const view = useMemo(() => ({ data, commonItemProps }), [commonItemProps, data]);
+    const { shown, phase } = useDocumentTransition({ documentId, view, isLoading, isPending });
+
     const latestTools = isLayoutReady ? tools : reconciledTools;
     const panelItems = useStablePanelItems(latestTools);
 
@@ -106,7 +117,9 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
         const tool = latestTools.find(({ id }) => id && id === item.id) ?? item;
         const Component = tool.Component;
         if (!Component) return null;
-        if (isLoading) return <StatusMessage title="불러오는 중..." />;
+        // 편집 도구는 현재 값을 직접 다루므로 이전 화면을 남기지 않는다.
+        const toolView = tool.liveProps ? (isLoading ? null : view) : shown;
+        if (!toolView) return <StatusMessage title="불러오는 중..." isDelayed />;
 
         const type = typeof Component;
         const isReactElement =
@@ -144,6 +157,8 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           const ActiveComponent = Component as React.ComponentType<any>;
           return (
             <Div
+              className="analysis-view"
+              data-phase={tool.liveProps ? undefined : phase}
               style={{
                 width: "100%",
                 height: "100%",
@@ -155,9 +170,9 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
               }}
             >
               <ActiveComponent
-                data={data}
+                data={toolView.data}
                 {...(tool.props || {})}
-                {...commonItemProps}
+                {...toolView.commonItemProps}
                 {...tool.liveProps}
               />
             </Div>
@@ -172,7 +187,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           </Div>
         );
       },
-      [commonItemProps, data, isLoading, latestTools],
+      [isLoading, latestTools, phase, shown, view],
     );
 
     const renderTabLabel = useCallback(

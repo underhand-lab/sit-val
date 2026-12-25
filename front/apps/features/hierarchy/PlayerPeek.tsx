@@ -35,8 +35,8 @@ export function PlayerPeek() {
 function PeekPanel({ playerId, enteredFrom, onClose }: { playerId: string; enteredFrom: string | null; onClose: () => void }) {
   const panelRef = useRef<HTMLElement>(null);
   const openerRef = useRef(document.activeElement);
-  const { data: player, error, isLoading } = useLoad(playerId, db.getYearlyPlayerById);
-  const { data: league, error: leagueError } = useLoad(player?.yearlyLeagueId, loadLeagueAnalysis);
+  const { data: player, error, isLoading } = useLoad(playerId, db.getYearlyPlayerById, { keep: true });
+  const { data: league, error: leagueError, isLoading: isLeagueLoading } = useLoad(player?.yearlyLeagueId, loadLeagueAnalysis, { keep: true });
   const teamId = pickTeamId(player?.yearlyTeamIds ?? [], enteredFrom, player?.rosterTeamIds);
   const trail = useTrail(player?.yearlyLeagueId, teamId);
 
@@ -64,7 +64,7 @@ function PeekPanel({ playerId, enteredFrom, onClose }: { playerId: string; enter
       </div>
       <div className="player-peek-body">
         {error ? <StatusMessage title="선수를 불러오지 못했습니다." description={error} tone="error" />
-          : isLoading ? <StatusMessage title="선수를 불러오는 중..." />
+          : isLoading || isLeagueLoading ? <StatusMessage title="선수를 불러오는 중..." isDelayed />
           : !player ? <StatusMessage title="선수를 찾을 수 없습니다." />
           : <PlayerBattingVisualizer data={league?.vizData ?? null} batterStats={new BatterStats(player.stats)} leagueBasic={league?.basic} />}
         {leagueError && <StatusMessage title="리그 대비 지표를 계산하지 못했습니다." description={leagueError} tone="error" />}

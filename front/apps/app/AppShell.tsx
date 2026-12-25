@@ -30,6 +30,7 @@ export default function AppShell(): React.JSX.Element {
         <Suspense
           fallback={
             <StatusMessage
+              isDelayed
               title="페이지를 불러오는 중..."
               description="필요한 화면 모듈을 준비하고 있습니다."
             />
