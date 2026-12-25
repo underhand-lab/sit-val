@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { Div, Button, vars, InputNumber } from '@shared/bridges/UIBridge';
+import { Div, Button, InputNumber } from '@shared/bridges/UIBridge';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../services/db';
 import { openLoginModal } from '../services/authModal';
@@ -19,7 +19,7 @@ type AccountPanel = {
 
 const sectionTitleStyle: React.CSSProperties = {
   fontSize: '15px',
-  color: vars.text,
+  color: 'var(--panel-text)',
   fontWeight: 'bold',
   marginBottom: '10px',
 };
@@ -37,13 +37,13 @@ const itemStyle: React.CSSProperties = {
   gap: '12px',
   padding: '12px 14px',
   borderRadius: '8px',
-  border: `1px solid ${vars.surface}`,
-  backgroundColor: vars.background,
+  border: '1px solid var(--panel-surface)',
+  backgroundColor: 'var(--panel-background)',
 };
 
 const emptyStyle: React.CSSProperties = {
   fontSize: '13px',
-  color: vars.text,
+  color: 'var(--panel-text)',
   opacity: 0.6,
 };
 
@@ -106,13 +106,13 @@ const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({
     <Div style={sectionTitleStyle}>계정 설정</Div>
 
     <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <label style={{ fontSize: '13px', color: vars.text, opacity: 0.7, fontWeight: 'bold' }}>이메일 계정</label>
+      <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>이메일 계정</label>
       <input value={email} disabled style={{ ...inputStyle, opacity: 0.5, cursor: 'not-allowed' }} />
     </Div>
 
     <form onSubmit={handleUpdateNickname} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <label style={{ fontSize: '13px', color: vars.text, opacity: 0.7, fontWeight: 'bold' }}>닉네임</label>
+        <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>닉네임</label>
         <InputNumber
           type="text"
           value={nickname}
@@ -123,7 +123,7 @@ const AccountSettingsPanel: React.FC<AccountSettingsPanelProps> = ({
         />
       </Div>
 
-      {message && <Div style={{ color: vars.primary, fontSize: '12px', textAlign: 'center' }}>{message}</Div>}
+      {message && <Div style={{ color: 'var(--panel-primary)', fontSize: '12px', textAlign: 'center' }}>{message}</Div>}
 
       <Button type="submit" disabled={isLoading} style={{ height: '45px' }}>
         {isLoading ? '처리 중...' : '닉네임 변경'}
@@ -200,9 +200,9 @@ const AccountPage: React.FC = () => {
   const inputStyle = useMemo<React.CSSProperties>(() => ({
     padding: '12px',
     borderRadius: '8px',
-    border: `1px solid ${vars.surface}`,
-    backgroundColor: vars.background,
-    color: vars.text,
+    border: '1px solid var(--panel-surface)',
+    backgroundColor: 'var(--panel-background)',
+    color: 'var(--panel-text)',
     fontSize: '14px',
     outline: 'none',
     width: '100%',

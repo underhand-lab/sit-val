@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Div, vars } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 import { db } from '../../services/db';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
@@ -55,15 +55,15 @@ const PlayerSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: ()
 			onClose={onClose}
 			onCreate={onCreate}
 			renderItem={(p, isCreator, onDelete) => (
-					<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(p.id) : navigate(`/player?id=${encodeURIComponent(p.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+					<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(p.id) : navigate(`/player?id=${encodeURIComponent(p.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: '1px solid var(--panel-surface)', height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px', flexGrow: 1 }}>
-						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{p.year}</Div>
+						<Div style={{ backgroundColor: 'var(--panel-surface)', flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: 'var(--panel-primary)' }}>{p.year}</Div>
 						<Div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.2, textAlign: 'left' }}>
-							<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-							{affiliations.get(p.id) && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{affiliations.get(p.id)}</span>}
+							<span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--panel-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+							{affiliations.get(p.id) && <span style={{ fontSize: '12px', color: 'var(--panel-text)', opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{affiliations.get(p.id)}</span>}
 						</Div>
 					</Div>
-					{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4, marginRight: '10px' }}>{p.id}</span>}
+					{!onSelect && <span style={{ fontSize: '12px', color: 'var(--panel-text)', opacity: 0.4, marginRight: '10px' }}>{p.id}</span>}
 					{isCreator && (
 						<button onClick={(e) => { e.stopPropagation(); onDelete(p.id); }} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '18px', padding: '0 5px' }}>✕</button>
 					)}

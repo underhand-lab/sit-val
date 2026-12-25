@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Button, Div, H3, InputNumber, vars } from '@shared/bridges/UIBridge';
+import { Box, Button, Div, H3, InputNumber } from '@shared/bridges/UIBridge';
 import { supabase } from '@front/apps/services/supabaseClient';
 
 interface LoginFormProps {
@@ -13,9 +13,9 @@ interface LoginFormProps {
 const inputStyle: React.CSSProperties = {
   padding: '12px',
   borderRadius: '8px',
-  border: `1px solid ${vars.surface}`,
-  backgroundColor: vars.background,
-  color: vars.text,
+  border: '1px solid var(--panel-surface)',
+  backgroundColor: 'var(--panel-background)',
+  color: 'var(--panel-text)',
   fontSize: '14px',
   outline: 'none',
   width: '100%',
@@ -69,7 +69,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <label style={{ fontSize: '13px', color: vars.text, opacity: 0.7, fontWeight: 'bold' }}>이메일</label>
+          <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>이메일</label>
           <InputNumber
             type="email"
             value={email}
@@ -81,7 +81,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
         </Div>
 
         <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <label style={{ fontSize: '13px', color: vars.text, opacity: 0.7, fontWeight: 'bold' }}>비밀번호</label>
+          <label style={{ fontSize: '13px', color: 'var(--panel-text)', opacity: 0.7, fontWeight: 'bold' }}>비밀번호</label>
           <InputNumber
             type="password"
             value={password}
@@ -100,11 +100,11 @@ const LoginForm: React.FC<LoginFormProps> = ({
       </form>
 
       <Div style={{ marginTop: '24px', textAlign: 'center' }}>
-        <p style={{ fontSize: '14px', color: vars.text, opacity: 0.6 }}>
+        <p style={{ fontSize: '14px', color: 'var(--panel-text)', opacity: 0.6 }}>
           {isSignUp ? '이미 계정이 있으신가요?' : '계정이 없으신가요?'}
           <span
             onClick={() => setIsSignUp(!isSignUp)}
-            style={{ color: vars.primary, cursor: 'pointer', marginLeft: '8px', fontWeight: 'bold' }}
+            style={{ color: 'var(--panel-primary)', cursor: 'pointer', marginLeft: '8px', fontWeight: 'bold' }}
           >
             {isSignUp ? '로그인' : '회원가입'}
           </span>

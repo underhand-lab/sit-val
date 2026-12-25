@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Div, vars } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 
 interface ListItemCardProps {
 	children: React.ReactNode;
@@ -29,10 +29,10 @@ export const ListItemCard: React.FC<ListItemCardProps> = ({ children, onClick, s
 			onMouseLeave={() => setIsHovered(false)}
 			style={{
 				padding: '16px',
-				backgroundColor: vars.box,
+				backgroundColor: 'var(--panel-box)',
 				borderRadius: '12px',
 				cursor: 'pointer',
-				border: `1px solid ${vars.surface}`,
+				border: '1px solid var(--panel-surface)',
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'space-between',

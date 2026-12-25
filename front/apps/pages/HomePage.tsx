@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Button, Div, Modal, vars } from "@shared/bridges/UIBridge";
+import { Box, Button, Div, Modal } from "@shared/bridges/UIBridge";
 
 type AnalysisType = "player" | "league" | "lineup";
 
@@ -22,8 +22,8 @@ const HomePage: React.FC = () => {
   return (
     <Div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", alignItems: "safe center", justifyContent: "center", padding: "32px 20px", boxSizing: "border-box" }}>
       <Div style={{ width: "100%", maxWidth: "720px", textAlign: "center" }}>
-        <h1 style={{ color: vars.text, fontSize: "clamp(28px, 6vw, 44px)", lineHeight: 1.2, margin: "0 0 12px" }}>무엇을 분석할까요?</h1>
-        <p style={{ color: vars.text, opacity: 0.65, margin: "0 0 32px" }}>분석할 대상을 선택하고 검색을 시작하세요.</p>
+        <h1 style={{ color: 'var(--panel-text)', fontSize: "clamp(28px, 6vw, 44px)", lineHeight: 1.2, margin: "0 0 12px" }}>무엇을 분석할까요?</h1>
+        <p style={{ color: 'var(--panel-text)', opacity: 0.65, margin: "0 0 32px" }}>분석할 대상을 선택하고 검색을 시작하세요.</p>
         <Button onClick={() => setIsSearchOpen(true)} style={{ minWidth: "220px", padding: "14px 24px", fontSize: "16px" }}>
           분석 대상 검색
         </Button>
@@ -32,7 +32,7 @@ const HomePage: React.FC = () => {
       <Modal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} title="분석 유형 선택">
         <Div style={{ minWidth: "min(360px, 70vw)", display: "flex", flexDirection: "column", gap: "8px" }}>
           {analysisOptions.map(({ type, label, description }) => (
-            <Box key={type} style={{ padding: "12px 14px", backgroundColor: vars.background, color: vars.text, textAlign: "left" }}>
+            <Box key={type} style={{ padding: "12px 14px", backgroundColor: 'var(--panel-background)', color: 'var(--panel-text)', textAlign: "left" }}>
               <Button onClick={() => openSearch(type)} style={{ width: "100%", textAlign: "left", margin: 0, padding: "8px 10px" }}>
                 <span style={{ display: "block", fontSize: "15px", fontWeight: 600 }}>{label}</span>
                 <span style={{ display: "block", fontSize: "12px", opacity: 0.75, marginTop: "4px" }}>{description}</span>

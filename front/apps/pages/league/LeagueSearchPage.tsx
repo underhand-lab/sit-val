@@ -1,5 +1,5 @@
 import { YearlyLeague } from '@packages/sit-val/types/Database';
-import { Div, vars } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -56,13 +56,13 @@ const LeagueSearchPage: React.FC<{ onSelect?: (id: string) => void; onClose?: ()
 			onClose={onClose}
 			onCreate={onCreate}
 			renderItem={(l, isCreator, onDelete) => (
-				<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(l.id) : navigate(`/league?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: `1px solid ${vars.surface}`, height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
+				<ListItemCard keyboardSelectable={!!onSelect} onClick={() => onSelect ? onSelect(l.id) : navigate(`/league?id=${encodeURIComponent(l.id)}`)} style={onSelect ? { width: '100%', boxSizing: 'border-box', backgroundColor: 'transparent', border: 'none', borderRadius: 0, borderBottom: '1px solid var(--panel-surface)', height: '100%', minWidth: 0, overflow: 'hidden', padding: '0 4px', transform: 'none', boxShadow: 'none' } : undefined}>
 					<Div style={{ display: 'flex', alignItems: 'center', minWidth: 0, gap: '12px' }}>
-						<Div style={{ backgroundColor: vars.surface, flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: vars.primary }}>{l.year}</Div>
-						<span style={{ fontSize: '16px', fontWeight: 600, color: vars.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.leagueId}</span>
+						<Div style={{ backgroundColor: 'var(--panel-surface)', flexShrink: 0, padding: '4px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', color: 'var(--panel-primary)' }}>{l.year}</Div>
+						<span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--panel-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.leagueId}</span>
 					</Div>
 					<Div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-						{!onSelect && <span style={{ fontSize: '12px', color: vars.text, opacity: 0.4 }}>{l.id}</span>}
+						{!onSelect && <span style={{ fontSize: '12px', color: 'var(--panel-text)', opacity: 0.4 }}>{l.id}</span>}
 						{isCreator && (
 							<button onClick={(e) => { e.stopPropagation(); onDelete(l.id); }} style={{ background: 'none', border: 'none', color: 'red', cursor: 'pointer', fontSize: '18px', padding: '0 5px' }}>✕</button>
 						)}

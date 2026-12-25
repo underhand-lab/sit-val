@@ -36,8 +36,8 @@ const Modal: React.FC<ModalProps> = ({
         className="pop-up container"
         style={{
           ...modalStyle,
-          backgroundColor: surfaceColor || vars.background,
-          color: vars.text,
+          backgroundColor: surfaceColor || 'var(--panel-background)',
+          color: 'var(--panel-text)',
           ...style,
         }}
         onClick={(e: MouseEvent) => e.stopPropagation()}

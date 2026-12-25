@@ -1,5 +1,5 @@
 import React from 'react';
-import { Div, vars } from '@shared/bridges/UIBridge';
+import { Div } from '@shared/bridges/UIBridge';
 
 interface StatusMessageProps {
   title: string;
@@ -8,7 +8,7 @@ interface StatusMessageProps {
 }
 
 export const StatusMessage: React.FC<StatusMessageProps> = ({ title, description, tone = 'default' }) => {
-  const color = tone === 'error' ? '#c0392b' : vars.text;
+  const color = tone === 'error' ? '#c0392b' : 'var(--panel-text)';
 
   return (
     <Div style={{ padding: '40px 20px', textAlign: 'center', color }}>
