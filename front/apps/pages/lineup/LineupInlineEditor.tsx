@@ -5,6 +5,7 @@ import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTa
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { ListItemCard } from '../../common/components/ListItemCard';
+import { swapItems, useDragSwap } from './useDragSwap';
 import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStatsData } from '@sit-val/types/BatterStats';
@@ -115,6 +116,12 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
     }
   };
 
+  const swapPlayers = (from: number, to: number) => {
+    if (to < 0 || to >= lineupOrder.length) return;
+    setLineupOrder((previous) => swapItems(previous, from, to));
+    setCurrentLineupPlayers((previous) => swapItems(previous, from, to));
+    setActiveSlotIndex(null);
+  };
   const applyOrder = (order: number[]) => {
     setLineupOrder((previous) => order.map((from) => previous[from]));
     setCurrentLineupPlayers((previous) => order.map((from) => previous[from]));
@@ -123,6 +130,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   const optimizer = useLineupOrderOptimizer({
     players: currentLineupPlayers, runnerStats: lineupRunnerStats, runnerProfiles, onApply: applyOrder,
   });
+  const { listRef, start, contentStyle, isDragging } = useDragSwap(swapPlayers);
 
   const infoContent = (
     <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
@@ -138,42 +146,55 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   );
 
   const lineupContent = (
-    <Div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <Div ref={listRef} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
       {lineupOrder.map((_, idx) => {
         const player = currentLineupPlayers[idx];
         const isEditingSlot = activeSlotIndex === idx;
 
         return (
           <Div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <ListItemCard style={{ padding: '12px', borderRadius: '10px' }}>
-              <Div style={{ display: 'flex', alignItems: 'center', gap: '15px', flex: 1 }}>
-                <Div style={{
-                  backgroundColor: vars.secondary,
-                  color: 'white',
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  flexShrink: 0
-                }}>{idx + 1}</Div>
-                <Div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                  <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{player?.name || '선수 선택'}</span>
-                  <span style={{ fontSize: '12px', opacity: 0.5 }}>({player?.year || selectedYear})</span>
-                </Div>
+            <Div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <span style={{ width: '16px', textAlign: 'center', flexShrink: 0 }}>{idx + 1}</span>
+              <Div style={{ flex: 1, minWidth: 0, ...contentStyle(idx) }}>
+                <ListItemCard style={{ padding: '12px', borderRadius: '10px', cursor: 'default' }}>
+                  <Div
+                    onPointerDown={(event) => { if (event.pointerType === 'mouse') start(event, idx); }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '15px', flex: 1, cursor: isDragging ? 'grabbing' : 'grab', userSelect: 'none' }}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`${idx + 1}번 ${player?.name ?? '선수'} 자리 바꾸기`}
+                      title="끌거나 위아래 방향키로 선수 맞바꾸기"
+                      onPointerDown={(event) => { event.stopPropagation(); start(event, idx); }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                        event.preventDefault();
+                        const to = idx + (event.key === 'ArrowUp' ? -1 : 1);
+                        swapPlayers(idx, to);
+                        listRef.current?.children[to]?.querySelector('button')?.focus();
+                      }}
+                      style={{ margin: 0, padding: '4px 8px', background: 'transparent', color: 'inherit', cursor: 'inherit', touchAction: 'none' }}
+                    >
+                      <svg aria-hidden="true" width="12" height="18" viewBox="0 0 12 18" fill="currentColor" style={{ display: 'block' }}>
+                        {[3, 9, 15].flatMap((y) => [3, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />))}
+                      </svg>
+                    </button>
+                    <Div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                      <span style={{ fontSize: '16px', fontWeight: 600, color: vars.text }}>{player?.name || '선수 선택'}</span>
+                      <span style={{ fontSize: '12px', opacity: 0.5 }}>({player?.year || selectedYear})</span>
+                    </Div>
+                  </Div>
+                  <Div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
+                    <Button onClick={() => {
+                      setActiveSlotIndex(isEditingSlot ? null : idx);
+                      setNewPlayerName('');
+                    }}>
+                      {isEditingSlot ? '선택 닫기' : '선수 지정'}
+                    </Button>
+                  </Div>
+                </ListItemCard>
               </Div>
-              <Div style={{ display: 'flex', gap: '8px', marginLeft: '10px' }}>
-                <Button onClick={() => {
-                  setActiveSlotIndex(isEditingSlot ? null : idx);
-                  setNewPlayerName('');
-                }}>
-                  {isEditingSlot ? '선택 닫기' : '선수 지정'}
-                </Button>
-              </Div>
-            </ListItemCard>
+            </Div>
 
             {isEditingSlot ? (
               <Div style={{ border: `1px solid ${vars.surface}`, borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
