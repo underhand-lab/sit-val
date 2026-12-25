@@ -111,6 +111,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				isLoading={isLoading}
 				isPending={isAnalysisLoading}
 				documentId={documentId}
+				openToolType={id === 'new' && !header ? 'lineup-editor' : undefined}
 				tools={activeTools} 
 				data={vizData} 
 				onToolsSync={setActiveTools}

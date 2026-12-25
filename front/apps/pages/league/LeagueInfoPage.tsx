@@ -136,6 +136,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 					isLoading={isLoading}
 					isPending={isAnalysisLoading}
 					documentId={id}
+					openToolType={id === 'new' ? 'league-editor' : undefined}
 					tools={activeTools} 
 					data={vizData} 
 					commonItemProps={commonItemProps}

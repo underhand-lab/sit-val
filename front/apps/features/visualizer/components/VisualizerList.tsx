@@ -9,12 +9,14 @@ import React, {
 import { Button, Div, vars } from "@shared/bridges/UIBridge";
 import {
   GenericPanelLayout,
+  type PanelLayout,
   type SerializedPanelLayout,
   type GenericPanelLayoutHandle,
 } from "@underhand-lab/panel-layout";
 import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
+import { useOpenTool } from "../hooks/useOpenTool";
 import { useStablePanelItems } from "../hooks/useStablePanelItems";
 import { useDocumentTransition } from "../hooks/useDocumentTransition";
 import { StatusMessage } from "../../../common/components/StatusMessage";
@@ -53,6 +55,8 @@ interface VisualizerListProps {
   documentId?: string;
   /** 새 분석 결과를 계산하는 중 */
   isPending?: boolean;
+  /** 화면을 열 때 먼저 보여줄 도구의 type. 없으면 마지막에 본 탭을 연다. */
+  openToolType?: string;
 }
 
 export const VisualizerList: React.FC<VisualizerListProps> = memo(
@@ -68,6 +72,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     isLoading = false,
     documentId = "",
     isPending = false,
+    openToolType,
   }) => {
     const [themeRevision, setThemeRevision] = useState(0);
     const resolveRef = useRef<((value: any) => void) | null>(null);
@@ -105,6 +110,12 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       onToolsSync,
       resolveRef,
     });
+
+    const trackLayout = useOpenTool(layoutRef, openToolType, isLayoutReady);
+    const syncLayout = useCallback((layout: PanelLayout<any>) => {
+      handleLayoutChange(layout);
+      trackLayout(layout);
+    }, [handleLayoutChange, trackLayout]);
 
     const view = useMemo(() => ({ data, commonItemProps }), [commonItemProps, data]);
     const { shown, phase } = useDocumentTransition({ documentId, view, isLoading, isPending });
@@ -259,7 +270,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
             // 중요: 이미 초기화가 끝났다면 layout prop을 undefined로 전달하여
             // 엔진이 내부 상태(현재 배치)를 유지하도록 합니다.
             layout={layoutToInject}
-            onLayoutChange={handleLayoutChange}
+            onLayoutChange={syncLayout}
           />
           {toolOptions && isAddSheetOpen && (
             <AnalysisToolDropdown

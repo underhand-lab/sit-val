@@ -192,6 +192,7 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
         isLoading={isLoading}
         isPending={isAnalysisLoading}
         documentId={id}
+        openToolType={isNew ? 'player-editor' : undefined}
         tools={activeTools} 
         data={mergedVizData} 
         commonItemProps={commonItemProps}
