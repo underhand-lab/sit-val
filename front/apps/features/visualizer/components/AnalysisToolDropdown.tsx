@@ -22,7 +22,7 @@ export const AnalysisToolDropdown: React.FC<AnalysisToolDropdownProps> = ({ opti
     const [column, row] = panelId.split(":");
     const panel = containerRef.current?.querySelector<HTMLElement>(`[data-panel-column="${column}"][data-panel-row="${row}"]`);
     const tabBar = panel?.querySelector<HTMLElement>("[data-panel-tab-bar]");
-    const button = tabBar?.querySelector<HTMLElement>(".panel-layout-add-open");
+    const button = tabBar?.querySelector<HTMLElement>(":scope > .panel-layout-icon-button:last-child");
     if (!containerRef.current || !tabBar || !button) return;
     const parent = containerRef.current.getBoundingClientRect();
     const target = tabBar.getBoundingClientRect();
@@ -30,7 +30,9 @@ export const AnalysisToolDropdown: React.FC<AnalysisToolDropdownProps> = ({ opti
     setAnchor({
       top: target.bottom - parent.top - 1,
       right: parent.right - target.right,
-      joinWidth: target.right - button.getBoundingClientRect().left + radius,
+      joinWidth: button.classList.contains("panel-layout-add-open")
+        ? target.right - button.getBoundingClientRect().left + radius
+        : 0,
     });
   }, [containerRef, panelId]);
 

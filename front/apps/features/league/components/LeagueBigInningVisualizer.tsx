@@ -48,7 +48,7 @@ const LeagueBigInningVisualizer: React.FC<LeagueBigInningVisualizerProps> = ({ d
   
   if (!R || !varData) return null;
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
 
   return (

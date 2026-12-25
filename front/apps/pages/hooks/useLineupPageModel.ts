@@ -1,4 +1,6 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
+import { pendingEditTarget, readPendingEdit, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
+import { createPlaceholderPlayerId, isLineupPlayerId } from '../../services/lineupPlayerId';
 import { BatterStats } from '@packages/sit-val/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -36,11 +38,14 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
   fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
 };
 
+const INITIAL_YEAR = 2024;
+const INITIAL_LINEUP_NAME = '새 라인업';
+
 export type LineupVizData = [LineupCalculationResult, BasicStats, YearlyPlayer['stats']] | null;
 
 function createPlaceholderPlayer(pageId: string | undefined, slot: number, year: number): LineupPlayerDisplay {
   return {
-    id: `placeholder-${pageId}-${slot}`,
+    id: createPlaceholderPlayerId(pageId, slot),
     playerId: `temp-player-${slot}`,
     name: '선수 미지정',
     year,
@@ -50,6 +55,12 @@ function createPlaceholderPlayer(pageId: string | undefined, slot: number, year:
   };
 }
 
+async function loadLineupPlayers(playerIds: string[]): Promise<LineupPlayerDisplay[]> {
+  const ids = [...new Set(playerIds.filter(isLineupPlayerId))];
+  const players = await Promise.all(ids.map((playerId) => db.getYearlyPlayerById(playerId)));
+  return players.filter((player): player is NonNullable<typeof player> => player !== null);
+}
+
 export function useLineupPageModel(id: string | undefined, fromId: string | null, initialTools: PageToolOption[]) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
@@ -57,8 +68,8 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [availablePlayers, setAvailablePlayers] = useState<LineupPlayerDisplay[]>(db.getSyncCache<LineupPlayerDisplay[]>('allYearlyPlayersWithNames') || []);
   const [currentLineupPlayers, setCurrentLineupPlayers] = useState<LineupPlayerDisplay[]>([]);
   const [lineupOrder, setLineupOrder] = useState<string[]>([]);
-  const [lineupName, setLineupName] = useState('새 라인업');
-  const [selectedYear, setSelectedYear] = useState(2024);
+  const [lineupName, setLineupName] = useState(INITIAL_LINEUP_NAME);
+  const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [isEditMode, setIsEditMode] = useState(false);
   const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
   const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
@@ -68,12 +79,17 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       const targetId = id === 'new' ? fromId : id;
       if (!id) return;
 
       const cached = targetId ? db.getSyncCache<{ playerIds: string[]; runnerStats: RunnerStats; name: string; year: number }>(`yearlyLineup_${targetId}`) : null;
-      if (cached) {
+      const cachedPlayers = db.getSyncCache<LineupPlayerDisplay[]>('allYearlyPlayersWithNames') || [];
+      const hasCachedPlayers = cached?.playerIds.filter(isLineupPlayerId)
+        .every((playerId) => cachedPlayers.some((player) => player.id === playerId));
+      if (cached && hasCachedPlayers) {
+        setAvailablePlayers(cachedPlayers);
         setLineupOrder(cached.playerIds);
         setLineupRunnerStats(cached.runnerStats);
         setLineupName(cached.name);
@@ -81,9 +97,21 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
         setIsLoading(false);
       } else {
         setIsLoading(true);
+        setLineupOrder([]);
+        setLineupRunnerStats(INITIAL_RUNNER_STATS);
+        setLineupName(INITIAL_LINEUP_NAME);
+        setSelectedYear(INITIAL_YEAR);
       }
 
       const data = targetId ? await db.getYearlyLineupById(targetId) : null;
+      if (!active) return;
+      const pendingData = readPendingEdit<PendingLineupEdit>('pending_lineup_edit', pendingEditTarget(id, fromId));
+      const lineupPlayers = await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []);
+      if (!active) return;
+      setAvailablePlayers((previous) => {
+        const loadedIds = new Set(lineupPlayers.map((player) => player.id));
+        return [...previous.filter((player) => !loadedIds.has(player.id)), ...lineupPlayers];
+      });
       if (data) {
         setLineupOrder(data.playerIds);
         setLineupRunnerStats(data.runnerStats);
@@ -92,30 +120,20 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       }
       setIsEditMode(id === 'new');
 
-      const pending = localStorage.getItem('pending_lineup_edit');
-      if (pending) {
-        const pendingData = JSON.parse(pending) as PendingLineupEdit;
+      if (pendingData) {
+        takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
         setLineupOrder(pendingData.lineupOrder);
         setLineupRunnerStats(pendingData.lineupRunnerStats);
         setLineupName(pendingData.lineupName);
         setSelectedYear(pendingData.selectedYear);
-        localStorage.removeItem('pending_lineup_edit');
       }
       setIsLoading(false);
     };
 
     setRunnerProfiles({});
     fetchData();
+    return () => { active = false; };
   }, [fromId, id]);
-
-  useEffect(() => {
-    const fetchPlayers = async () => {
-      const playersWithStats = await db.getPlayersWithYearlyStats(selectedYear);
-      setAvailablePlayers(playersWithStats);
-    };
-
-    fetchPlayers();
-  }, [selectedYear]);
 
   const syncedLineupPlayers = useMemo(() => {
     if (isLoading) return [];
@@ -193,7 +211,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
         const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear };
-        localStorage.setItem('pending_lineup_edit', JSON.stringify(pendingData));
+        savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
         openLoginModal();
       }
       return null;
@@ -207,9 +225,10 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       runnerStats: lineupRunnerStats
     });
 
+    takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
+  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, navigate, selectedYear]);
 
   return {
     isLoading,

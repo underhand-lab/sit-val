@@ -1,4 +1,5 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
+import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
 import * as Calc from '@sit-val/lib/sabermetrics/calc';
 import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
 import { RunnerStats } from '@sit-val/types/RunnerStats';
@@ -17,6 +18,9 @@ import { openLoginModal } from '@front/apps/services/authModal';
 const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr: 56, bb: 111, so: 89, go: 117, fo: 135, sf: 6, sh: 0, hbp: 0 };
 const INITIAL_RUNNER_STATS: RunnerStats = { passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03, s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40, '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30, '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7, '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85, fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3 };
 
+const INITIAL_YEAR = 2024;
+const INITIAL_LEAGUE_ID = 'kbo';
+
 interface PendingLeagueEdit {
   leagueIdInput: string;
   selectedYear: number;
@@ -34,14 +38,15 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
   const [leagueBatterStats, setLeagueBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
   const [leagueRunnerStats, setLeagueRunnerStats] = useState(INITIAL_RUNNER_STATS);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<number>(2024);
-  const [leagueIdInput, setLeagueIdInput] = useState<string>('kbo');
+  const [selectedYear, setSelectedYear] = useState<number>(INITIAL_YEAR);
+  const [leagueIdInput, setLeagueIdInput] = useState<string>(INITIAL_LEAGUE_ID);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
   const [analysisResult, setAnalysisResult] = useState<RECalculationResult | null>(null);
   const [analysisError, setAnalysisError] = useState('');
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       const targetId = id === 'new' ? fromId : id;
       if (!id) return;
@@ -56,9 +61,15 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
         setIsLoading(false);
       } else {
         setIsLoading(true);
+        setYearlyLeagueData(null);
+        setLeagueBatterStats(INITIAL_BATTER_STATS);
+        setLeagueRunnerStats(INITIAL_RUNNER_STATS);
+        setSelectedYear(INITIAL_YEAR);
+        setLeagueIdInput(INITIAL_LEAGUE_ID);
       }
 
       const data = targetId ? await db.getYearlyLeagueById(targetId) : null;
+      if (!active) return;
       if (data) {
         setYearlyLeagueData(data);
         setLeagueBatterStats(data.stats);
@@ -68,19 +79,18 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
       }
       setIsEditMode(id === 'new');
 
-      const pending = localStorage.getItem('pending_league_edit');
-      if (pending) {
-        const pendingData = JSON.parse(pending) as PendingLeagueEdit;
+      const pendingData = takePendingEdit<PendingLeagueEdit>('pending_league_edit', pendingEditTarget(id, fromId));
+      if (pendingData) {
         setLeagueBatterStats(pendingData.leagueBatterStats);
         setSelectedYear(pendingData.selectedYear);
         setLeagueIdInput(pendingData.leagueIdInput);
         setLeagueRunnerStats(pendingData.leagueRunnerStats);
-        localStorage.removeItem('pending_league_edit');
       }
       setIsLoading(false);
     };
 
     fetchData();
+    return () => { active = false; };
   }, [fromId, id]);
 
   const addTool = useCallback((option: PageToolOption) => {
@@ -117,7 +127,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
         const pendingData: PendingLeagueEdit = { leagueIdInput, selectedYear, leagueBatterStats, leagueRunnerStats };
-        localStorage.setItem('pending_league_edit', JSON.stringify(pendingData));
+        savePendingEdit('pending_league_edit', pendingEditTarget(id, fromId), pendingData);
         openLoginModal();
       }
       return null;
@@ -132,6 +142,7 @@ export function useLeaguePageModel(id: string | undefined, fromId: string | null
       runnerStats: leagueRunnerStats,
     };
     const result = await db.saveYearlyLeague(leagueData);
+    takePendingEdit('pending_league_edit', pendingEditTarget(id, fromId));
     recordAnalysisEdit('/league', result.id);
     return result.id;
   }, [fromId, id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, selectedYear]);

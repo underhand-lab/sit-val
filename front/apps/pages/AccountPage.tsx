@@ -68,7 +68,7 @@ const AccountAnalysisListPanel: React.FC<AccountAnalysisListPanelProps> = ({ tit
           <Div style={emptyStyle}>아직 만든 {title}이 없습니다.</Div>
         ) : (
           items.map((item) => (
-            <Link key={item.id} to={`/${type}/${item.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+            <Link key={item.id} to={`/${type}?id=${encodeURIComponent(item.id)}`} style={{ textDecoration: 'none', color: 'inherit' }}>
               <Div style={itemStyle}>
                 <span>{item.label} {item.year}</span>
                 <span style={{ opacity: 0.6, fontSize: '12px' }}>열기</span>

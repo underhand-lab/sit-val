@@ -14,6 +14,7 @@ import {
 import "@underhand-lab/panel-layout/style.css";
 import { useVisualizerAddSheet } from "../hooks/useVisualizerAddSheet";
 import { useVisualizerToolsAndLayout } from "../hooks/useVisualizerToolsAndLayout";
+import { useStablePanelItems } from "../hooks/useStablePanelItems";
 import { AnalysisToolDropdown } from "./AnalysisToolDropdown";
 
 interface VisualizerListProps {
@@ -70,6 +71,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
     const {
       openPanelId,
       isAddSheetOpen,
+      handleClickCapture,
       handleAddItem,
       handleSelectToolOption,
     } = useVisualizerAddSheet({
@@ -92,8 +94,12 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       resolveRef,
     });
 
+    const latestTools = isLayoutReady ? tools : reconciledTools;
+    const panelItems = useStablePanelItems(latestTools);
+
     const renderItem = useCallback(
-      (tool: any, _id: string, _handlers: any) => {
+      (item: any, _id: string, _handlers: any) => {
+        const tool = latestTools.find(({ id }) => id && id === item.id) ?? item;
         const Component = tool.Component;
         if (!Component) return null;
 
@@ -161,7 +167,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
           </Div>
         );
       },
-      [commonItemProps, data],
+      [commonItemProps, data, latestTools],
     );
 
     const renderTabLabel = useCallback(
@@ -205,6 +211,7 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
       <>
         <Div
           ref={visualizerRef}
+          onClickCapture={handleClickCapture}
           data-theme-revision={themeRevision}
           style={{
             display: "flex",
@@ -220,11 +227,11 @@ export const VisualizerList: React.FC<VisualizerListProps> = memo(
             ref={layoutRef}
             // 중요: 초기화 전에는 스토리지에서 복구된 도구(ID 일치 보장)를 사용하고,
             // 동기화가 완료되면 부모의 최신 tools 상태를 사용합니다.
-            items={isLayoutReady ? tools : reconciledTools}
+            items={panelItems}
             renderItem={renderItem}
             renderTabLabel={renderTabLabel}
             onRemoveItem={(tool) => {
-              onToolsSync?.(tools.filter((t) => t !== tool));
+              onToolsSync?.(tools.filter((t) => t !== tool && (!t.id || t.id !== tool.id)));
             }}
             onAddItem={toolOptions && onAddTool ? handleAddItem : undefined}
             addButtonOpen={(panelId) => openPanelId === panelId}

@@ -1,4 +1,5 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
+import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
 import * as Calc from '@sit-val/lib/sabermetrics/calc';
 import { BatterStats, BatterStatsData } from '@sit-val/types/BatterStats';
 import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
@@ -24,6 +25,8 @@ const INITIAL_RUNNER_STATS: RunnerStats = {
   fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
 };
 
+const INITIAL_YEAR = 2024;
+
 export type PlayerVizData = [RECalculationResult, Calc.WOBAWeights, number, number, number] | null;
 type YearlyPlayerWithName = YearlyPlayer & { name?: string };
 interface PendingPlayerEdit {
@@ -43,7 +46,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
   const [currentRunnerStats, setCurrentRunnerStats] = useState<IndividualRunnerStats>({});
   const commonRunnerStats = leagueData?.runnerStats ?? INITIAL_RUNNER_STATS;
-  const [selectedYear, setSelectedYear] = useState(2024);
+  const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [playerName, setPlayerName] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
@@ -53,6 +56,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [isAnalysisLoading, setIsAnalysisLoading] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       const targetId = id === 'new' ? fromId : id;
       if (!id) return;
@@ -71,9 +75,14 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         }
       } else {
         setIsLoading(true);
+        setPlayerYearlyStats(null);
+        setCurrentBatterStats(INITIAL_BATTER_STATS);
+        setSelectedYear(INITIAL_YEAR);
+        setYearlyLeagueId('');
       }
 
       const data = targetId ? await db.getYearlyPlayerById(targetId) : null;
+      if (!active) return;
       if (data) {
         setPlayerYearlyStats(data);
         setCurrentRunnerStats(resolvePlayerRunnerStats(data));
@@ -87,15 +96,13 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
         setPlayerName('알 수 없음');
       }
 
-      const pending = localStorage.getItem('pending_player_edit');
-      if (pending) {
-        const pendingData = JSON.parse(pending) as PendingPlayerEdit;
+      const pendingData = takePendingEdit<PendingPlayerEdit>('pending_player_edit', pendingEditTarget(id, fromId));
+      if (pendingData) {
         setPlayerName(pendingData.playerName);
         setSelectedYear(pendingData.selectedYear);
         setCurrentBatterStats(pendingData.currentBatterStats);
         setCurrentRunnerStats(pendingData.currentRunnerStats ?? {});
         setYearlyLeagueId(pendingData.yearlyLeagueId);
-        localStorage.removeItem('pending_player_edit');
       }
 
       setIsEditMode(id === 'new');
@@ -103,6 +110,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     };
 
     fetchData();
+    return () => { active = false; };
   }, [fromId, id]);
 
   useEffect(() => {
@@ -157,7 +165,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
         const pendingData: PendingPlayerEdit = { playerName, selectedYear, currentBatterStats, currentRunnerStats, yearlyLeagueId };
-        localStorage.setItem('pending_player_edit', JSON.stringify(pendingData));
+        savePendingEdit('pending_player_edit', pendingEditTarget(id, fromId), pendingData);
         openLoginModal();
       }
       return;
@@ -177,9 +185,10 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     };
 
     const result = await db.saveYearlyPlayer(dataToSave);
+    takePendingEdit('pending_player_edit', pendingEditTarget(id, fromId));
     recordAnalysisEdit('/player', result.id);
     return result.id;
-  }, [currentBatterStats, currentRunnerStats, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
+  }, [currentBatterStats, currentRunnerStats, fromId, id, navigate, playerName, playerYearlyStats, selectedYear, yearlyLeagueId]);
 
   return {
     playerYearlyStats,

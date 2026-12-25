@@ -18,9 +18,17 @@ export const useVisualizerAddSheet = ({
   onAddTool,
   resolveRef,
 }: UseVisualizerAddSheetProps) => {
+  const clickedPanelIdRef = useRef<string | null>(null);
   const [openPanelId, setOpenPanelId] = useState<string | null>(null);
 
-  const handleAddItem = useCallback((panelId: string) => {
+  const handleClickCapture = useCallback((event: React.MouseEvent) => {
+    const button = (event.target as Element).closest('[data-panel-tab-bar] > .panel-layout-icon-button');
+    const panel = button?.closest<HTMLElement>('[data-panel-column][data-panel-row]');
+    clickedPanelIdRef.current = panel ? `${panel.dataset.panelColumn}:${panel.dataset.panelRow}` : null;
+  }, []);
+
+  const handleAddItem = useCallback((requestedPanelId?: string) => {
+    const panelId = requestedPanelId ?? clickedPanelIdRef.current ?? '0:0';
     if (!toolOptions || toolOptions.length === 0 || !onAddTool) {
       return Promise.resolve(undefined);
     }
@@ -61,6 +69,7 @@ export const useVisualizerAddSheet = ({
   return {
     openPanelId,
     isAddSheetOpen: openPanelId !== null,
+    handleClickCapture,
     handleAddItem,
     handleSelectToolOption,
     handleCloseSheet,

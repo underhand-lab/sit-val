@@ -17,7 +17,7 @@ const RE24Visualizer: React.FC<RE24VisualizerProps> = ({ data, isLineup = false 
   const R = isLineup ? (ret.R as number[][])[batterIdx] : (ret.R as number[]);
   if (!R) return null;
 
-  const runnerStates = ["주자 없음", "1루", "2루", "3루", "1,2루", "1,3루", "2,3루", "만루"];
+  const runnerStates = ["주자 없음", "1루", "2루", "1,2루", "3루", "1,3루", "2,3루", "만루"];
 
   return (
     <>
