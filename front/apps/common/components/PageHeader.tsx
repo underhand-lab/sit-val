@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { analysisNavigationSlotId, analysisSearchSlotId } from './Navigation';
+import { analysisNavigationSlotId } from './navigationSlots';
 import { AnalysisStatus } from './AnalysisStatus';
 import { Breadcrumb } from '../../features/hierarchy/Breadcrumb';
 import type { Crumb } from '../../features/hierarchy/trail';
@@ -11,7 +11,6 @@ interface PageHeaderProps {
   subTitle: string;
   loading: boolean;
   error: string;
-  onSearch: () => void;
 }
 
 const NO_TRAIL: Crumb[] = [];
@@ -53,7 +52,7 @@ function CopyId({ id }: { id: string }) {
   );
 }
 
-export function PageHeader({ title, trail = NO_TRAIL, subTitle, loading, error, onSearch }: PageHeaderProps) {
+export function PageHeader({ title, trail = NO_TRAIL, subTitle, loading, error }: PageHeaderProps) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
@@ -64,19 +63,6 @@ export function PageHeader({ title, trail = NO_TRAIL, subTitle, loading, error, 
 
   return createPortal(
     <div style={{ display: 'flex', alignItems: 'center', columnGap: 4, color: 'var(--panel-text)' }}>
-      <button
-        type="button"
-        aria-label="검색"
-        title="검색"
-        aria-controls={analysisSearchSlotId}
-        onClick={onSearch}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 32, height: 32, margin: 0, padding: 0, cursor: 'pointer', color: 'inherit', background: 'transparent' }}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8" />
-          <path d="m16 16 4.5 4.5" />
-        </svg>
-      </button>
       <Breadcrumb trail={trail} title={title} />
       {subTitle && <CopyId key={subTitle} id={subTitle} />}
       <AnalysisStatus loading={loading} error={error} />

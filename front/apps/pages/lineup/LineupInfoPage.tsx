@@ -38,7 +38,6 @@ interface LineupInfoPageProps {
 	addTool: (option: { type: string, name: string, Component: React.ComponentType<any>, props?: any }) => void;
 	toolOptions: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	startInEditMode?: boolean;
-	onSearch: () => void;
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
@@ -47,7 +46,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
-	startInEditMode = false, onSearch
+	startInEditMode = false
 }) => {
 	const trail = useTrail(undefined, yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
@@ -96,7 +95,6 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 				subTitle={id === 'new' ? '' : id}
 				loading={isAnalysisLoading}
 				error={analysisError}
-				onSearch={onSearch}
 			/> 
 
 			<VisualizerList 

@@ -1,21 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { analysisSearchSlotId } from './Navigation';
+import { UnifiedSearch } from '../../features/search/UnifiedSearch';
+import { analysisSearchSlotId } from './navigationSlots';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  path: string;
-  SearchPage: React.ComponentType<{
-    onSelect?: (id: string) => void;
-    onClose?: () => void;
-    onCreate?: () => void;
-  }>;
 }
 
-export function AnalysisSearch({ open, onClose, path, SearchPage }: Props) {
-  const navigate = useNavigate();
+export function AnalysisSearch({ open, onClose }: Props) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [present, setPresent] = useState(open);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -90,17 +83,7 @@ export function AnalysisSearch({ open, onClose, path, SearchPage }: Props) {
       className="analysis-search"
       data-state={open ? 'open' : 'closing'}
     >
-      <SearchPage
-        onSelect={(id) => {
-          onClose();
-          navigate(`${path}?id=${encodeURIComponent(id)}`);
-        }}
-        onCreate={() => {
-          onClose();
-          navigate(path);
-        }}
-        onClose={closeSearch}
-      />
+      <UnifiedSearch onNavigate={onClose} onClose={closeSearch} />
     </div>,
     slot,
   );

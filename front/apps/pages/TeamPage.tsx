@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Div, H3 } from '@shared/bridges/UIBridge';
-import { AnalysisSearch } from '../common/components/AnalysisSearch';
 import { PageHeader } from '../common/components/PageHeader';
 import { StatusMessage } from '../common/components/StatusMessage';
 import { PlayerPeek } from '../features/hierarchy/PlayerPeek';
@@ -10,7 +8,6 @@ import { leagueCrumb, lineupPath } from '../features/hierarchy/trail';
 import { useLoad } from '../features/hierarchy/useLoad';
 import { db } from '../services/db';
 import type { NamedYearlyPlayer } from '../services/db/playerDataProvider';
-import PlayerSearchPage from './player/PlayerSearchPage';
 
 async function loadTeam(id: string) {
   const team = await db.getYearlyTeamRef(id);
@@ -21,14 +18,12 @@ async function loadTeam(id: string) {
 
 export default function TeamPage() {
   const [searchParams] = useSearchParams();
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const id = searchParams.get('id') || undefined;
   const { data, error, isLoading } = useLoad(id, loadTeam);
 
   return (<>
-    <AnalysisSearch open={isSearchOpen} onClose={() => setIsSearchOpen(false)} path="/player" SearchPage={PlayerSearchPage} />
     <PageHeader title={data?.team.name ?? '팀'} trail={data ? [leagueCrumb(data.team.league)] : undefined} subTitle={data ? data.team.id : ''}
-      loading={false} error="" onSearch={() => setIsSearchOpen(true)} />
+      loading={false} error="" />
     <Div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px 40px 40px', boxSizing: 'border-box', width: '100%' }}>
       {error ? <StatusMessage title="팀을 불러오지 못했습니다." description={error} tone="error" />
         : isLoading ? <StatusMessage title="팀을 불러오는 중..." />
