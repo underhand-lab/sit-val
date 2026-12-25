@@ -86,7 +86,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     const savePlayerName = async () => {
       if (!data.name) return;
       const { error } = await supabase.from('players').upsert({ id: playerId, name: data.name });
-      if (error) throw error;
+      if (error) throw new Error(error.message);
     };
     if (!existing || splitPlayer) await savePlayerName();
     const { yearlyTeamIds = [], runnerStats } = data;
@@ -193,7 +193,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
   async addPlayer(player) {
     await requireUser();
     const { error } = await supabase.from('players').insert([player]);
-    if (error) throw error;
+    if (error) throw new Error(error.message);
   },
 
   getYearlyPlayers(year) {

@@ -6,6 +6,7 @@ export const PRIVATE_LEVEL = 90;
 
 export const levelOf = (isPrivate: boolean) => isPrivate ? PRIVATE_LEVEL : 0;
 
+/** 저장된 목록이 바뀌므로 캐시를 모두 비운다. */
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw new Error(error.message);
@@ -24,4 +25,7 @@ export const visibilityRepository = {
   deleteMyPlayers: (ids: string[]) => call<void>('delete_my_players', { target_ids: ids }),
   /** 선수는 남긴다. */
   deleteMyTeams: (ids: string[]) => call<void>('delete_my_teams', { target_ids: ids }),
+  /** 연동한 내 팀과 선수는 남기고 연동만 푼다. */
+  deleteMyLeagues: (ids: string[]) => call<void>('delete_my_leagues', { target_ids: ids }),
+  deleteMyLineups: (ids: string[]) => call<void>('delete_my_lineups', { target_ids: ids }),
 };

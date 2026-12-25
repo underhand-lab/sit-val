@@ -12,6 +12,8 @@ export function MyPlayerSheet({ onSaved }: { onSaved: () => void }) {
   const upload = async (rows: string[][]) => {
     const parsed = parsePlayerSheet(rows, { kind: 'player' });
     if (parsed.errors.length) return parsed.errors;
+    const limitError = await db.explainPlayerLimit(parsed.players.filter(({ id }) => !id).length);
+    if (limitError) return [limitError];
     await db.savePlayerSheet(parsed.players, isPrivate);
     alert(describeSaved(parsed));
     onSaved();

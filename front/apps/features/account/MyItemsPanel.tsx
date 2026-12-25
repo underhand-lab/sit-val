@@ -16,6 +16,7 @@ const KINDS: Record<MyItemKind, { label: string; subject: string }> = {
   lineup: { label: '라인업', subject: '라인업이' },
 };
 
+const loadUsage = () => db.getMyUsage();
 const loadItems = (key: string) => {
   const [kind, page] = key.split('|');
   return db.getMyItems(kind as MyItemKind, Number(page));
@@ -30,7 +31,8 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const items = data?.items ?? [];
   const selectedIds = items.filter(({ id }) => selected.has(id)).map(({ id }) => id);
-  const canSelect = kind === 'player' || kind === 'team';
+  const { data: usage } = useLoad('usage', loadUsage, { revision });
+  const { used, limit } = usage?.[kind] ?? {};
   const toggle = (id: string) => setSelected((previous) => {
     const next = new Set(previous);
     if (!next.delete(id)) next.add(id);
@@ -45,7 +47,7 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
   return (
     <Div style={{ display: 'grid', gap: '10px' }}>
       <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <strong style={{ fontSize: '15px' }}>내 {label}</strong>
+        <strong style={{ fontSize: '15px' }}>내 {label}{limit ? ` ${used}/${limit}` : ''}</strong>
         <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>
       </Div>
       {kind === 'player' && <MyPlayerSheet onSaved={refresh} />}
@@ -53,14 +55,14 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
         : !data ? <StatusMessage title="불러오는 중..." isDelayed />
         : data.total === 0 ? <StatusMessage title={`아직 만든 ${subject} 없습니다.`} />
         : <>
-          {canSelect && <MyItemActions kind={kind} selectedIds={selectedIds} isAllSelected={selectedIds.length === items.length}
-            onSelectAll={(isSelected) => setSelected(new Set(isSelected ? items.map(({ id }) => id) : []))} onDone={refresh} />}
-          {items.map((item) => canSelect ? (
+          <MyItemActions kind={kind} selectedIds={selectedIds} isAllSelected={selectedIds.length === items.length}
+            onSelectAll={(isSelected) => setSelected(new Set(isSelected ? items.map(({ id }) => id) : []))} onDone={refresh} />
+          {items.map((item) => (
             <Div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <InputCheckbox aria-label={`${item.name} 선택`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} />
               <MyItemLink kind={kind} item={item} />
             </Div>
-          ) : <MyItemLink key={item.id} kind={kind} item={item} />)}
+          ))}
           <Pagination page={page} pageCount={Math.ceil(data.total / MY_ITEMS_PAGE_SIZE)} onChange={setPage} />
         </>}
     </Div>

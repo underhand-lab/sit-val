@@ -233,7 +233,7 @@ export const lineupRepository = {
       const { data: team } = await supabase.from('team_seasons').select('security_level').eq('id', teamSeasonId).maybeSingle();
       const securityLevel = existing?.securityLevel ?? (data.yearlyTeamId ? team?.security_level : 0) ?? 0;
       const { error } = await supabase.from('lineups').insert([{ ...payload, security_level: securityLevel }]);
-      if (error) throw error;
+      if (error) throw new Error(error.message);
     }
 
     await supabase.from('lineup_slots').delete().eq('lineup_id', targetId);

@@ -19,6 +19,8 @@ export function TeamSheetRow({ team, teamForm }: { team: TeamPanelContext; teamF
     const league = value.yearlyLeagueId ? await db.getYearlyLeagueById(value.yearlyLeagueId) : null;
     const parsed = parsePlayerSheet(rows, { kind: 'team', leagueStats: league?.stats, lineupOrder: lineup?.playerIds });
     if (parsed.errors.length) return parsed.errors;
+    const limitError = await db.explainPlayerLimit(parsed.players.filter(({ id }) => !id).length);
+    if (limitError) return [limitError];
 
     const saved = await db.saveTeamSheet({
       teamId: team.id, name: value.name.trim(), year: league?.year ?? value.year, yearlyLeagueId: value.yearlyLeagueId,
