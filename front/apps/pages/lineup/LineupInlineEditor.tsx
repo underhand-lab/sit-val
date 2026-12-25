@@ -93,9 +93,6 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
       const newPlayerId = `new-player-${Date.now()}`;
       const user = await db.getCurrentUser();
       if (!user) throw new Error('로그인이 필요합니다.');
-      const leagues = (await db.getYearlyLeagues('league-kbo')).filter((season) => season.year === selectedYear);
-      const league = leagues.find((season) => !season.creatorId) ?? leagues.find((season) => season.creatorId === user.id);
-      if (!league) throw new Error(`${selectedYear}년 기본 리그나 내 리그 기록이 없습니다. 리그를 먼저 만들어주세요.`);
       await db.addPlayer({ id: newPlayerId, name: nameToUse } as Player);
       const defaultStats: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
       const newYearlyPlayer: YearlyPlayer & { name: string } = {
@@ -103,7 +100,6 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
         playerId: newPlayerId,
         name: nameToUse,
         year: selectedYear,
-        yearlyLeagueId: league.id,
         yearlyTeamIds: [],
         stats: { ...defaultStats, pa: 0, r: 0, rbi: 0 } as ExtendedBatterStats,
         creatorId: user.id,

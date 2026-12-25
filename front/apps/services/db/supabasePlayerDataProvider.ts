@@ -17,7 +17,7 @@ const mapSeason = (row: Record<string, any>, name?: string, teamIds: string[] = 
     rosterTeamIds,
     teamNames,
     year: transformed.year,
-    yearlyLeagueId: transformed.league_season_id,
+    yearlyLeagueId: transformed.league_season_id ?? undefined,
     stats: transformed.stats,
     runnerStats: row.runner_stats ?? null,
     creatorId: transformed.creator_id || '',
@@ -77,7 +77,6 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
 
   async saveYearlyPlayer(data: PlayerSaveData) {
     const user = await requireUser();
-    if (!data.yearlyLeagueId) throw new Error('연동 리그를 선택한 뒤 저장해주세요.');
     const existing = data.id ? await this.getYearlyPlayerById(data.id) : null;
     const currentPlayerId = existing?.playerId ?? data.playerId;
     const renamed = Boolean(existing && data.name && data.name !== existing.name);
@@ -92,7 +91,7 @@ export const supabasePlayerDataProvider: PlayerDataProvider = {
     const { yearlyTeamIds = [], runnerStats } = data;
     const payload = {
       ...pickBatterStats(data.stats), player_id: playerId, year: data.year,
-      league_season_id: data.yearlyLeagueId, creator_id: user.id,
+      league_season_id: data.yearlyLeagueId || null, creator_id: user.id,
       ...(runnerStats === undefined ? {} : { runner_stats: runnerStats }),
     };
     const ownsExisting = existing?.creatorId === user.id;
