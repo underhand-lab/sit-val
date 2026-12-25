@@ -7,7 +7,10 @@
 
 .table-scroll-fade.editor-tabs-overflow {
   flex: 1;
-  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
   scrollbar-width: none;
 }
 
@@ -28,6 +31,10 @@
 
 .editor-tabs-overflow::-webkit-scrollbar {
   display: none;
+}
+
+.editor-tabs-overflow:is([data-overflow="right"], [data-overflow="both"]) {
+  --fade-right: transparent;
 }
 
 .editor-tabs-overflow > .editor-tabs-list {

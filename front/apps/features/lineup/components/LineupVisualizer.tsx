@@ -52,7 +52,7 @@ const LineupVisualizer: React.FC<LineupVisualizerProps> = ({ data }) => {
       ].map(({ title, metrics }) => (
         <Div key={title} style={{ padding: '15px' }}>
           <H3 style={{ margin: '0 0 15px 0', fontSize: '1em', textAlign: 'left' }}>{title}</H3>
-          <TableScrollFade style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+          <TableScrollFade>
             <table aria-label={title} style={{ width: 'max-content', minWidth: '100%', margin: 0, tableLayout: 'auto' }}>
               <thead>
                 <tr>{metrics.map(([label]) => <th key={label} scope="col" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr>

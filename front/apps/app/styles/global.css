@@ -167,34 +167,21 @@ table {
 }
 
 .table-scroll-fade {
+  --fade-width: 15px;
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--fade-width));
   min-width: 0;
-  max-width: 100%;
+  margin-inline: calc(-1 * var(--fade-width));
+  padding-inline: var(--fade-width);
   overflow-x: auto;
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-width),
+    black calc(100% - var(--fade-width)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-width),
+    black calc(100% - var(--fade-width)), transparent);
 }
 
 .table-scroll-fade[data-overflow]:not([data-overflow="none"]) {
   padding-bottom: 12px;
-}
-
-.table-scroll-fade[data-overflow]:not([data-overflow="none"]) > table {
-  mask-size: var(--table-scroll-width) 100%;
-  mask-position: var(--table-scroll-offset) 0;
-  mask-repeat: no-repeat;
-  --fade-width: min(20px, 50%);
-  -webkit-mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
-    black calc(100% - var(--fade-width)), var(--fade-right, black));
-  mask-image: linear-gradient(to right, var(--fade-left, black), black var(--fade-width),
-    black calc(100% - var(--fade-width)), var(--fade-right, black));
-}
-
-.table-scroll-fade[data-overflow="left"],
-.table-scroll-fade[data-overflow="both"] {
-  --fade-left: transparent;
-}
-
-.table-scroll-fade[data-overflow="right"],
-.table-scroll-fade[data-overflow="both"] {
-  --fade-right: transparent;
 }
 
 .table-scroll-fade > table {

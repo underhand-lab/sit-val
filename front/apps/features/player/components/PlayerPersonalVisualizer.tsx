@@ -48,7 +48,7 @@ const PlayerPersonalVisualizer: React.FC<PlayerPersonalVisualizerProps> = ({ dat
     <Div className="result-personal" style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0, overflowX: 'hidden' }}>
       <Div style={{ padding: '15px' }}>
         <H3 style={{ margin: '0 0 15px 0', fontSize: '1em', textAlign: 'left' }}>확장 타격 지표</H3>
-        <TableScrollFade style={{ minWidth: 0, maxWidth: '100%', overflowX: 'auto' }}>
+        <TableScrollFade>
           <table style={{ width: 'max-content', minWidth: '100%', margin: 0, tableLayout: 'auto' }}>
             <thead><tr>{labels.map(label => <th key={label} style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
             <tbody><tr>{labels.map((label, index) => <td key={label} style={{ color: metrics?.colors[index] ?? vars.text, fontWeight: 'bold', whiteSpace: 'nowrap' }}>{metrics?.values[index] ?? '—'}</td>)}</tr></tbody>

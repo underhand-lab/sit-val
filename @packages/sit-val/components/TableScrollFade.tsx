@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export function TableScrollFade({ children, className, style }: {
+export function TableScrollFade({ children, className }: {
   children: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState('none');
@@ -32,5 +31,5 @@ export function TableScrollFade({ children, className, style }: {
     };
   }, []);
 
-  return <div ref={ref} className={`table-scroll-fade ${className ?? ''}`} style={style} data-overflow={overflow}>{children}</div>;
+  return <div ref={ref} className={`table-scroll-fade ${className ?? ''}`} data-overflow={overflow}>{children}</div>;
 }

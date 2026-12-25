@@ -35,7 +35,7 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
   const [activeTabIndex, setActiveTabIndex] = useState(initialTabIndex);
   const activeTab = tabs[activeTabIndex];
   return (
-    <Div style={{ display: 'grid', gap: '12px', textAlign: 'left', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+    <Div style={{ display: 'grid', gap: '12px', textAlign: 'left', width: '100%', minWidth: 0 }}>
       <Div className="editor-tabs-header">
         <TableScrollFade className="editor-tabs-overflow">
           <Div role="tablist" aria-label={label} className="editor-tabs-list">
@@ -51,7 +51,7 @@ export function EditorTabs({ label, tabs, initialTabIndex = 0, onSave, canSave }
           <Button onClick={onSave} disabled={!canSave}>저장</Button>
         </div>
       </Div>
-      <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      <section role="tabpanel" aria-label={activeTab.label} style={{ width: '100%', minWidth: 0 }}>
         {activeTab.content}
       </section>
     </Div>
