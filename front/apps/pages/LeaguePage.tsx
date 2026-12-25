@@ -48,6 +48,9 @@ function LeaguePage() {
 				leagues={model.leagues}
 				newLeagueName={model.newLeagueName}
 				setLeagueChoice={model.setLeagueChoice}
+				canRenameLeague={model.canRenameLeague}
+				leagueRename={model.leagueRename}
+				setLeagueRename={model.setLeagueRename}
 				selectedYear={model.selectedYear}
 				setSelectedYear={model.setSelectedYear}
 				qualifying={model.qualifying}

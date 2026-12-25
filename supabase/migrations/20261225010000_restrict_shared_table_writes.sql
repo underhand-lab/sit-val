@@ -1,6 +1,15 @@
 -- 리그는 로그인한 사용자가 등록하고, 등록한 사람만 수정한다.
--- 기존 리그는 creator_id가 비어 있어 관리자만 수정할 수 있다.
+-- 기존 리그는 연도 기록이 모두 한 사람 것이면 그 사람을 등록자로 채우고, 아니면 비워 두어 관리자만 수정한다.
 alter table public.leagues add column creator_id uuid references auth.users(id);
+update public.leagues l
+set creator_id = s.creator_id
+from (
+  select league_id, (array_agg(creator_id))[1] as creator_id
+  from public.league_seasons
+  group by league_id
+  having count(distinct creator_id) = 1 and count(creator_id) = count(*)
+) s
+where s.league_id = l.id;
 alter table public.leagues alter column creator_id set default auth.uid();
 
 drop policy "authenticated write leagues" on public.leagues;

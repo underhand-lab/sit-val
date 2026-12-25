@@ -5,6 +5,7 @@ import { lineupRepository } from './db/lineupRepository';
 import { playerRepository } from './db/playerRepository';
 import { hierarchyRepository } from './db/hierarchyRepository';
 import { teamRepository } from './db/teamRepository';
+import { leagueNameRepository } from './db/leagueNames';
 import { configurePlayerDataProvider } from './db/playerDataProvider';
 import { supabasePlayerDataProvider } from './db/supabasePlayerDataProvider';
 
@@ -15,6 +16,7 @@ export const db = {
 
   ...authRepository,
   ...leagueRepository,
+  ...leagueNameRepository,
   ...playerRepository,
   ...lineupRepository,
   ...hierarchyRepository,

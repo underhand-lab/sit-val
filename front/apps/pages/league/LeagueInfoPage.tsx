@@ -22,6 +22,10 @@ interface LeagueInfoPageProps {
 	leagues: League[];
 	newLeagueName: string;
 	setLeagueChoice: (choice: { id: string; newName: string }) => void;
+	canRenameLeague: boolean;
+	/** 바꿀 리그 이름. 바꾸는 중이 아니면 null이다. */
+	leagueRename: string | null;
+	setLeagueRename: (name: string | null) => void;
 	selectedYear: number;
 	setSelectedYear: (val: number) => void;
 	qualifying: QualifyingInput;
@@ -50,14 +54,14 @@ interface LeagueInfoPageProps {
 }
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
-	id, leagueIdInput, leagues, newLeagueName, setLeagueChoice, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
+	id, leagueIdInput, leagues, newLeagueName, setLeagueChoice, canRenameLeague, leagueRename, setLeagueRename, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
 	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
 	const navigate = useNavigate();
 	const { data: league, isLoading: isNameLoading } = useLoad(id === 'new' ? undefined : id, db.getYearlyLeagueRef, { keep: true });
-	const leagueName = newLeagueName || leagues.find((item) => item.id === leagueIdInput)?.name
+	const leagueName = newLeagueName || leagueRename?.trim() || leagues.find((item) => item.id === leagueIdInput)?.name
 		|| (league?.leagueId === leagueIdInput ? league.name : '');
 	const handleEditorSave = React.useCallback(async () => {
 		try {
@@ -73,6 +77,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	const editorToolOptions = React.useMemo(() => {
     const infoContent = (
       <LeagueInfoInput leagues={leagues} leagueId={leagueIdInput} newLeagueName={newLeagueName} onLeagueChange={setLeagueChoice}
+        canRename={canRenameLeague} rename={leagueRename} onRenameChange={setLeagueRename}
         year={selectedYear} onYearChange={setSelectedYear}
         qualifying={qualifying} onQualifyingChange={setQualifying} />
     );
@@ -83,7 +88,7 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
         onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
       onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [canEdit, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRunnerStats, leagues, newLeagueName, qualifying, selectedYear, setLeagueBatterStats, setLeagueChoice, setLeagueRunnerStats, setQualifying, setSelectedYear]);
+	}, [canEdit, canRenameLeague, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRename, leagueRunnerStats, leagues, newLeagueName, qualifying, selectedYear, setLeagueBatterStats, setLeagueChoice, setLeagueRename, setLeagueRunnerStats, setQualifying, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],

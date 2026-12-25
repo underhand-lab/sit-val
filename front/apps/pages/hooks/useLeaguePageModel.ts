@@ -23,6 +23,7 @@ const INITIAL_RUNNER_STATS: RunnerStats = { passedball: 0.03, s_r1_r2_safe: 0.10
 
 const INITIAL_YEAR = 2024;
 const loadLeagues = () => db.getLeagues();
+const loadCanRename = (leagueId: string) => db.canRenameLeague(leagueId);
 
 const NO_LEAGUES: League[] = [];
 
@@ -49,8 +50,11 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
   const [selectedYear, setSelectedYear] = useState<number>(INITIAL_YEAR);
   const [leagueIdInput, setLeagueIdInput] = useState('');
   const [newLeagueName, setNewLeagueName] = useState('');
+  /** 바꿀 리그 이름. 바꾸는 중이 아니면 null이다. */
+  const [leagueRename, setLeagueRename] = useState<string | null>(null);
   const [leaguesRevision, setLeaguesRevision] = useState(0);
   const { data: leagues } = useLoad('leagues', loadLeagues, { revision: leaguesRevision });
+  const { data: canRenameLeague } = useLoad(userId && leagueIdInput ? leagueIdInput : undefined, loadCanRename);
   const [qualifying, setQualifying] = useState(EMPTY_QUALIFYING);
   const [activeTools, setActiveTools] = useState<PageToolOption[]>(() => identifyInitialTools(initialTools));
 
@@ -59,6 +63,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     const fetchData = async () => {
       const targetId = id === 'new' ? null : id;
       if (!id) return;
+      setLeagueRename(null);
 
       const cached = targetId ? db.getSyncCache<YearlyLeague>(`yearlyLeague_${targetId}`) : null;
       if (cached) {
@@ -112,6 +117,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
   const setLeagueChoice = useCallback(({ id: leagueId, newName }: { id: string; newName: string }) => {
     setLeagueIdInput(leagueId);
     setNewLeagueName(newName);
+    setLeagueRename(null);
   }, []);
 
   const addTool = useCallback((option: PageToolOption) => {
@@ -136,6 +142,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     return [result, weights, lgWobaRaw, 0.33 / lgWobaRaw, Calc.calculateLeagueRunPerPA(result.R[0], batterStats), basic];
   }, [settled]);
 
+  const renamedLeagueName = leagueRename?.trim();
   const handleSave = useCallback(async () => {
     const user = await db.getCurrentUser();
     if (!user) {
@@ -153,6 +160,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
       id: actualId,
       leagueId: leagueIdInput,
       newLeagueName,
+      renamedLeagueName: renamedLeagueName === leagues?.find((league) => league.id === leagueIdInput)?.name ? undefined : renamedLeagueName,
       year: selectedYear,
       stats: { ...leagueBatterStats, r: 0, rbi: 0 },
       runnerStats: leagueRunnerStats,
@@ -164,10 +172,11 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     takePendingEdit('pending_league_edit', pendingEditTarget(id, null));
     setLeagueIdInput(result.leagueId);
     setNewLeagueName('');
+    setLeagueRename(null);
     setLeaguesRevision((previous) => previous + 1);
     recordAnalysisEdit('/league', result.id);
     return result.id;
-  }, [id, leagueBatterStats, leagueIdInput, leagueRunnerStats, navigate, newLeagueName, qualifying, selectedYear, yearlyLeagueData]);
+  }, [id, leagueBatterStats, leagueIdInput, leagueRunnerStats, leagues, navigate, newLeagueName, qualifying, renamedLeagueName, selectedYear, yearlyLeagueData]);
 
   return {
     yearlyLeagueData,
@@ -186,6 +195,9 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     leagueIdInput,
     newLeagueName,
     setLeagueChoice,
+    canRenameLeague: Boolean(canRenameLeague),
+    leagueRename,
+    setLeagueRename,
     qualifying,
     setQualifying,
     qualifiedPa: calculateQualifiedPa(toQualifyingRule(qualifying)),
@@ -197,6 +209,6 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     isAnalysisLoading,
     handleSave,
     canEdit: id === 'new' || Boolean(userId && yearlyLeagueData?.creatorId === userId),
-    isMetaValid: Boolean(leagueIdInput || newLeagueName) && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying),
+    isMetaValid: Boolean(leagueIdInput || newLeagueName) && renamedLeagueName !== '' && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying),
   };
 }

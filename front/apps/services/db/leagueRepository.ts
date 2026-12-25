@@ -2,6 +2,7 @@ import { League, YearlyLeague } from '@packages/sit-val/types/Database';
 import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { cacheStore } from './cache';
+import { insertLeague, renameLeague, updateLeagueName } from './leagueNames';
 import { pickBatterStats, pickRunnerStats, transformBatterStats } from './mappers';
 import { toSaveError } from './saveError';
 
@@ -21,13 +22,6 @@ const mapLeagueSeasonRow = (row: any): YearlyLeague | null => {
 };
 
 const DUPLICATE_LEAGUE_MESSAGE = '같은 리그와 연도의 기록이 이미 있어 저장할 수 없습니다. 연도를 바꿔주세요.';
-
-async function insertLeague(name: string): Promise<string> {
-  const id = `league-${crypto.randomUUID()}`;
-  const { error } = await supabase.from('leagues').insert([{ id, code: id, name }]);
-  if (error) throw new Error(error.message);
-  return id;
-}
 
 const clearSeasonCaches = (id: string, leagueId: string) =>
   [`yearlyLeague_${id}`, `yearlyLeagueRef_${id}`, `yearlyLeagues_${leagueId}`, 'allYearlyLeagues', 'allYearlyLeagueRefs'].forEach(cacheStore.clear);
@@ -98,8 +92,8 @@ export const leagueRepository = {
     return transformed;
   },
 
-  /** id가 없으면 새 기록을 만들고, 있으면 내 기록일 때만 수정한다. newLeagueName이 있으면 그 이름의 리그를 먼저 등록한다. */
-  async saveYearlyLeague({ newLeagueName, ...data }: Omit<YearlyLeague, 'creatorId'> & { newLeagueName?: string }) {
+  /** id가 없으면 새 기록을 만들고, 있으면 내 기록일 때만 수정한다. newLeagueName이 있으면 그 이름의 리그를 먼저 등록하고, renamedLeagueName이 있으면 연결된 리그의 이름을 바꾼다. */
+  async saveYearlyLeague({ newLeagueName, renamedLeagueName, ...data }: Omit<YearlyLeague, 'creatorId'> & { newLeagueName?: string; renamedLeagueName?: string }) {
     const user = await authRepository.getCurrentUser();
     if (!user) throw new Error('로그인이 필요합니다.');
 
@@ -110,6 +104,7 @@ export const leagueRepository = {
     }
     if (!newLeagueName && !data.leagueId) throw new Error('리그를 선택하거나 새 이름을 입력해주세요.');
     const leagueId = newLeagueName ? await insertLeague(newLeagueName) : data.leagueId;
+    const previousName = !newLeagueName && renamedLeagueName ? await renameLeague(leagueId, renamedLeagueName, user.id) : undefined;
     const payload = {
       league_id: leagueId,
       year: data.year,
@@ -126,8 +121,11 @@ export const leagueRepository = {
       : await supabase.from('league_seasons').insert([{ ...payload, id }]);
     if (error) {
       if (newLeagueName) await supabase.from('leagues').delete().eq('id', leagueId);
+      if (previousName) await updateLeagueName(leagueId, previousName);
       throw toSaveError(error, DUPLICATE_LEAGUE_MESSAGE);
     }
+    // 리그 이름은 팀과 선수 목록 캐시에도 들어 있다.
+    if (previousName) cacheStore.clearAll();
     clearSeasonCaches(id, leagueId);
     return { mode: data.id ? 'modify' : 'create', id, leagueId } as const;
   },
