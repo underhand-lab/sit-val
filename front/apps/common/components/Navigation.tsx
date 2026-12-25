@@ -48,29 +48,31 @@ const Navigation = () => {
                 <style>
                     {`.hide-scrollbar::-webkit-scrollbar { display: none; }`}
                 </style>
-                <Div className="navigation-brand" style={styles.brandContainer}>
-                    <Link to="/" style={styles.brandLink}>Sit-Val</Link>
-                    <div id={analysisSearchSlotId} />
-                    <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
-                </Div>
-                <Div className="hide-scrollbar navigation-links" style={styles.scrollContainer}>
-                    <Div className="navigation-link-items" style={styles.navLinksContainer}>
-                        {navItems.map((item) => (
-                            <NavItem key={item.path} item={item} />
-                        ))}
-                        <button
-                            type="button"
-                            aria-label={themeMode === 'dark' ? '라이트 모드로 변경' : '다크 모드로 변경'}
-                            title={themeMode === 'dark' ? '라이트 모드' : '다크 모드'}
-                            onClick={() => {
-                                const nextMode = themeMode === 'dark' ? 'light' : 'dark';
-                                setThemeMode(nextMode);
-                                setCurrentThemeMode(nextMode);
-                            }}
-                            style={styles.iconButton}
-                        >
-                            <ThemeIcon mode={themeMode} />
-                        </button>
+                <Link to="/" style={styles.brandLink}>Sit-Val</Link>
+                <Div className="navigation-body">
+                    <Div className="navigation-target">
+                        <div id={analysisSearchSlotId} />
+                        <div id={analysisNavigationSlotId} style={{ minWidth: 0 }} />
+                    </Div>
+                    <Div className="hide-scrollbar navigation-links" style={styles.scrollContainer}>
+                        <Div className="navigation-link-items" style={styles.navLinksContainer}>
+                            {navItems.map((item) => (
+                                <NavItem key={item.path} item={item} />
+                            ))}
+                            <button
+                                type="button"
+                                aria-label={themeMode === 'dark' ? '라이트 모드로 변경' : '다크 모드로 변경'}
+                                title={themeMode === 'dark' ? '라이트 모드' : '다크 모드'}
+                                onClick={() => {
+                                    const nextMode = themeMode === 'dark' ? 'light' : 'dark';
+                                    setThemeMode(nextMode);
+                                    setCurrentThemeMode(nextMode);
+                                }}
+                                style={styles.iconButton}
+                            >
+                                <ThemeIcon mode={themeMode} />
+                            </button>
+                        </Div>
                     </Div>
                 </Div>
             </Div>
@@ -156,14 +158,6 @@ const styles: Record<string, React.CSSProperties> = {
         boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'nowrap',
-        gap: '16px'
-    },
-    brandContainer: {
-        display: 'flex',
-        alignItems: 'center',
-        minWidth: 0,
     },
     brandLink: {
         flexShrink: 0,

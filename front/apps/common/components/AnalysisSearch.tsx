@@ -43,6 +43,15 @@ export function AnalysisSearch({ open, onClose, path, SearchPage }: Props) {
   }, [open, present, slot]);
 
   useEffect(() => {
+    if (open || !present || !slot) return;
+    let cancelled = false;
+    Promise.allSettled(slot.getAnimations().map(animation => animation.finished)).then(() => {
+      if (!cancelled) setPresent(false);
+    });
+    return () => { cancelled = true; };
+  }, [open, present, slot]);
+
+  useEffect(() => {
     if (!open || !slot) return;
 
     function handlePointerDown(event: PointerEvent) {
@@ -67,9 +76,6 @@ export function AnalysisSearch({ open, onClose, path, SearchPage }: Props) {
       ref={searchRef}
       className="analysis-search"
       data-state={open ? 'open' : 'closing'}
-      onAnimationEnd={(event) => {
-        if (!open && event.target === event.currentTarget) setPresent(false);
-      }}
     >
       <SearchPage
         onSelect={(id) => {
