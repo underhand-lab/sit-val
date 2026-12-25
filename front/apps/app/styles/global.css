@@ -223,7 +223,7 @@ table {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: max(100%, 320px);
+  max-height: max(100%, 220px);
 }
 
 .fixed-table-layout > * {
@@ -236,15 +236,75 @@ table {
 }
 
 .fixed-table {
+  position: relative;
   isolation: isolate;
   box-sizing: border-box;
-  overflow: auto;
-  overscroll-behavior-x: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--panel-text, #1c244a) 24%, transparent);
   border-radius: 10px;
 }
 
-.fixed-table > table {
+.fixed-table-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+}
+
+.fixed-table-fade {
+  --fade-size: 24px;
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.fixed-table-fade:is(.top, .bottom) {
+  left: 0;
+  width: var(--view-width);
+  height: var(--fade-size);
+}
+
+.fixed-table-fade:is(.left, .right) {
+  top: 0;
+  width: var(--fade-size);
+  height: var(--view-height);
+}
+
+.fixed-table-fade.top {
+  top: var(--fixed-head);
+  background: linear-gradient(to bottom, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.bottom {
+  top: calc(var(--view-height) - var(--fade-size));
+  background: linear-gradient(to top, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.left {
+  top: var(--fixed-head);
+  left: var(--fixed-column);
+  height: calc(var(--view-height) - var(--fixed-head));
+  background: linear-gradient(to right, var(--panel-box), transparent);
+}
+
+.fixed-table-fade.right {
+  top: var(--fixed-head);
+  left: calc(var(--view-width) - var(--fade-size));
+  height: calc(var(--view-height) - var(--fixed-head));
+  background: linear-gradient(to left, var(--panel-box), transparent);
+}
+
+.fixed-table[data-more-top] > .top,
+.fixed-table[data-more-bottom] > .bottom,
+.fixed-table[data-more-left] > .left,
+.fixed-table[data-more-right] > .right {
+  opacity: 1;
+}
+
+.fixed-table-scroll > table {
   width: max-content;
   min-width: 100%;
   margin: 0;
