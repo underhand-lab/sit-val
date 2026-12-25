@@ -108,6 +108,7 @@ erDiagram
 
 * `team_seasons -> lineups -> lineup_slots -> player_seasons` is the lineup calculation path.
 * `player_team_seasons` allows one player season to belong to multiple teams in the same year.
+* `league_seasons` and `player_seasons` allow one row per creator for each league/year and player/year. Seed rows without a creator count as one creator.
 * Runner values are stored directly on `league_seasons` and optionally overridden on `team_seasons`.
 * Fallback for lineup calculation is:
   * `team_seasons.runner_*`
