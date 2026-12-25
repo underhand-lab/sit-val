@@ -60,7 +60,7 @@ const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
 				lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
 				currentLineupPlayers, setCurrentLineupPlayers, lineupOrder, setLineupOrder,
-				handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
+				lineupRunnerStats, runnerProfiles, handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
 			} },
 			{ type: 'lineup-player-editor', name: '선수 능력 편집', Component: LineupPlayerAbilityEditor, liveProps: {
 				currentLineupPlayers, setCurrentLineupPlayers, setAvailablePlayers, setLineupOrder,

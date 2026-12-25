@@ -21,6 +21,8 @@
 }
 
 .editor-tabs-save {
+  display: flex;
+  gap: 8px;
   flex: none;
   white-space: nowrap;
 }

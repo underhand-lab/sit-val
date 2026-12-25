@@ -5,8 +5,11 @@ import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTa
 import { db } from '../../services/db';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { ListItemCard } from '../../common/components/ListItemCard';
+import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStatsData } from '@sit-val/types/BatterStats';
+import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
 import { ExtendedBatterStats, Player, YearlyPlayer } from '@packages/sit-val/types/Database';
 
 
@@ -21,6 +24,8 @@ interface LineupInlineEditorProps {
   setCurrentLineupPlayers: React.Dispatch<React.SetStateAction<LineupPlayerDisplay[]>>;
   lineupOrder: string[];
   setLineupOrder: React.Dispatch<React.SetStateAction<string[]>>;
+  lineupRunnerStats: RunnerStats;
+  runnerProfiles: Record<string, IndividualRunnerStats>;
   handleSave: () => Promise<void>;
   isSaveDisabled: boolean;
 }
@@ -36,6 +41,8 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   setCurrentLineupPlayers,
   lineupOrder,
   setLineupOrder,
+  lineupRunnerStats,
+  runnerProfiles,
   handleSave,
   isSaveDisabled,
 }) => {
@@ -107,6 +114,15 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
       alert(error instanceof Error ? error.message : '임시 선수 추가에 실패했습니다.');
     }
   };
+
+  const applyOrder = (order: number[]) => {
+    setLineupOrder((previous) => order.map((from) => previous[from]));
+    setCurrentLineupPlayers((previous) => order.map((from) => previous[from]));
+    setActiveSlotIndex(null);
+  };
+  const optimizer = useLineupOrderOptimizer({
+    players: currentLineupPlayers, runnerStats: lineupRunnerStats, runnerProfiles, onApply: applyOrder,
+  });
 
   const infoContent = (
     <Div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
@@ -200,7 +216,12 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   return (
     <EditorTabs label="라인업 정보 편집" initialTabIndex={1} onSave={handleSave} canSave={!isSaveDisabled} tabs={[
       { label: '기본 정보', content: infoContent },
-      { label: '라인업', content: lineupContent },
+      { label: '라인업', action: optimizer.button, content: (
+        <Div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {optimizer.outcome}
+          {lineupContent}
+        </Div>
+      ) },
     ]} />
   );
 };
