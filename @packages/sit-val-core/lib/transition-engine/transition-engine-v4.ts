@@ -224,8 +224,8 @@ class TransitionEngineV4 implements ITransitionEngine {
                     T.push({
                         prob: p_normal,
                         outDelta: 2,
-                        bases: [0, b2, b3],
-                        runs: b3 && out == 0 ? 1 : 0
+                        bases: out === 0 ? [0, 0, b2] : [0, b2, b3],
+                        runs: b3 && out === 0 ? 1 : 0
                     });
                 } else {
                     T.push({

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as core from '../dist/index.js';
-import { calculateCases } from './cases.mjs';
+import { calculateCases, runner } from './cases.mjs';
 
 const RELATIVE_TOLERANCE = 1e-12;
 const baseline = JSON.parse(readFileSync(new URL('./baseline.json', import.meta.url), 'utf8'));
@@ -28,4 +28,28 @@ test('모든 기준 항목을 계산한다', () => {
 
 for (const name of Object.keys(baseline)) {
   test(`${name} 값이 기준과 같다`, () => assertSame(actual[name], baseline[name], name));
+}
+
+const noExtraBases = {
+  ...runner, passedball: 0,
+  s_r1_r2_safe: 0, s_r1_r2_out: 0, s_r2_r3_safe: 0, s_r2_r3_out: 0,
+};
+
+for (const [b2, b3] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+  test(`무사 병살은 3루 주자가 득점하고 2루 주자가 3루로 간다 (2루 ${b2}, 3루 ${b3})`, () => {
+    const plays = new core.TransitionEngine()
+      .getTransitions('go', { out: 0, b1: 1, b2, b3 }, noExtraBases)
+      .filter(play => play.outDelta === 2);
+    assert.equal(plays.length, 1);
+    assert.deepEqual(plays[0].bases, [0, 0, b2]);
+    assert.equal(plays[0].runs, b3);
+  });
+
+  test(`1사 병살은 득점 없이 이닝이 끝난다 (2루 ${b2}, 3루 ${b3})`, () => {
+    const plays = new core.TransitionEngine()
+      .getTransitions('go', { out: 1, b1: 1, b2, b3 }, noExtraBases)
+      .filter(play => play.outDelta === 2);
+    assert.equal(plays.length, 1);
+    assert.equal(plays[0].runs, 0);
+  });
 }
