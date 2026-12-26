@@ -20,6 +20,8 @@ export const describeSaved = ({ players, estimatedCount, ignoredColumns }: Parse
 
 interface Props {
   label?: string;
+  /** 있으면 왼쪽에 제목을 두고 버튼을 오른쪽으로 모은다. */
+  heading?: ReactNode;
   /** 저장하고, 저장할 수 없으면 이유를 돌려준다. */
   onUpload: (rows: string[][], userId: string) => Promise<string[] | void>;
   /** 올리기 버튼 옆에 놓을 버튼 */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** CSV나 엑셀 파일을 골라 바로 저장한다. */
-export function SheetUpload({ label, onUpload, children }: Props) {
+export function SheetUpload({ label, heading, onUpload, children }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -53,9 +55,10 @@ export function SheetUpload({ label, onUpload, children }: Props) {
   return (
     <Div style={{ display: 'grid', gap: '8px' }}>
       <Div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+        {heading && <Div style={{ marginRight: 'auto' }}>{heading}</Div>}
         {label && <span style={{ width: '112px', flexShrink: 0 }}>{label}</span>}
         <InputFile ref={inputRef} accept={SHEET_ACCEPT} aria-label="CSV 또는 엑셀 파일" onChange={handleFile} style={{ display: 'none' }} />
-        <Button disabled={isBusy} onClick={() => inputRef.current?.click()} style={{ margin: 0 }}>{isBusy ? '저장 중...' : 'CSV·엑셀 올리기'}</Button>
+        <Button disabled={isBusy} onClick={() => inputRef.current?.click()} style={{ margin: 0 }}>{isBusy ? '저장 중...' : '양식으로 추가'}</Button>
         {children}
       </Div>
       <span style={{ fontSize: '13px', opacity: 0.7, textAlign: 'left' }}>직접 기록했거나 이용 권한이 있는 자료만 올려주세요.</span>

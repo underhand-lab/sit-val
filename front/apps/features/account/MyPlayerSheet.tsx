@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@shared/bridges/UIBridge';
 import { VisibilitySelect } from '../../common/components/VisibilitySelect';
 import { db } from '../../services/db';
 import { parsePlayerSheet, PLAYER_TEMPLATE } from '../sheet/playerSheet';
 import { describeSaved, downloadCsv, SheetUpload } from '../sheet/SheetUpload';
 
+interface Props {
+  heading: ReactNode;
+  createButton: ReactNode;
+  onSaved: () => void;
+}
+
 /** 팀 없이 선수 기록만 파일로 등록한다. */
-export function MyPlayerSheet({ onSaved }: { onSaved: () => void }) {
+export function MyPlayerSheet({ heading, createButton, onSaved }: Props) {
   const [isPrivate, setIsPrivate] = useState(false);
 
   const upload = async (rows: string[][]) => {
@@ -20,12 +26,13 @@ export function MyPlayerSheet({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <SheetUpload onUpload={upload}>
+    <SheetUpload heading={heading} onUpload={upload}>
       <Button onClick={() => downloadCsv(PLAYER_TEMPLATE, '선수 양식.csv')} style={{ margin: 0 }}>양식 받기</Button>
       <label style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
         추가할 선수
         <VisibilitySelect isPrivate={isPrivate} onChange={setIsPrivate} />
       </label>
+      {createButton}
     </SheetUpload>
   );
 }

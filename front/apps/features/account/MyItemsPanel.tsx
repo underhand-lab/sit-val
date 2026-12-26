@@ -7,6 +7,7 @@ import { MY_ITEMS_PAGE_SIZE, type MyItem, type MyItemKind } from '../../services
 import { Pagination } from '../hierarchy/Pagination';
 import { useLoad } from '../hierarchy/useLoad';
 import { MyItemActions } from './MyItemActions';
+import { MyLineupSheet } from './MyLineupSheet';
 import { MyPlayerSheet } from './MyPlayerSheet';
 
 const KINDS: Record<MyItemKind, { label: string; subject: string }> = {
@@ -44,13 +45,19 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
     setRevision((previous) => previous + 1);
   };
 
+  const heading = <strong style={{ fontSize: '15px' }}>내 {label}{limit ? ` ${used}/${limit}` : ''}</strong>;
+  const createButton = <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>;
+
   return (
     <Div style={{ display: 'grid', gap: '10px' }}>
-      <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <strong style={{ fontSize: '15px' }}>내 {label}{limit ? ` ${used}/${limit}` : ''}</strong>
-        <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>
-      </Div>
-      {kind === 'player' && <MyPlayerSheet onSaved={refresh} />}
+      {kind === 'player' ? <MyPlayerSheet heading={heading} createButton={createButton} onSaved={refresh} />
+        : kind === 'lineup' ? <MyLineupSheet heading={heading} createButton={createButton} onSaved={refresh} />
+        : (
+          <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+            {heading}
+            {createButton}
+          </Div>
+        )}
       {error ? <StatusMessage title={`${label} 목록을 불러오지 못했습니다.`} description={error} tone="error" />
         : !data ? <StatusMessage title="불러오는 중..." isDelayed />
         : data.total === 0 ? <StatusMessage title={`아직 만든 ${subject} 없습니다.`} />

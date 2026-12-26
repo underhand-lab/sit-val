@@ -153,4 +153,6 @@ export function buildTeamCsv(players: NamedYearlyPlayer[], lineupOrder: string[]
 }
 
 export const TEAM_TEMPLATE = toCsv([COLUMNS.team]);
+/** 타순을 미리 채워 둔다. 이름이 빈 행은 올릴 때 오류로 알린다. */
+export const LINEUP_TEMPLATE = toCsv([COLUMNS.team, ...Array.from({ length: LINEUP_SIZE }, (_, index) => [index + 1])]);
 export const PLAYER_TEMPLATE = toCsv([COLUMNS.player]);
