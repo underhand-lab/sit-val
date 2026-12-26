@@ -1,5 +1,6 @@
 export * from './types/BatterStats';
 export * from './types/RunnerStats';
+export * from './types/GroundBallHomeRates';
 export * from './types/IndividualRunnerStats';
 
 export * from './lib/batter-ability';

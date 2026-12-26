@@ -1,4 +1,5 @@
 import type { RunnerStats } from '../../types/RunnerStats';
+import { resolveGroundBallHomeRates } from '../../types/GroundBallHomeRates';
 import type { ActionType } from './types';
 
 export type Bases = [number, number, number];
@@ -39,14 +40,29 @@ export function lineupPlay(
         }
         case 'go': {
             if (out === 2) return [play(1, bases, [], [batter])];
-            if (!first) return [play(1, [0, first, second], [third], [batter])];
+            const home = resolveGroundBallHomeRates(profile(batter));
+            if (!first) {
+                const hold = third ? home.go_r3_r3_safe : 0;
+                const homeOut = third ? home.go_r3_home_out : 0;
+                return [
+                    play(1 - hold - homeOut, [0, first, second], [third], [batter]),
+                    ...(hold > 0 ? [play(hold, bases, [], [batter])] : []),
+                    ...(homeOut > 0 ? [play(homeOut, [batter, 0, second], [], [third])] : []),
+                ];
+            }
+            const loaded = second && third;
+            const homeOut = loaded ? home.go_loaded_home_out : 0;
+            const homeDouble = loaded ? home.go_loaded_home_dp : 0;
+            const rest = 1 - homeOut - homeDouble;
             const force = profile(first).go_r1_r2_out;
             const atFirst = profile(batter).go_b_r1_out;
             return [
-                play(force, [batter, 0, second], [third], [first]),
-                play(atFirst, [0, first, second], [third], [batter]),
-                play(1 - force - atFirst, out === 0 ? [0, 0, second] : [0, second, third],
+                play(rest * force, [batter, 0, second], [third], [first]),
+                play(rest * atFirst, [0, first, second], [third], [batter]),
+                play(rest * (1 - force - atFirst), out === 0 ? [0, 0, second] : [0, second, third],
                     out === 0 ? [third] : [], [first, batter]),
+                ...(homeOut > 0 ? [play(homeOut, [batter, first, second], [], [third])] : []),
+                ...(homeDouble > 0 ? [play(homeDouble, [0, first, second], [], [third, batter])] : []),
             ];
         }
         case '1B': {

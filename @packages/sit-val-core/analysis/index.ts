@@ -6,6 +6,7 @@ export type { LineupGoal, LineupOptimizationResult } from './optimize-lineup';
 
 import * as TransitionEngine from '../lib/transition-engine';
 import type { RunnerStats } from '../types/RunnerStats';
+import { groundBallHomeKeys, resolveGroundBallHomeRates } from '../types/GroundBallHomeRates';
 import type { IndividualRunnerStats } from '../types/IndividualRunnerStats';
 import { calculateIndividualLineup } from './calculate-individual-lineup';
 import { calculateRE } from './calculate-re';
@@ -29,17 +30,24 @@ export type AnalysisRequest = AnalysisInput & { id: number };
 
 export type AnalysisResponse = { id: number; result: unknown } | { id: number; error: string };
 
-const runnerKeys: (keyof RunnerStats)[] = [
+const runnerKeys = [
   'passedball', 's_r1_r2_safe', 's_r1_r2_out', 's_r2_r3_safe', 's_r2_r3_out',
   '1B_r2_home_safe', '1B_r2_home_out', '1B_r2_r3_safe', '1B_r1_r3_safe',
   '1B_r1_r3_out', '1B_r1_r2_safe', '2B_r1_home_safe', '2B_r1_home_out',
   '2B_r1_r3_safe', 'fo_r3_home_safe', 'fo_r3_home_out', 'fo_r3_r3_safe',
   'go_r1_r2_out', 'go_b_r1_out',
-];
+] as const satisfies readonly (keyof RunnerStats)[];
 
 function validateRunnerAbility(value: RunnerStats) {
   if (!value || runnerKeys.some((key) => !Number.isFinite(value[key]) || value[key] < 0 || value[key] > 1)) {
     throw new Error('주루 능력 값은 0과 1 사이의 숫자여야 합니다.');
+  }
+  const home = resolveGroundBallHomeRates(value);
+  if (groundBallHomeKeys.some((key) => !Number.isFinite(home[key]) || home[key] < 0 || home[key] > 1)) {
+    throw new Error('땅볼 홈 승부 확률은 0과 1 사이의 숫자여야 합니다.');
+  }
+  if (home.go_r3_r3_safe + home.go_r3_home_out > 1 || home.go_loaded_home_out + home.go_loaded_home_dp > 1) {
+    throw new Error('땅볼 홈 승부 확률의 합은 상황별로 1 이하여야 합니다.');
   }
 }
 
@@ -69,6 +77,7 @@ async function calculateAnalysis(request: AnalysisRequest, calculator: MatrixCal
     }
     const profiles = lineupAbilities.map((_, slot) => ({
       ...runnerAbility, ...individualRunnerStats?.[slot], passedball: runnerAbility.passedball,
+      ...resolveGroundBallHomeRates(runnerAbility),
     }));
     const hasIndividualRunners = profiles.some(profile => runnerKeys.some(key => profile[key] !== runnerAbility[key]));
     if (hasIndividualRunners) profiles.forEach(validateRunnerAbility);

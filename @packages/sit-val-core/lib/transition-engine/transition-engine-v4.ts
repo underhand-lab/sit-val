@@ -1,5 +1,6 @@
 // rule-engine/RuleEngine.js
 import { RunnerStats } from '../../types/RunnerStats';
+import { resolveGroundBallHomeRates } from '../../types/GroundBallHomeRates';
 import { GameState, Transition, ActionType, ITransitionEngine } from './types';
 
 class TransitionEngineV4 implements ITransitionEngine {
@@ -199,14 +200,29 @@ class TransitionEngineV4 implements ITransitionEngine {
             /* =====================
                GB : 땅볼 (병살 포함)
             ===================== */
-            case 'go':
+            case 'go': {
+                const home = resolveGroundBallHomeRates(r);
                 if (b1 && out < 2) {
+                    const loaded = b2 && b3;
+                    const p_home_out = loaded ? home.go_loaded_home_out : 0;
+                    const p_home_dp = loaded ? home.go_loaded_home_dp : 0;
+                    const p_rest = 1 - p_home_out - p_home_dp;
+
+                    // 만루 홈 포스아웃
+                    if (p_home_out > 0) {
+                        T.push({ prob: p_home_out, outDelta: 1, bases: [1, 1, 1], runs: 0 });
+                    }
+                    // 만루 홈-1루 병살
+                    if (p_home_dp > 0) {
+                        T.push({ prob: p_home_dp, outDelta: 2, bases: [0, 1, 1], runs: 0 });
+                    }
+
                     // 병살 분기
                     const p_normal = 1 - r['go_r1_r2_out'] - r['go_b_r1_out'];
 
                     // 2루 송구
                     T.push({
-                        prob: r['go_r1_r2_out'],
+                        prob: p_rest * r['go_r1_r2_out'],
                         outDelta: 1,
                         bases: [1, 0, b2],
                         runs: b3 ? 1 : 0
@@ -214,7 +230,7 @@ class TransitionEngineV4 implements ITransitionEngine {
 
                     // 1루 송구
                     T.push({
-                        prob: r['go_b_r1_out'],
+                        prob: p_rest * r['go_b_r1_out'],
                         outDelta: 1,
                         bases: [0, 1, b2],
                         runs: b3 ? 1 : 0
@@ -222,20 +238,33 @@ class TransitionEngineV4 implements ITransitionEngine {
 
                     // 일반 병살
                     T.push({
-                        prob: p_normal,
+                        prob: p_rest * p_normal,
                         outDelta: 2,
                         bases: out === 0 ? [0, 0, b2] : [0, b2, b3],
                         runs: b3 && out === 0 ? 1 : 0
                     });
                 } else {
+                    const contested = b3 && out < 2;
+                    const p_hold = contested ? home.go_r3_r3_safe : 0;
+                    const p_home_out = contested ? home.go_r3_home_out : 0;
+
+                    // 3루 주자 잔류
+                    if (p_hold > 0) {
+                        T.push({ prob: p_hold, outDelta: 1, bases: [0, b2, 1], runs: 0 });
+                    }
+                    // 3루 주자 홈 아웃, 타자 출루
+                    if (p_home_out > 0) {
+                        T.push({ prob: p_home_out, outDelta: 1, bases: [1, 0, b2], runs: 0 });
+                    }
                     T.push({
-                        prob: 1,
+                        prob: 1 - p_hold - p_home_out,
                         outDelta: 1,
                         bases: [0, b1, b2],
-                        runs: (b3 && out < 2) ? 1 : 0
+                        runs: contested ? 1 : 0
                     });
                 }
                 break;
+            }
 
             /* =====================
                SH : 단타

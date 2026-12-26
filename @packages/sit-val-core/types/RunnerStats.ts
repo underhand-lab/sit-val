@@ -1,5 +1,7 @@
 
-export interface RunnerStats {
+import type { GroundBallHomeRates } from './GroundBallHomeRates';
+
+export interface RunnerStats extends GroundBallHomeRates {
   passedball: number;
   s_r1_r2_safe: number;
   s_r1_r2_out: number;
