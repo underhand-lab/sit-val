@@ -2,7 +2,7 @@ import { StatusMessage } from '../../common/components/StatusMessage';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { PlayerTable } from '../hierarchy/PlayerTable';
 import type { YearlyLineup } from '@packages/sit-val/types/Database';
-import type { TeamSheetSaved } from '../../services/db/playerSheetRepository';
+import type { SheetPlayer, TeamSheetSaved } from '../../services/db/playerSheetRepository';
 import { SearchSelect } from '../search/SearchSelect';
 import LineupVisualizer from '../lineup/components/LineupVisualizer';
 import { useTeamLineupParam } from './useTeamLineupParam';
@@ -18,6 +18,8 @@ export interface TeamPanelContext {
   lineupOptions: { value: string; label: string }[];
   /** 보고 있는 라인업이 저장된 것이면 있다. */
   savedLineup?: YearlyLineup;
+  /** 있으면 로그인하지 않아도 파일의 선수를 화면에 넣어 볼 수 있다. */
+  onSheetDraft?: (players: SheetPlayer[], year: number) => void;
   onSheetSaved: (saved: TeamSheetSaved) => void;
 }
 

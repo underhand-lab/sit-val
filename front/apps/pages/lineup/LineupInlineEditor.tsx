@@ -4,6 +4,7 @@ import { Button, Div, InputNumber, vars } from '@shared/bridges/UIBridge';
 import { SearchSelect } from '../../features/search/SearchSelect';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
+import { createDraftPlayer } from '../../services/draftPlayers';
 import type { YearlyTeamRef } from '../../services/db/hierarchyRepository';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { FormRow } from '../../common/components/FormRow';
@@ -103,9 +104,12 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
       const nameToUse = newPlayerName.trim() || `새 선수 ${Date.now()}`;
       const newPlayerId = `new-player-${Date.now()}`;
       const user = await db.getCurrentUser();
-      if (!user) throw new Error('로그인이 필요합니다.');
-      await db.addPlayer({ id: newPlayerId, name: nameToUse } as Player);
       const defaultStats: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
+      if (!user) {
+        handleSelectPlayer(createDraftPlayer(nameToUse, selectedYear, defaultStats));
+        return;
+      }
+      await db.addPlayer({ id: newPlayerId, name: nameToUse } as Player);
       const newYearlyPlayer: YearlyPlayer & { name: string } = {
         id: `${newPlayerId}-${selectedYear}-${Date.now()}`,
         playerId: newPlayerId,

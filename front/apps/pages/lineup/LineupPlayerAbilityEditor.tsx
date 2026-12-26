@@ -8,7 +8,9 @@ import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunner
 import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
 import { checkRunnerProfile, resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { SearchSelect } from '../../features/search/SearchSelect';
+import { openLoginModal } from '../../services/authModal';
 import { db } from '../../services/db';
+import { isDraftPlayerId, saveDraftPlayers } from '../../services/draftPlayers';
 import type { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStats } from '@sit-val-core/types/BatterStats';
 
@@ -56,10 +58,14 @@ export function LineupPlayerAbilityEditor({
   const save = async () => {
     setSaving(true);
     try {
-      const { id } = await db.saveYearlyPlayer({
+      if (!await db.getCurrentUser()) {
+        if (confirm('저장하려면 로그인이 필요합니다. 로그인하시겠습니까? 고친 내용은 화면에 그대로 남습니다.')) openLoginModal();
+        return;
+      }
+      const id = isDraftPlayerId(player.id) ? (await saveDraftPlayers([{ ...player, runnerStats }])).get(player.id)! : (await db.saveYearlyPlayer({
         id: player.id, playerId: player.playerId, year: player.year, yearlyLeagueId: player.yearlyLeagueId,
         yearlyTeamIds: player.yearlyTeamIds, stats: player.stats, runnerStats,
-      });
+      })).id;
       recordAnalysisEdit('/player', id);
       if (id !== player.id) {
         const saved = await db.getYearlyPlayerById(id);

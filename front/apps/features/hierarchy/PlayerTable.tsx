@@ -6,6 +6,7 @@ import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { calculateBasicStats } from '../../common/api/baseball';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { matchesWords } from '../../common/utils/hangulMatch';
+import { isDraftPlayerId } from '../../services/draftPlayers';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { Pagination } from './Pagination';
 import { SortableHead } from './SortableHead';
@@ -84,7 +85,7 @@ export function PlayerTable({ players, teamId, showTeam = false, qualifiedPa }: 
           <SortableHead columns={columns} sort={sort} onToggle={(column) => toggle(column, items[0])} />
           <tbody>{sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ player, basic }) => (
             <tr key={player.id}>
-              <td><Link to={playerPath(player.id, teamId)} onClick={(event) => openPeek(event, player.id)} style={{ color: 'var(--panel-primary)' }}>{player.name}</Link></td>
+              <td>{isDraftPlayerId(player.id) ? player.name : <Link to={playerPath(player.id, teamId)} onClick={(event) => openPeek(event, player.id)} style={{ color: 'var(--panel-primary)' }}>{player.name}</Link>}</td>
               {showTeam && <td>{player.teams?.length ? player.teams.map((team, index) => (
                 <Fragment key={team.id}>{index > 0 && ', '}<Link to={teamPath(team.id)} style={{ color: 'var(--panel-primary)' }}>{team.name}</Link></Fragment>
               )) : '—'}</td>}

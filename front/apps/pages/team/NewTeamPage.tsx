@@ -8,7 +8,8 @@ import { TEAM_EDITOR_TOOL, TEAM_TOOLS } from '../../features/team/teamTools';
 import { useNewTeamLineup } from '../../features/team/useNewTeamLineup';
 import type { TeamForm } from '../../features/team/useTeamForm';
 import { DEFAULT_COMMON_RUNNER } from '../../services/commonRunnerStats';
-import type { TeamSheetSaved } from '../../services/db/playerSheetRepository';
+import { createDraftPlayer } from '../../services/draftPlayers';
+import type { SheetPlayer, TeamSheetSaved } from '../../services/db/playerSheetRepository';
 import { isLineupPlayerId } from '../../services/lineupPlayerId';
 import { INITIAL_LINEUP_NAME, INITIAL_YEAR, useLineupPageModel, type LineupDraft } from '../hooks/useLineupPageModel';
 import LineupInfoPage from '../lineup/LineupInfoPage';
@@ -22,8 +23,8 @@ const EMPTY_DRAFT: LineupDraft = {
 /** 저장하기 전에도 팀 화면과 같은 패널에서 분석해 본다. 저장하면 바꾼 타순도 함께 남긴다. */
 export function NewTeamPage({ teamForm }: { teamForm: TeamForm }) {
   const model = useLineupPageModel('new', 'team:new', TOOLS, EMPTY_DRAFT);
-  const { handleSave, keepPendingEdit, dropPendingEdit, lineupName, lineupOrder, setActiveTools } = model;
-  const { value: { name, roster, year, yearlyLeagueId }, canSave, save: saveTeam } = teamForm;
+  const { handleSave, keepPendingEdit, dropPendingEdit, lineupName, lineupOrder, collectDrafts, setActiveTools, setAvailablePlayers, setLineupOrder } = model;
+  const { value: { name, roster, year, yearlyLeagueId }, canSave, save: saveTeam, setValue: setTeam } = teamForm;
   const { qualifiedPa } = useNewTeamLineup(model, roster, yearlyLeagueId, year);
   const navigate = useNavigate();
 
@@ -31,17 +32,18 @@ export function NewTeamPage({ teamForm }: { teamForm: TeamForm }) {
 
   const save = useCallback(() => saveTeam({
     keep: keepPendingEdit,
-    finish: async (team) => {
+    drafts: collectDrafts(),
+    finish: async (team, savedIds) => {
       if (isDefaultOrder(lineupOrder, roster)) {
         dropPendingEdit();
         return teamPath(team.id);
       }
       const lineupId = await handleSave({
         yearlyTeamId: team.id, year: team.year, name: lineupName === INITIAL_LINEUP_NAME ? `${team.name} 라인업` : lineupName,
-      });
+      }, savedIds);
       return `${teamPath(team.id)}${lineupId ? `&lineup=${encodeURIComponent(lineupId)}` : ''}`;
     },
-  }), [dropPendingEdit, handleSave, keepPendingEdit, lineupName, lineupOrder, roster, saveTeam]);
+  }), [collectDrafts, dropPendingEdit, handleSave, keepPendingEdit, lineupName, lineupOrder, roster, saveTeam]);
   const saveFromLineup = useCallback(async () => {
     if (canSave) await save();
     else alert('팀 편집에서 팀 이름과 연도를 먼저 입력해주세요.');
@@ -57,10 +59,22 @@ export function NewTeamPage({ teamForm }: { teamForm: TeamForm }) {
     navigate(teamPath(teamId));
   }, [dropPendingEdit, navigate]);
 
+  /** 로그인하지 않았으면 파일의 선수와 타순을 화면에만 넣는다. */
+  const onSheetDraft = useCallback((players: SheetPlayer[], sheetYear: number) => {
+    const added = players.map(({ row_number: _row, id: _id, slot, year: _year, name: playerName, ...stats }) =>
+      ({ slot, player: createDraftPlayer(playerName, sheetYear, stats) }));
+    const drafts = added.map(({ player }) => player);
+    setAvailablePlayers((previous) => [...previous, ...drafts]);
+    if (added.some(({ slot }) => slot)) {
+      setLineupOrder(Array.from({ length: LINEUP_SIZE }, (_, index) => added.find(({ slot }) => slot === index + 1)?.player.id ?? ''));
+    }
+    setTeam((previous) => ({ ...previous, roster: [...drafts, ...previous.roster] }));
+  }, [setAvailablePlayers, setLineupOrder, setTeam]);
+
   const commonItemProps = useMemo<{ team: TeamPanelContext; teamForm: TeamForm }>(() => ({
     teamForm: { ...teamForm, save },
-    team: { players: roster, qualifiedPa, emptySlotCount, lineupOptions: [{ value: 'draft', label: '저장 전 라인업' }], onSheetSaved },
-  }), [emptySlotCount, onSheetSaved, qualifiedPa, roster, save, teamForm]);
+    team: { players: roster, qualifiedPa, emptySlotCount, lineupOptions: [{ value: 'draft', label: '저장 전 라인업' }], onSheetDraft, onSheetSaved },
+  }), [emptySlotCount, onSheetDraft, onSheetSaved, qualifiedPa, roster, save, teamForm]);
   const header = useMemo(() => ({ title: name.trim() || '새 팀', trail: [], subTitle: '', isPreparing: false }), [name]);
 
   return (<>

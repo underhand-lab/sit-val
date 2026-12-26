@@ -3,6 +3,7 @@ import { HashRouter as Router, Route, Routes } from "react-router-dom";
 import Navigation from "@front/apps/common/components/Navigation";
 import { StatusMessage } from "@front/apps/common/components/StatusMessage";
 import LoginModal from "@front/apps/features/auth/components/LoginModal";
+import { RecentViewRecorder } from "@front/apps/features/recent/RecentViewRecorder";
 
 const HomePage = lazy(() => import("@front/apps/pages/HomePage"));
 const PlayerPage = lazy(() => import("@front/apps/pages/PlayerPage"));
@@ -26,6 +27,7 @@ export default function AppShell(): React.JSX.Element {
       >
         <Navigation />
         <LoginModal />
+        <RecentViewRecorder />
 
         <Suspense
           fallback={

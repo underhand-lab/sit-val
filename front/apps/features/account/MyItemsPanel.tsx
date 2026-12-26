@@ -7,6 +7,8 @@ import { MY_ITEMS_PAGE_SIZE, type MyItem, type MyItemKind } from '../../services
 import { Pagination } from '../hierarchy/Pagination';
 import { useLoad } from '../hierarchy/useLoad';
 import { MyItemActions } from './MyItemActions';
+import { MyItemVisibility } from './MyItemVisibility';
+import { MyLineupSheet } from './MyLineupSheet';
 import { MyPlayerSheet } from './MyPlayerSheet';
 
 const KINDS: Record<MyItemKind, { label: string; subject: string }> = {
@@ -44,13 +46,16 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
     setRevision((previous) => previous + 1);
   };
 
+  const createButton = <>
+    <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>+ {label}</Button>
+    {limit ? <span aria-label={`등록한 ${label} 수`}>{used}/{limit}</span> : null}
+  </>;
+
   return (
     <Div style={{ display: 'grid', gap: '10px' }}>
-      <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <strong style={{ fontSize: '15px' }}>내 {label}{limit ? ` ${used}/${limit}` : ''}</strong>
-        <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>
-      </Div>
-      {kind === 'player' && <MyPlayerSheet onSaved={refresh} />}
+      {kind === 'player' ? <MyPlayerSheet createButton={createButton} onSaved={refresh} />
+        : kind === 'lineup' ? <MyLineupSheet createButton={createButton} onSaved={refresh} />
+        : <Div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>{createButton}</Div>}
       {error ? <StatusMessage title={`${label} 목록을 불러오지 못했습니다.`} description={error} tone="error" />
         : !data ? <StatusMessage title="불러오는 중..." isDelayed />
         : data.total === 0 ? <StatusMessage title={`아직 만든 ${subject} 없습니다.`} />
@@ -61,6 +66,9 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
             <Div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <InputCheckbox aria-label={`${item.name} 선택`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} />
               <MyItemLink kind={kind} item={item} />
+              {(kind === 'player' || kind === 'team') && (
+                <MyItemVisibility kind={kind} item={item} onChanged={() => setRevision((previous) => previous + 1)} />
+              )}
             </Div>
           ))}
           <Pagination page={page} pageCount={Math.ceil(data.total / MY_ITEMS_PAGE_SIZE)} onChange={setPage} />
@@ -77,7 +85,7 @@ function MyItemLink({ kind, item }: { kind: MyItemKind; item: MyItem }) {
       textDecoration: 'none', color: 'inherit',
     }}>
       <span>{item.name}</span>
-      <span style={{ opacity: 0.6, fontSize: '12px', whiteSpace: 'nowrap' }}>{[item.isPrivate && '비공개', item.year, item.leagueName].filter(Boolean).join(' ')}</span>
+      <span style={{ opacity: 0.6, fontSize: '12px', whiteSpace: 'nowrap' }}>{[item.isPrivate && kind !== 'player' && kind !== 'team' && '비공개', item.year, item.leagueName].filter(Boolean).join(' ')}</span>
     </Link>
   );
 }
