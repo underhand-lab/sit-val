@@ -9,11 +9,15 @@ import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunner
 import { LineupPlayerAbilityEditor } from './LineupPlayerAbilityEditor';
 import type { Crumb, SwitchTarget } from '../../features/hierarchy/trail';
 import { useTrail } from '../../features/hierarchy/useTrail';
+import type { YearlyTeamRef } from '../../services/db/hierarchyRepository';
+import type { CommonRunnerEditing } from './LineupCommonRunner';
 import { LineupInlineEditor } from './LineupInlineEditor';
 
 interface LineupInfoPageProps {
 	id: string;
 	yearlyTeamId?: string;
+	/** 있으면 저장할 팀을 고를 수 있다. */
+	onSelectTeam?: (team: YearlyTeamRef) => void;
 	lineupName: string;
 	setLineupName: (val: string) => void;
 	selectedYear: number;
@@ -25,6 +29,7 @@ interface LineupInfoPageProps {
 	lineupOrder: string[];
 	setLineupOrder: React.Dispatch<React.SetStateAction<string[]>>;
 	lineupRunnerStats: RunnerStats;
+	commonRunner: CommonRunnerEditing;
 	runnerProfiles: Record<string, IndividualRunnerStats>;
 	setRunnerProfiles: React.Dispatch<React.SetStateAction<Record<string, IndividualRunnerStats>>>;
 	handleInlineSave: () => Promise<void>;
@@ -51,27 +56,27 @@ interface LineupInfoPageProps {
 }
 
 const LineupInfoPage: React.FC<LineupInfoPageProps> = ({
-	id, yearlyTeamId, lineupName, setLineupName, selectedYear, setSelectedYear,
+	id, yearlyTeamId, onSelectTeam, lineupName, setLineupName, selectedYear, setSelectedYear,
 	availablePlayers, setAvailablePlayers, currentLineupPlayers, setCurrentLineupPlayers,
-	lineupOrder, setLineupOrder, lineupRunnerStats, runnerProfiles, setRunnerProfiles,
+	lineupOrder, setLineupOrder, lineupRunnerStats, commonRunner, runnerProfiles, setRunnerProfiles,
 	handleInlineSave, isMetaValid,
 	activeTools, setActiveTools, vizData, analysisError = '', isAnalysisLoading = false, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	startInEditMode = false, isLoading = false, header, storageKey = 'lineup-visualizer-layout', commonItemProps, documentId = id, openToolType
 }) => {
-	const { trail, isLoading: isTrailLoading } = useTrail(undefined, header ? undefined : yearlyTeamId);
+	const { trail, isLoading: isTrailLoading } = useTrail(undefined, header || onSelectTeam ? undefined : yearlyTeamId);
 	const editorToolOptions = React.useMemo(() => {
 		return [
 			{ type: 'lineup-editor', name: '라인업 정보 편집', Component: LineupInlineEditor, liveProps: {
-				lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
+				yearlyTeamId, onSelectTeam, lineupName, setLineupName, selectedYear, setSelectedYear, availablePlayers, setAvailablePlayers,
 				currentLineupPlayers, setCurrentLineupPlayers, lineupOrder, setLineupOrder,
-				lineupRunnerStats, runnerProfiles, handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
+				lineupRunnerStats, commonRunner, runnerProfiles, handleSave: handleInlineSave, isSaveDisabled: !isMetaValid,
 			} },
 			{ type: 'lineup-player-editor', name: '선수 능력 편집', Component: LineupPlayerAbilityEditor, liveProps: {
 				currentLineupPlayers, setCurrentLineupPlayers, setAvailablePlayers, setLineupOrder,
 				runnerProfiles, setRunnerProfiles, common: lineupRunnerStats,
 			} },
 		];
-	}, [availablePlayers, currentLineupPlayers, handleInlineSave, isMetaValid, lineupName, lineupOrder, lineupRunnerStats, selectedYear, setAvailablePlayers, setCurrentLineupPlayers, setLineupName, setLineupOrder, runnerProfiles, setRunnerProfiles, setSelectedYear]);
+	}, [availablePlayers, commonRunner, currentLineupPlayers, handleInlineSave, isMetaValid, lineupName, lineupOrder, lineupRunnerStats, onSelectTeam, selectedYear, setAvailablePlayers, setCurrentLineupPlayers, setLineupName, setLineupOrder, runnerProfiles, setRunnerProfiles, setSelectedYear, yearlyTeamId]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],

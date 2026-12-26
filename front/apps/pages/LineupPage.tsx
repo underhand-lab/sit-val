@@ -39,6 +39,7 @@ const NewLineupPage: React.FC = () => {
 		<LineupInfoPage
 			id={pageId}
 			yearlyTeamId={model.yearlyTeamId}
+			onSelectTeam={id ? undefined : model.selectTeam}
 			lineupName={model.lineupName}
 			setLineupName={model.setLineupName}
 			selectedYear={model.selectedYear}
@@ -50,6 +51,7 @@ const NewLineupPage: React.FC = () => {
 			lineupOrder={model.lineupOrder}
 			setLineupOrder={model.setLineupOrder}
 			lineupRunnerStats={model.lineupRunnerStats}
+			commonRunner={model.commonRunner}
 			runnerProfiles={model.runnerProfiles}
 			setRunnerProfiles={model.setRunnerProfiles}
 			handleInlineSave={handleInlineSave}

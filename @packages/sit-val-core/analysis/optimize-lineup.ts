@@ -112,7 +112,7 @@ function createStarts(): number[][] {
 function averageProfile(profiles: RunnerStats[]): RunnerStats {
     const average = { ...profiles[0] };
     for (const key of Object.keys(average) as (keyof RunnerStats)[]) {
-        average[key] = profiles.reduce((sum, profile) => sum + profile[key], 0) / profiles.length;
+        average[key] = profiles.reduce((sum, profile) => sum + (profile[key] ?? 0), 0) / profiles.length;
     }
     return average;
 }

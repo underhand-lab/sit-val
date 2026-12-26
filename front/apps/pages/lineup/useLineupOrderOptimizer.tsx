@@ -5,7 +5,7 @@ import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 import type { AnalysisInput, LineupGoal, LineupOptimizationResult } from '@sit-val-core/analysis';
 import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
-import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { checkRunnerProfile } from '../../features/player/playerRunnerProfiles';
 import { requestAnalysis } from '../../services/analysisWorkerClient';
 import { isLineupPlayerId } from '../../services/lineupPlayerId';
 import type { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
@@ -42,7 +42,7 @@ export function useLineupOrderOptimizer({ players, runnerStats, runnerProfiles, 
   const request = useMemo(() => ({
     lineupAbilities: players.map((player) => calculateBatterAbility(new BatterStats(player.stats))),
     runnerAbility: runnerStats,
-    individualRunnerStats: players.map((player) => runnerProfiles[player.id] ?? resolvePlayerRunnerStats(player)),
+    individualRunnerStats: players.map((player) => checkRunnerProfile(player, runnerProfiles[player.id], runnerStats).applied),
   }), [players, runnerProfiles, runnerStats]);
   const key = useMemo(() => JSON.stringify([players.map((player) => player.id), request]), [players, request]);
 

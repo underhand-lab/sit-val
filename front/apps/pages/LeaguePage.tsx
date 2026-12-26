@@ -60,6 +60,7 @@ function LeaguePage() {
 				setLeagueBatterStats={model.setLeagueBatterStats}
 				leagueRunnerStats={model.leagueRunnerStats}
 				setLeagueRunnerStats={model.setLeagueRunnerStats}
+				runnerStatsError={model.runnerStatsError}
 				activeTools={model.activeTools}
 				setActiveTools={model.setActiveTools}
 				vizData={model.vizData}

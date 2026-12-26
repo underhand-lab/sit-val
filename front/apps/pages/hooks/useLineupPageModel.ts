@@ -4,19 +4,20 @@ import { createPlaceholderPlayerId, isLineupPlayerId } from '../../services/line
 import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { RunnerStats } from '@sit-val-core/types/RunnerStats';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calculateBasicStats } from '@front/apps/common/api/baseball';
 import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { useAnalysis } from './useAnalysis';
 import type { LineupCalculationResult } from '@sit-val-core/analysis';
 import { openLoginModal } from '@front/apps/services/authModal';
+import { DEFAULT_COMMON_RUNNER, findRunnerStatsError, type CommonRunner } from '@front/apps/services/commonRunnerStats';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { useNavigate } from 'react-router-dom';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 
 import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
-import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { checkRunnerProfile } from '../../features/player/playerRunnerProfiles';
 
 export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
@@ -24,36 +25,31 @@ export interface LineupPlayerDisplay extends YearlyPlayer {
 }
 
 /** 저장하지 않은 채로 분석을 시작할 라인업 */
-export interface LineupDraft {
+export interface LineupDraft extends CommonRunner {
   name: string;
   year: number;
   /** 저장하지 않은 팀이면 없다. */
   yearlyTeamId?: string;
-  runnerStats: RunnerStats;
   playerIds: string[];
   players: LineupPlayerDisplay[];
 }
 
 interface PendingLineupEdit {
   lineupOrder: string[];
-  lineupRunnerStats: RunnerStats;
+  baseRunner: CommonRunner;
+  runnerOverrides: Partial<RunnerStats>;
   lineupName: string;
   selectedYear: number;
+  yearlyTeamId?: string;
 }
-
-export const INITIAL_RUNNER_STATS: RunnerStats = {
-  passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03,
-  s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40,
-  '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30,
-  '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7,
-  '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85,
-  fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
-};
 
 export const INITIAL_YEAR = 2024;
 export const INITIAL_LINEUP_NAME = '새 라인업';
 
 export type LineupVizData = [LineupCalculationResult, BasicStats, YearlyPlayer['stats']] | null;
+
+/** 이전 버전의 캐시에는 출처가 없다. */
+const toCommonRunner = ({ runnerStats, runnerSources }: CommonRunner): CommonRunner => ({ runnerStats, runnerSources: runnerSources ?? [] });
 
 function createPlaceholderPlayer(pageId: string | undefined, slot: number, year: number): LineupPlayerDisplay {
   return {
@@ -84,32 +80,35 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [lineupName, setLineupName] = useState(INITIAL_LINEUP_NAME);
   const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [yearlyTeamId, setYearlyTeamId] = useState<string>();
+  const teamRequest = useRef(0);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
+  const [baseRunner, setBaseRunner] = useState<CommonRunner>(DEFAULT_COMMON_RUNNER);
+  const [runnerOverrides, setRunnerOverrides] = useState<Partial<RunnerStats>>({});
   const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
+    teamRequest.current += 1;
     const fetchData = async () => {
       const targetId = draft ? null : id === 'new' ? fromId : id;
       if (!id) return;
 
-      const cached = targetId ? db.getSyncCache<{ playerIds: string[]; runnerStats: RunnerStats; name: string; year: number }>(`yearlyLineup_${targetId}`) : null;
+      const cached = targetId ? db.getSyncCache<CommonRunner & { playerIds: string[]; name: string; year: number }>(`yearlyLineup_${targetId}`) : null;
       const cachedPlayers = db.getSyncCache<LineupPlayerDisplay[]>('allYearlyPlayersWithNames') || [];
       const hasCachedPlayers = cached?.playerIds.filter(isLineupPlayerId)
         .every((playerId) => cachedPlayers.some((player) => player.id === playerId));
       if (cached && hasCachedPlayers) {
         setAvailablePlayers(cachedPlayers);
         setLineupOrder(cached.playerIds);
-        setLineupRunnerStats(cached.runnerStats);
+        setBaseRunner(toCommonRunner(cached));
         setLineupName(cached.name);
         setSelectedYear(cached.year);
         setIsLoading(false);
       } else {
         setIsLoading(true);
         setLineupOrder([]);
-        setLineupRunnerStats(INITIAL_RUNNER_STATS);
+        setBaseRunner(DEFAULT_COMMON_RUNNER);
         setLineupName(INITIAL_LINEUP_NAME);
         setSelectedYear(INITIAL_YEAR);
       }
@@ -127,7 +126,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       });
       if (data) {
         setLineupOrder(data.playerIds);
-        setLineupRunnerStats(data.runnerStats);
+        setBaseRunner(toCommonRunner(data));
         setLineupName(data.name);
         setSelectedYear(data.year);
       }
@@ -136,17 +135,46 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       if (pendingData) {
         takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId));
         setLineupOrder(pendingData.lineupOrder);
-        setLineupRunnerStats(pendingData.lineupRunnerStats);
+        if (pendingData.baseRunner) setBaseRunner(pendingData.baseRunner);
+        setRunnerOverrides(pendingData.runnerOverrides ?? {});
         setLineupName(pendingData.lineupName);
         setSelectedYear(pendingData.selectedYear);
+        if (pendingData.yearlyTeamId) setYearlyTeamId(pendingData.yearlyTeamId);
       }
       setIsLoading(false);
     };
 
     setRunnerProfiles({});
+    setRunnerOverrides({});
     fetchData();
     return () => { active = false; };
   }, [draft, fromId, id, revision]);
+
+  /** 저장하지 않은 라인업의 팀을 정하고 그 팀의 주루값과 연도를 쓴다. */
+  const selectTeam = useCallback(async (team: { id: string; year: number }) => {
+    const request = ++teamRequest.current;
+    setYearlyTeamId(team.id);
+    try {
+      const commonRunner = await db.getTeamCommonRunner(team.id);
+      if (request !== teamRequest.current) return;
+      setBaseRunner(commonRunner);
+      setSelectedYear(team.year);
+    } catch (error) {
+      if (request !== teamRequest.current) return;
+      setYearlyTeamId(undefined);
+      alert(error instanceof Error ? error.message : '팀의 주루값을 불러오지 못했습니다.');
+    }
+  }, []);
+
+  const runnerOverrideError = useMemo(() => findRunnerStatsError(baseRunner.runnerStats, { ...baseRunner.runnerStats, ...runnerOverrides }), [baseRunner, runnerOverrides]);
+  /** 바꾼 값이 올바르지 않으면 기준값으로 분석한다. */
+  const lineupRunnerStats = useMemo<RunnerStats>(
+    () => runnerOverrideError ? baseRunner.runnerStats : { ...baseRunner.runnerStats, ...runnerOverrides },
+    [baseRunner, runnerOverrideError, runnerOverrides],
+  );
+  const commonRunner = useMemo(() => ({
+    base: baseRunner, overrides: runnerOverrides, setOverrides: setRunnerOverrides, error: runnerOverrideError,
+  }), [baseRunner, runnerOverrideError, runnerOverrides]);
 
   const syncedLineupPlayers = useMemo(() => {
     if (isLoading) return [];
@@ -188,11 +216,16 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     return { abilities, teamStats };
   }, [currentLineupPlayers, normalizedLineupOrder]);
 
+  const runnerProfileError = useMemo(() => currentLineupPlayers.flatMap((player, index) => {
+    const { error } = checkRunnerProfile(player, runnerProfiles[player.id], lineupRunnerStats);
+    return error ? [`${index + 1}번 ${player.name}: ${error}`] : [];
+  })[0] ?? '', [currentLineupPlayers, lineupRunnerStats, runnerProfiles]);
+
   const analysisInput = useMemo(() => {
     if (!lineupInputs) return null;
     const individualRunnerStats = normalizedLineupOrder.map(playerId => {
       const player = currentLineupPlayers.find(candidate => candidate.id === playerId);
-      return runnerProfiles[playerId] ?? (player && resolvePlayerRunnerStats(player)) ?? null;
+      return checkRunnerProfile(player, runnerProfiles[playerId], lineupRunnerStats).applied;
     });
     return {
       teamStats: lineupInputs.teamStats,
@@ -215,9 +248,9 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   }, []);
 
   const keepPendingEdit = useCallback(() => {
-    const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear };
+    const pendingData: PendingLineupEdit = { lineupOrder, baseRunner, runnerOverrides, lineupName, selectedYear, yearlyTeamId };
     savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
-  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
+  }, [baseRunner, fromId, id, lineupName, lineupOrder, runnerOverrides, selectedYear, yearlyTeamId]);
   const dropPendingEdit = useCallback(() => { takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId)); }, [fromId, id]);
 
   /** changes는 저장할 때만 바꿀 값이다. */
@@ -236,23 +269,24 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       name: lineupName,
       year: selectedYear,
       playerIds: lineupOrder,
-      runnerStats: lineupRunnerStats,
-      yearlyTeamId: draft?.yearlyTeamId,
+      runnerStats: baseRunner.runnerStats,
+      yearlyTeamId: draft?.yearlyTeamId ?? yearlyTeamId,
       ...changes,
     });
 
     dropPendingEdit();
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
+  }, [baseRunner, draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, selectedYear, yearlyTeamId]);
 
   return {
     isLoading,
     yearlyTeamId,
+    selectTeam,
     activeTools,
     setActiveTools,
     vizData,
-    analysisError,
+    analysisError: runnerOverrideError || runnerProfileError || analysisError,
     isAnalysisLoading,
     availablePlayers,
     setAvailablePlayers,
@@ -266,7 +300,8 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setSelectedYear,
     isEditMode,
     lineupRunnerStats,
-    setLineupRunnerStats,
+    setBaseRunner,
+    commonRunner,
     runnerProfiles,
     setRunnerProfiles,
     isToolMenuOpen,

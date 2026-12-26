@@ -33,6 +33,7 @@ interface PlayerInfoPageProps {
   currentRunnerStats: IndividualRunnerStats;
   setCurrentRunnerStats: (stats: IndividualRunnerStats) => void;
   commonRunnerStats: RunnerStats;
+  runnerStatsError: string;
   yearlyLeagueId: string;
   setYearlyLeagueId: (id: string) => void;
   yearlyTeamIds: string[];
@@ -54,7 +55,7 @@ interface PlayerInfoPageProps {
 
 const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
   id, playerName, playerInfo, selectedYear, setSelectedYear, setPlayerName, leagueData, isTeamAverage,
-  currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats,
+  currentBatterStats, setCurrentBatterStats, currentRunnerStats, setCurrentRunnerStats, commonRunnerStats, runnerStatsError,
   yearlyLeagueId, setYearlyLeagueId, yearlyTeamIds, connect,
   activeTools = [], setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
   handleSave, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false,
@@ -123,11 +124,11 @@ const PlayerInfoPage: React.FC<PlayerInfoPageProps> = ({
     return [
       { type: 'player-editor', name: '선수 편집', Component: PlayerAbilityEditor, liveProps: {
         stats: currentBatterStats, onChange: setCurrentBatterStats, runnerStats: currentRunnerStats,
-        onRunnerChange: setCurrentRunnerStats, common: commonRunnerStats, onSave: handleEditorSave, canSave: isMetaValid,
+        onRunnerChange: setCurrentRunnerStats, common: commonRunnerStats, runnerError: runnerStatsError, onSave: handleEditorSave, canSave: isMetaValid,
         infoContent: playerInfoContent,
       } },
     ];
-  }, [commonRunnerStats, currentBatterStats, currentRunnerStats, setCurrentRunnerStats, handleEditorSave, isMetaValid, leagueOptions, playerName, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
+  }, [commonRunnerStats, currentBatterStats, currentRunnerStats, setCurrentRunnerStats, handleEditorSave, isMetaValid, leagueOptions, playerName, runnerStatsError, selectedYear, setCurrentBatterStats, setPlayerName, setSelectedYear, setYearlyLeagueId, yearlyLeagueId]);
 
   const allToolOptions = useMemo(
     () => [...toolOptions, ...editorToolOptions],

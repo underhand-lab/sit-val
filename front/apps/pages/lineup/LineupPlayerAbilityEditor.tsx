@@ -6,7 +6,7 @@ import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
 import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
 import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
-import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { checkRunnerProfile, resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { SearchSelect } from '../../features/search/SearchSelect';
 import { db } from '../../services/db';
 import type { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
@@ -45,6 +45,7 @@ export function LineupPlayerAbilityEditor({
   const slugging = atBats ? totalBases / atBats : 0;
 
   const runnerStats = runnerProfiles[player.id] ?? resolvePlayerRunnerStats(player);
+  const { error: runnerError } = checkRunnerProfile(player, runnerProfiles[player.id], common);
   const updateBatter = (stats: BatterStatsData) => {
     const update = (previous: LineupPlayerDisplay[]) => previous.map(candidate =>
       candidate.id === player.id ? { ...candidate, stats: { ...candidate.stats, ...stats } } : candidate);
@@ -93,7 +94,7 @@ export function LineupPlayerAbilityEditor({
       <SearchSelect label="라인업 선수 검색" value={slot} onChange={setSelectedSlot} options={options} />
       <PlayerAbilityEditor key={player.id} stats={player.stats} onChange={updateBatter}
         infoContent={infoContent} infoLabel="요약 보기"
-        runnerStats={runnerStats} common={common} onSave={save} canSave={!saving}
+        runnerStats={runnerStats} common={common} runnerError={runnerError} onSave={save} canSave={!saving}
         onRunnerChange={stats => setRunnerProfiles(previous => ({ ...previous, [player.id]: stats }))} />
     </Div>
   );

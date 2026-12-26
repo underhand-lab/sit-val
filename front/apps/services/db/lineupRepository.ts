@@ -3,36 +3,8 @@ import { supabase } from '../supabaseClient';
 import { authRepository } from './authRepository';
 import { cacheStore } from './cache';
 import { pickRunnerStats } from './mappers';
+import { DEFAULT_COMMON_RUNNER, DEFAULT_RUNNER_STATS, resolveCommonRunner, type CommonRunner } from '../commonRunnerStats';
 import { isLineupPlayerId } from '../lineupPlayerId';
-
-const DEFAULT_RUNNER_STATS: RunnerStats = {
-  passedball: 0.03,
-  s_r1_r2_safe: 0.1,
-  s_r1_r2_out: 0.03,
-  s_r2_r3_safe: 0.004,
-  s_r2_r3_out: 0.001,
-  '1B_r2_home_safe': 0.4,
-  '1B_r2_home_out': 0.05,
-  '1B_r2_r3_safe': 0.55,
-  '1B_r1_r3_safe': 0.3,
-  '1B_r1_r3_out': 0.05,
-  '1B_r1_r2_safe': 0.65,
-  '2B_r1_home_safe': 0.7,
-  '2B_r1_home_out': 0.05,
-  '2B_r1_r3_safe': 0.25,
-  fo_r3_home_safe: 0.85,
-  fo_r3_home_out: 0.05,
-  fo_r3_r3_safe: 0.1,
-  go_r1_r2_out: 0.3,
-  go_b_r1_out: 0.3,
-};
-
-const getMergedRunnerStats = (...sources: Array<Record<string, unknown> | null | undefined>): RunnerStats => {
-  return sources.reduce(
-    (acc, source) => ({ ...acc, ...Object.fromEntries(Object.entries(source || {}).filter(([, value]) => value != null)) }),
-    { ...DEFAULT_RUNNER_STATS }
-  ) as RunnerStats;
-};
 
 const getLineupSlots = async (lineupIds: string[]) => {
   if (lineupIds.length === 0) return new Map<string, string[]>();
@@ -52,48 +24,39 @@ const getLineupSlots = async (lineupIds: string[]) => {
   return slotMap;
 };
 
-const getLeagueSeasonRunnerStatsMap = async (leagueSeasonIds: string[]) => {
-  if (leagueSeasonIds.length === 0) return new Map<string, RunnerStats>();
+const getLeagueSeasonRunnerRows = async (leagueSeasonIds: string[]) => {
+  if (leagueSeasonIds.length === 0) return new Map<string, Record<string, unknown> | null>();
   const { data, error } = await supabase
     .from('league_seasons')
     .select('*')
     .in('id', leagueSeasonIds);
   if (error) throw error;
-  return new Map(
-    (data || []).map((row) => [row.id, getMergedRunnerStats(pickRunnerStats(row))])
-  );
+  return new Map((data || []).map((row) => [row.id as string, pickRunnerStats(row)]));
 };
 
-const getTeamSeasonContextMap = async (teamSeasonIds: string[]) => {
-  if (teamSeasonIds.length === 0) return new Map<string, { runnerStats: RunnerStats }>();
+const getTeamSeasonRunnerMap = async (teamSeasonIds: string[]) => {
+  if (teamSeasonIds.length === 0) return new Map<string, CommonRunner>();
   const { data, error } = await supabase
     .from('team_seasons')
     .select('*')
     .in('id', teamSeasonIds);
   if (error) throw error;
 
-  const leagueRunnerMap = await getLeagueSeasonRunnerStatsMap(
+  const leagueRows = await getLeagueSeasonRunnerRows(
     Array.from(new Set((data || []).map((row) => row.league_season_id).filter(Boolean)))
   );
 
-  return new Map(
-    (data || []).map((row) => [
-      row.id,
-      {
-        runnerStats: getMergedRunnerStats(
-          leagueRunnerMap.get(row.league_season_id),
-          pickRunnerStats(row)
-        ),
-      },
-    ])
-  );
+  return new Map((data || []).map((row) => [
+    row.id as string,
+    resolveCommonRunner({ team: pickRunnerStats(row), league: leagueRows.get(row.league_season_id) }),
+  ]));
 };
 
-const mapLineupRow = async (row: any): Promise<YearlyLineup | null> => {
+const mapLineupRow = async (row: any): Promise<(YearlyLineup & CommonRunner) | null> => {
   if (!row) return null;
-  const [slotMap, teamContextMap] = await Promise.all([
+  const [slotMap, teamRunnerMap] = await Promise.all([
     getLineupSlots([row.id]),
-    getTeamSeasonContextMap([row.team_season_id]),
+    getTeamSeasonRunnerMap([row.team_season_id]),
   ]);
 
   return {
@@ -101,19 +64,19 @@ const mapLineupRow = async (row: any): Promise<YearlyLineup | null> => {
     name: row.name,
     year: row.year,
     playerIds: Array.from({ length: 9 }, (_, index) => slotMap.get(row.id)?.[index] || ''),
-    runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
+    ...(teamRunnerMap.get(row.team_season_id) ?? DEFAULT_COMMON_RUNNER),
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
     securityLevel: row.security_level ?? 0,
   };
 };
 
-const mapLineupRows = async (rows: any[]): Promise<YearlyLineup[]> => {
+const mapLineupRows = async (rows: any[]): Promise<(YearlyLineup & CommonRunner)[]> => {
   const lineupIds = rows.map((row) => row.id);
   const teamSeasonIds = Array.from(new Set(rows.map((row) => row.team_season_id)));
-  const [slotMap, teamContextMap] = await Promise.all([
+  const [slotMap, teamRunnerMap] = await Promise.all([
     getLineupSlots(lineupIds),
-    getTeamSeasonContextMap(teamSeasonIds),
+    getTeamSeasonRunnerMap(teamSeasonIds),
   ]);
 
   return rows.map((row) => ({
@@ -121,7 +84,7 @@ const mapLineupRows = async (rows: any[]): Promise<YearlyLineup[]> => {
     name: row.name,
     year: row.year,
     playerIds: Array.from({ length: 9 }, (_, index) => slotMap.get(row.id)?.[index] || ''),
-    runnerStats: teamContextMap.get(row.team_season_id)?.runnerStats || { ...DEFAULT_RUNNER_STATS },
+    ...(teamRunnerMap.get(row.team_season_id) ?? DEFAULT_COMMON_RUNNER),
     creatorId: row.creator_id || '',
     yearlyTeamId: row.team_season_id,
     securityLevel: row.security_level ?? 0,
@@ -134,27 +97,17 @@ const resolveTeamSeasonId = async (lineup: Omit<YearlyLineup, 'creatorId'>, exis
 
   const firstPlayerId = lineup.playerIds.find(isLineupPlayerId);
   if (firstPlayerId) {
-    const { data: joinRow, error } = await supabase
+    const { data: joinRows, error } = await supabase
       .from('player_team_seasons')
       .select('team_season_id')
       .eq('player_season_id', firstPlayerId)
-      .maybeSingle();
+      .limit(2);
     if (error) throw error;
-    if (joinRow?.team_season_id) return joinRow.team_season_id;
+    // 소속팀이 여럿이면 어느 팀의 라인업인지 알 수 없다.
+    if (joinRows?.length === 1) return joinRows[0].team_season_id;
   }
 
-  const { data: fallbackTeamSeason, error } = await supabase
-    .from('team_seasons')
-    .select('id')
-    .eq('year', lineup.year)
-    .order('id', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (!fallbackTeamSeason?.id) {
-    throw new Error('해당 연도에 사용할 team season을 찾을 수 없습니다.');
-  }
-  return fallbackTeamSeason.id;
+  throw new Error('라인업을 저장할 팀을 정할 수 없습니다. 라인업 정보 편집의 기본 정보에서 팀을 선택해주세요.');
 };
 
 export const lineupRepository = {
@@ -166,13 +119,12 @@ export const lineupRepository = {
     return { ...DEFAULT_RUNNER_STATS };
   },
 
-  async getTeamRunnerStats(yearlyTeamId: string): Promise<RunnerStats> {
-    const contexts = await getTeamSeasonContextMap([yearlyTeamId]);
-    return contexts.get(yearlyTeamId)?.runnerStats ?? { ...DEFAULT_RUNNER_STATS };
+  async getTeamCommonRunner(yearlyTeamId: string): Promise<CommonRunner> {
+    return (await getTeamSeasonRunnerMap([yearlyTeamId])).get(yearlyTeamId) ?? DEFAULT_COMMON_RUNNER;
   },
 
-  async getLeagueRunnerStats(yearlyLeagueId: string): Promise<RunnerStats> {
-    return (await getLeagueSeasonRunnerStatsMap([yearlyLeagueId])).get(yearlyLeagueId) ?? { ...DEFAULT_RUNNER_STATS };
+  async getLeagueCommonRunner(yearlyLeagueId: string): Promise<CommonRunner> {
+    return resolveCommonRunner({ league: (await getLeagueSeasonRunnerRows([yearlyLeagueId])).get(yearlyLeagueId) });
   },
 
   async getYearlyLineupById(id: string) {
