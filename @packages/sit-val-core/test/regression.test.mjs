@@ -134,3 +134,25 @@ test('잘못된 땅볼 홈 승부 확률을 거부한다', async () => {
     { go_r3_r3_safe: 0.6, go_r3_home_out: 0.5 }, { go_loaded_home_out: 0.6, go_loaded_home_dp: 0.5 },
   ]) assert.ok('error' in await analyze(rates));
 });
+
+/** 앞의 3명과 뒤의 6명이 각각 같은 능력이면 서로 다른 타순은 84개뿐이라 전부 비교할 수 있다. */
+const twoTypeOrders = Array.from({ length: 512 }, (_, mask) => Array.from({ length: 9 }, (_, i) => (mask >> i) & 1))
+  .filter(slots => slots.reduce((sum, slot) => sum + slot, 0) === 3);
+
+for (const individual of [false, true]) {
+  test(`최적·최악 타순이 모든 타순을 비교한 결과와 같다 (개인 주루 ${individual ? '있음' : '없음'})`, async () => {
+    const abilityOf = isFirst => lineupAbilities[isFirst ? 3 : 8];
+    const statsOf = isFirst => (individual && isFirst ? { s_r1_r2_safe: 0.4, s_r1_r2_out: 0.08 } : null);
+    const request = slots => ({
+      id: 1, runnerAbility: runner, lineupAbilities: slots.map(abilityOf), individualRunnerStats: slots.map(statsOf),
+    });
+    const values = [];
+    for (const slots of twoTypeOrders) {
+      values.push((await core.runAnalysis({ ...request(slots), type: 'calculate-lineup-re' })).result.total_re);
+    }
+    const search = async goal => (await core.runAnalysis(
+      { ...request([1, 1, 1, 0, 0, 0, 0, 0, 0]), type: 'optimize-lineup', goal })).result.foundRE;
+    assert.ok(Math.abs(await search('best') - Math.max(...values)) < 1e-8);
+    assert.ok(Math.abs(await search('worst') - Math.min(...values)) < 1e-8);
+  });
+}
