@@ -25,13 +25,15 @@ interface Props {
   /** 있으면 파일을 고르기 전에 창을 열어 함께 고르게 한다. */
   options?: ReactNode;
   /** 저장하고, 저장할 수 없으면 이유를 돌려준다. */
-  onUpload: (rows: string[][], userId: string) => Promise<string[] | void>;
+  onUpload: (rows: string[][], userId?: string) => Promise<string[] | void>;
+  /** 참이면 로그인하지 않아도 파일을 고를 수 있다. 이때 userId가 없다. */
+  allowGuest?: boolean;
   /** 올리기 버튼 옆에 놓을 버튼 */
   children: ReactNode;
 }
 
 /** CSV나 엑셀 파일을 골라 바로 저장한다. */
-export function SheetUpload({ label, heading, options, onUpload, children }: Props) {
+export function SheetUpload({ label, heading, options, onUpload, allowGuest = false, children }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -45,8 +47,8 @@ export function SheetUpload({ label, heading, options, onUpload, children }: Pro
     setIsBusy(true);
     try {
       const user = await db.getCurrentUser();
-      if (user) {
-        const found = await onUpload(await readSheet(file), user.id) ?? [];
+      if (user || allowGuest) {
+        const found = await onUpload(await readSheet(file), user?.id) ?? [];
         setErrors(found);
         if (!found.length) setIsOpen(false);
       } else if (confirm('파일을 올리려면 로그인이 필요합니다. 로그인한 뒤 파일을 다시 선택해주세요.')) openLoginModal();

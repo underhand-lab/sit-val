@@ -1,6 +1,7 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { pendingEditTarget, readPendingEdit, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
 import { createPlaceholderPlayerId, isLineupPlayerId } from '../../services/lineupPlayerId';
+import { isDraftPlayerId, saveDraftPlayers } from '../../services/draftPlayers';
 import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { RunnerStats } from '@sit-val-core/types/RunnerStats';
@@ -41,6 +42,8 @@ interface PendingLineupEdit {
   lineupName: string;
   selectedYear: number;
   yearlyTeamId?: string;
+  /** 아직 저장하지 않은 선수 */
+  draftPlayers?: LineupPlayerDisplay[];
 }
 
 export const INITIAL_YEAR = 2024;
@@ -64,7 +67,7 @@ function createPlaceholderPlayer(pageId: string | undefined, slot: number, year:
 }
 
 async function loadLineupPlayers(playerIds: string[]): Promise<LineupPlayerDisplay[]> {
-  const ids = [...new Set(playerIds.filter(isLineupPlayerId))];
+  const ids = [...new Set(playerIds.filter((id) => isLineupPlayerId(id) && !isDraftPlayerId(id)))];
   const players = await Promise.all(ids.map((playerId) => db.getYearlyPlayerById(playerId)));
   return players.filter((player): player is NonNullable<typeof player> => player !== null);
 }
@@ -118,7 +121,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       setYearlyTeamId(id === 'new' && !draft ? undefined : data?.yearlyTeamId);
       const pendingData = readPendingEdit<PendingLineupEdit>('pending_lineup_edit', pendingEditTarget(id, fromId));
       const lineupPlayers = draft && !pendingData ? draft.players
-        : await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []);
+        : [...await loadLineupPlayers(pendingData?.lineupOrder ?? data?.playerIds ?? []), ...pendingData?.draftPlayers ?? []];
       if (!active) return;
       setAvailablePlayers((previous) => {
         const loadedIds = new Set(lineupPlayers.map((player) => player.id));
@@ -247,14 +250,19 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setIsToolMenuOpen(false);
   }, []);
 
+  /** 타순에 있는 저장하지 않은 선수. 고친 주루 능력도 담는다. */
+  const collectDrafts = useCallback(() => availablePlayers
+    .filter(({ id: playerId }) => isDraftPlayerId(playerId) && lineupOrder.includes(playerId))
+    .map((player) => ({ ...player, runnerStats: runnerProfiles[player.id] ?? player.runnerStats })), [availablePlayers, lineupOrder, runnerProfiles]);
+
   const keepPendingEdit = useCallback(() => {
-    const pendingData: PendingLineupEdit = { lineupOrder, baseRunner, runnerOverrides, lineupName, selectedYear, yearlyTeamId };
+    const pendingData: PendingLineupEdit = { lineupOrder, baseRunner, runnerOverrides, lineupName, selectedYear, yearlyTeamId, draftPlayers: collectDrafts() };
     savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
-  }, [baseRunner, fromId, id, lineupName, lineupOrder, runnerOverrides, selectedYear, yearlyTeamId]);
+  }, [baseRunner, collectDrafts, fromId, id, lineupName, lineupOrder, runnerOverrides, selectedYear, yearlyTeamId]);
   const dropPendingEdit = useCallback(() => { takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId)); }, [fromId, id]);
 
-  /** changes는 저장할 때만 바꿀 값이다. */
-  const handleSave = useCallback(async (changes: { yearlyTeamId?: string; name?: string; year?: number } = {}) => {
+  /** changes는 저장할 때만 바꿀 값이고, savedIds는 이미 저장한 선수의 id다. */
+  const handleSave = useCallback(async (changes: { yearlyTeamId?: string; name?: string; year?: number } = {}, savedIds: Map<string, string> = new Map()) => {
     const user = await db.getCurrentUser();
     if (!user) {
       if (confirm('로그인이 필요한 기능입니다. 현재 내용을 임시 저장하고 로그인 모달을 여시겠습니까?')) {
@@ -264,20 +272,34 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       return null;
     }
 
+    const teamId = changes.yearlyTeamId ?? draft?.yearlyTeamId ?? yearlyTeamId;
+    const drafts = collectDrafts().filter((player) => !savedIds.has(player.id));
+    // 선수만 저장되고 라인업은 저장되지 않는 일을 막는다.
+    if (drafts.length && !teamId && isDraftPlayerId(lineupOrder.find(isLineupPlayerId) ?? '')) {
+      throw new Error('라인업을 저장할 팀을 정할 수 없습니다. 라인업 정보 편집의 기본 정보에서 팀을 선택해주세요.');
+    }
+    const ids = new Map([...savedIds, ...await saveDraftPlayers(drafts)]);
+    const playerIds = lineupOrder.map((playerId) => ids.get(playerId) ?? playerId);
+
     const result = await db.saveYearlyLineup({
       id: id !== 'new' ? id || '' : '',
       name: lineupName,
       year: selectedYear,
-      playerIds: lineupOrder,
+      playerIds,
       runnerStats: baseRunner.runnerStats,
       yearlyTeamId: draft?.yearlyTeamId ?? yearlyTeamId,
       ...changes,
     });
 
+    if (ids.size) {
+      setAvailablePlayers((previous) => previous.map((player) => ids.has(player.id)
+        ? { ...player, id: ids.get(player.id)!, runnerStats: runnerProfiles[player.id] ?? player.runnerStats, creatorId: user.id } : player));
+      setLineupOrder(playerIds);
+    }
     dropPendingEdit();
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [baseRunner, draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, selectedYear, yearlyTeamId]);
+  }, [baseRunner, collectDrafts, draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, runnerProfiles, selectedYear, yearlyTeamId]);
 
   return {
     isLoading,
@@ -308,6 +330,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     setIsToolMenuOpen,
     addTool,
     handleSave,
+    collectDrafts,
     keepPendingEdit,
     dropPendingEdit,
     isMetaValid: lineupName.trim() !== '' && !isNaN(selectedYear) && selectedYear > 0,

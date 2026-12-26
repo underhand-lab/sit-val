@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { openLoginModal } from '../../services/authModal';
 import { db } from '../../services/db';
+import { isDraftPlayerId, saveDraftPlayers } from '../../services/draftPlayers';
 import type { YearlyTeamRef } from '../../services/db/hierarchyRepository';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
@@ -25,8 +26,10 @@ interface TeamFormValue {
 interface SaveOptions {
   /** 로그인하기 전에 함께 임시 저장할 것 */
   keep?: () => void;
-  /** 팀을 저장한 뒤 함께 저장하고, 이동할 주소를 돌려준다. */
-  finish?: (team: YearlyTeamRef) => Promise<string>;
+  /** 라인업에서 능력을 고친 선수. 저장하지 않은 선수를 저장할 때 쓴다. */
+  drafts?: NamedYearlyPlayer[];
+  /** 팀을 저장한 뒤 함께 저장하고, 이동할 주소를 돌려준다. savedIds는 새로 저장한 선수의 id다. */
+  finish?: (team: YearlyTeamRef, savedIds: Map<string, string>) => Promise<string>;
 }
 
 const EMPTY_FORM: TeamFormValue = { name: '', yearlyLeagueId: '', year: new Date().getFullYear(), roster: [], isPrivate: false };
@@ -54,7 +57,7 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
     return () => { active = false; };
   }, [id, team]);
 
-  const save = useCallback(async ({ keep, finish }: SaveOptions = {}) => {
+  const save = useCallback(async ({ keep, drafts = [], finish }: SaveOptions = {}) => {
     setIsSaving(true);
     try {
       if (!await db.getCurrentUser()) {
@@ -65,13 +68,17 @@ export function useTeamForm(id: string | undefined, team: TeamOverview | null | 
         }
         return;
       }
+      const unsaved = value.roster.filter((player) => isDraftPlayerId(player.id))
+        .map((player) => drafts.find((draft) => draft.id === player.id) ?? player);
+      const league = unsaved.length && value.yearlyLeagueId ? await db.getYearlyLeagueRef(value.yearlyLeagueId) : null;
+      const savedIds = await saveDraftPlayers(unsaved, { year: league?.year ?? value.year, yearlyLeagueId: league?.id, isPrivate: value.isPrivate });
       const saved = await db.saveYearlyTeam({
-        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, year: value.year, isPrivate: value.isPrivate, playerIds: value.roster.map((player) => player.id),
+        id, name: value.name.trim(), yearlyLeagueId: value.yearlyLeagueId, year: value.year, isPrivate: value.isPrivate, playerIds: value.roster.map((player) => savedIds.get(player.id) ?? player.id),
       });
       takePendingEdit(PENDING_KEY, pendingEditTarget(id, null));
       recordAnalysisEdit('/team', saved.id);
       if (saved.id === id) return onUpdated();
-      const path = await finish?.(saved).catch((error) => {
+      const path = await finish?.(saved, savedIds).catch((error) => {
         alert(`팀은 저장했지만 라인업을 저장하지 못했습니다. ${error instanceof Error ? error.message : ''}`);
       });
       navigate(path ?? teamPath(saved.id));
