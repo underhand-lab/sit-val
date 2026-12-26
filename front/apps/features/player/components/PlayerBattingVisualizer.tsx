@@ -1,7 +1,7 @@
 import { Div } from '@shared/bridges/UIBridge';
 import PlayerBasicVisualizer from './PlayerBasicVisualizer';
 import PlayerPersonalVisualizer from './PlayerPersonalVisualizer';
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
 import type { PlayerVizData } from '../playerVizData';
 import type { BasicStats } from '@sit-val/types/BasicStats';
 

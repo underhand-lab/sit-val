@@ -2,7 +2,7 @@ import { Fragment, useMemo, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { InputText, Select } from '@shared/bridges/UIBridge';
 import { FixedTable } from '@sit-val/components/FixedTable';
-import { BatterStats } from '@sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { calculateBasicStats } from '../../common/api/baseball';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { matchesWords } from '../../common/utils/hangulMatch';

@@ -5,9 +5,9 @@ import { getPlayerAffiliations } from '../../../services/playerAffiliation';
 import { useLoad } from '../../hierarchy/useLoad';
 import { SearchSelect } from '../../search/SearchSelect';
 import { Div, H3, vars } from '@shared/bridges/UIBridge';
-import { BatterStatsData, BatterStats } from '@sit-val/types/BatterStats';
+import { BatterStatsData, BatterStats } from '@sit-val-core/types/BatterStats';
 import { RECalculationResult } from '../api/re-league';
-import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '@sit-val/lib/sabermetrics/calc';
+import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '@sit-val-core/lib/sabermetrics/calc';
 
 interface PersonalVisualizerProps {
   data: [RECalculationResult, WOBAWeights, number, number, number] | null;

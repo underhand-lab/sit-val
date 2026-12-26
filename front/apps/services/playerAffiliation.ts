@@ -1,4 +1,4 @@
-import { BatterStats } from '@packages/sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 import type { NamedYearlyPlayer } from './db/playerDataProvider';
 
 const teamText = (player: NamedYearlyPlayer) => (player.teamNames ?? []).join(', ');

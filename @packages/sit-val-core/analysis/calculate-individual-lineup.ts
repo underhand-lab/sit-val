@@ -1,5 +1,5 @@
 import { lusolve, slu, sparse, transpose } from 'mathjs';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { RunnerStats } from '../types/RunnerStats';
 import type { LineupCalculationResult } from './calculate-lineup-re';
 import { buildIndividualRunnerGraph } from './individual-runner-graph';
 

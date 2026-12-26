@@ -1,6 +1,6 @@
 import { common, lineup, overrides } from './fixtures';
 import { check } from './check';
-import type { AnalysisResponse } from '../../../../backend/analysis';
+import type { AnalysisResponse } from '../../../../@packages/sit-val-core/analysis';
 
 const workers = [
     new Worker(new URL('../../../../front/apps/workers/analysis.worker.ts', import.meta.url), { type: 'module', name: '공통 주루' }),

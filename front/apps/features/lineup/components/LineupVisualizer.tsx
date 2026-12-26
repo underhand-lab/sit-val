@@ -3,7 +3,7 @@ import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { LineupCalculationResult } from '../api/re-line-up';
 import { BasicStats } from '../../../types/BasicStats';
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
 
 interface LineupVisualizerProps {
   data: [LineupCalculationResult, BasicStats, BatterStatsData] | null;

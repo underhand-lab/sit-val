@@ -1,4 +1,4 @@
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import type { SheetPlayer } from '../../services/db/playerSheetRepository';
 import { LINEUP_SIZE } from '../team/pickRegulars';

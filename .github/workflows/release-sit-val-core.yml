@@ -1,0 +1,56 @@
+name: Release sit-val-core
+
+on:
+  push:
+    tags:
+      - 'sit-val-core-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check tag matches package version
+        working-directory: '@packages/sit-val-core'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "sit-val-core-v$version" ]; then
+            echo "::error::태그 $GITHUB_REF_NAME 와 package.json 버전 $version 이 다릅니다."
+            exit 1
+          fi
+
+      - name: Build
+        working-directory: '@packages/sit-val-core'
+        run: npm run build
+
+      - name: Test
+        working-directory: '@packages/sit-val-core'
+        run: npm test
+
+      - name: Pack
+        working-directory: '@packages/sit-val-core'
+        run: npm pack
+
+      # 앱의 최신 릴리스 표시를 바꾸지 않도록 latest로 지정하지 않는다.
+      - name: Create GitHub release
+        working-directory: '@packages/sit-val-core'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ./*.tgz \
+            --verify-tag --latest=false --generate-notes \
+            --title "$GITHUB_REF_NAME"

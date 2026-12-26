@@ -1,6 +1,6 @@
-import { matrixBuilder, type StateManager } from '@sit-val/lib/matrix-builder';
-import * as TransitionEngine from '@sit-val/lib/transition-engine';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import { matrixBuilder, type StateManager } from '../lib/matrix-builder';
+import * as TransitionEngine from '../lib/transition-engine';
+import type { RunnerStats } from '../types/RunnerStats';
 import { calculateIndividualLineup } from './calculate-individual-lineup';
 
 const BATTERS = 9;

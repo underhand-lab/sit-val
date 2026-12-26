@@ -1,4 +1,4 @@
-import { BatterStats } from '@sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 import type { NamedYearlyPlayer } from '../../services/db/playerDataProvider';
 import { isLineupPlayerId } from '../../services/lineupPlayerId';
 

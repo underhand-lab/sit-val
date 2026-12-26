@@ -1,4 +1,4 @@
-import { BatterStatsData } from '@sit-val/types/BatterStats';
+import { BatterStatsData } from '../types/BatterStats';
 
 /**
  * 원본 타격 스탯을 기반으로 타석당 발생 확률(Ability)을 계산합니다.

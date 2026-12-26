@@ -1,7 +1,7 @@
-import { individualRunnerPlay } from '@sit-val/lib/transition-engine/individual-runner-play';
-import type { Bases } from '@sit-val/lib/transition-engine/lineup-play';
-import type { ActionType } from '@sit-val/lib/transition-engine';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import { individualRunnerPlay } from '../lib/transition-engine/individual-runner-play';
+import type { Bases } from '../lib/transition-engine/lineup-play';
+import type { ActionType } from '../lib/transition-engine';
+import type { RunnerStats } from '../types/RunnerStats';
 
 export const actions: ActionType[] = ['bb', 'so', 'fo', 'go', '1B', '2B', '3B', 'hr'];
 const probabilityTolerance = 1e-12;

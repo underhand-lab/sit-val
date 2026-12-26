@@ -1,6 +1,6 @@
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { InputNumber } from '@shared/bridges/UIBridge';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
 
 const groups: { label: string; rows: { label: string; inputs: [keyof RunnerStats, string][] }[] }[] = [
   { label: '도루', rows: [

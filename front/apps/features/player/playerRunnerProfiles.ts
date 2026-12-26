@@ -1,5 +1,5 @@
 import type { YearlyPlayer } from '@sit-val/types/Database';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 
 export function resolvePlayerRunnerStats(player: Pick<YearlyPlayer, 'id' | 'runnerStats'>): IndividualRunnerStats {
   if (player.runnerStats != null) return player.runnerStats;

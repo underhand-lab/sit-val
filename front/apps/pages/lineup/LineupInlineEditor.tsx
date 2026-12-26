@@ -10,9 +10,9 @@ import { ListItemCard } from '../../common/components/ListItemCard';
 import { swapItems, useDragSwap } from './useDragSwap';
 import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
-import { BatterStatsData } from '@sit-val/types/BatterStats';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import { BatterStatsData } from '@sit-val-core/types/BatterStats';
+import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 import { ExtendedBatterStats, Player, YearlyPlayer } from '@packages/sit-val/types/Database';
 
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { BatterStats } from '@sit-val/types/BatterStats';
-import type { RECalculationResult } from '../../../../backend/analysis';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
+import type { RECalculationResult } from '@sit-val-core/analysis';
 import { calculateBasicStats } from '../../common/api/baseball';
-import { calculateBatterAbility } from '../../common/api/stats';
+import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { StatusMessage } from '../../common/components/StatusMessage';
 import { requestAnalysis } from '../../services/analysisWorkerClient';
 import { db } from '../../services/db';

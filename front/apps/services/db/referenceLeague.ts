@@ -1,5 +1,5 @@
 import type { ExtendedBatterStats, YearlyLeague, YearlyPlayer } from '@packages/sit-val/types/Database';
-import { BatterStats } from '@sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { hierarchyRepository } from './hierarchyRepository';
 import { leagueRepository } from './leagueRepository';
 import { lineupRepository } from './lineupRepository';

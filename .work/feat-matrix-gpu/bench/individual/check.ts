@@ -1,9 +1,9 @@
-import { runAnalysis } from '../../../../backend/analysis';
-import { calculateIndividualLineup } from '../../../../backend/analysis/calculate-individual-lineup';
-import { actions, buildIndividualRunnerGraph } from '../../../../backend/analysis/individual-runner-graph';
-import { individualRunnerPlay } from '../../../../@packages/sit-val/lib/transition-engine/individual-runner-play';
-import type { Bases } from '../../../../@packages/sit-val/lib/transition-engine/lineup-play';
-import type { LineupCalculationResult } from '../../../../backend/analysis';
+import { runAnalysis } from '../../../../@packages/sit-val-core/analysis';
+import { calculateIndividualLineup } from '../../../../@packages/sit-val-core/analysis/calculate-individual-lineup';
+import { actions, buildIndividualRunnerGraph } from '../../../../@packages/sit-val-core/analysis/individual-runner-graph';
+import { individualRunnerPlay } from '../../../../@packages/sit-val-core/lib/transition-engine/individual-runner-play';
+import type { Bases } from '../../../../@packages/sit-val-core/lib/transition-engine/lineup-play';
+import type { LineupCalculationResult } from '../../../../@packages/sit-val-core/analysis';
 import { common, lineup, changed, overrides } from './fixtures';
 
 function assert(value: unknown, label: string): asserts value {

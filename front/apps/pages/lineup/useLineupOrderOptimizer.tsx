@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Div } from '@shared/bridges/UIBridge';
-import { BatterStats } from '@sit-val/types/BatterStats';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
-import type { AnalysisInput, LineupGoal, LineupOptimizationResult } from '../../../../backend/analysis';
-import { calculateBatterAbility } from '../../common/api/stats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
+import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
+import type { AnalysisInput, LineupGoal, LineupOptimizationResult } from '@sit-val-core/analysis';
+import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { requestAnalysis } from '../../services/analysisWorkerClient';
 import { isLineupPlayerId } from '../../services/lineupPlayerId';

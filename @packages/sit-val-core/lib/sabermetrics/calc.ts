@@ -1,4 +1,4 @@
-import { BatterStatsData } from "@packages/sit-val/types/BatterStats";
+import { BatterStatsData } from "../../types/BatterStats";
 
 export interface RunValueItem {
     value: number;

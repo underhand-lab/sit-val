@@ -1,21 +1,21 @@
 import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { pendingEditTarget, readPendingEdit, savePendingEdit, takePendingEdit } from '../../services/pendingEdit';
 import { createPlaceholderPlayerId, isLineupPlayerId } from '../../services/lineupPlayerId';
-import { BatterStats } from '@packages/sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
-import { RunnerStats } from '@sit-val/types/RunnerStats';
+import { RunnerStats } from '@sit-val-core/types/RunnerStats';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculateBasicStats } from '@front/apps/common/api/baseball';
-import { calculateBatterAbility } from '@front/apps/common/api/stats';
+import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { useAnalysis } from './useAnalysis';
-import type { LineupCalculationResult } from '../../../../backend/analysis';
+import type { LineupCalculationResult } from '@sit-val-core/analysis';
 import { openLoginModal } from '@front/apps/services/authModal';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { useNavigate } from 'react-router-dom';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 
 export interface LineupPlayerDisplay extends YearlyPlayer {

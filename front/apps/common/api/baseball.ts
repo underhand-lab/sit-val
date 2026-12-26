@@ -1,4 +1,4 @@
-import { BatterStatsData } from '@sit-val/types/BatterStats';
+import { BatterStatsData } from '@sit-val-core/types/BatterStats';
 
 export const calculateBasicStats = (s: BatterStatsData) => {
 	const h = (s['1B'] || 0) + (s['2B'] || 0) + (s['3B'] || 0) + (s.hr || 0);

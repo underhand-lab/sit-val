@@ -15,6 +15,7 @@ export default defineConfig({
       '@': resolve(__dirname, './src'),
       '@shared': resolve(__dirname, './@shared'),
       '@packages': resolve(__dirname, './@packages'),
+      '@sit-val-core': resolve(__dirname, './@packages/sit-val-core'),
       '@sit-val': resolve(__dirname, './@packages/sit-val'),
       '@front/apps': resolve(__dirname, './front/apps'),
       '@app': resolve(__dirname, './front/apps/app'),

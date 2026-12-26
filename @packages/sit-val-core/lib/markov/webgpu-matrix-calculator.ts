@@ -90,7 +90,8 @@ export class WebGpuMatrixCalculator implements MatrixCalculator {
             { binding: 1, resource: { buffer: inverse } },
             { binding: 2, resource: { buffer: params } },
         ], 1, [data, inverse, params], output, inverse);
-        const values = new Float32Array(await output.mapAsync(GPUMapMode.READ).then(() => output.getMappedRange().slice(0)));
+        await output.mapAsync(GPUMapMode.READ);
+        const values = new Float32Array(output.getMappedRange().slice(0));
         output.unmap();
         const result = Array.from(values);
         return Array.from({ length: n }, (_, row) => result.slice(row * n, (row + 1) * n));
@@ -110,7 +111,8 @@ export class WebGpuMatrixCalculator implements MatrixCalculator {
             { binding: 2, resource: { buffer: result } },
             { binding: 3, resource: { buffer: params } },
         ], Math.ceil(rows / 64), [a, b, result, params], output, result);
-        const values = new Float32Array(await output.mapAsync(GPUMapMode.READ).then(() => output.getMappedRange().slice(0)));
+        await output.mapAsync(GPUMapMode.READ);
+        const values = new Float32Array(output.getMappedRange().slice(0));
         output.unmap();
         return Array.from(values);
     }

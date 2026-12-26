@@ -1,6 +1,6 @@
-import * as Calc from '@sit-val/lib/sabermetrics/calc';
-import { BatterStats, type BatterStatsData } from '@sit-val/types/BatterStats';
-import type { RECalculationResult } from '../../../../backend/analysis';
+import * as Calc from '@sit-val-core/lib/sabermetrics/calc';
+import { BatterStats, type BatterStatsData } from '@sit-val-core/types/BatterStats';
+import type { RECalculationResult } from '@sit-val-core/analysis';
 
 export type PlayerVizData = [RECalculationResult, Calc.WOBAWeights, number, number, number] | null;
 
