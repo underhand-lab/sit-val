@@ -31,7 +31,7 @@
 
 ## Issues
 
-* 리그 편집 화면은 확률 합을 검사하지 않는다. 범위 밖이라 고치지 않았다.
+* 리그 편집 화면의 확률 합 검사는 `league-runner-sum-check.md`에서 처리했다.
 
 ## Change Log
 

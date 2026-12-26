@@ -17,7 +17,7 @@ import { createPageTool, identifyInitialTools, type PageToolOption } from '@fron
 import { useLoad } from '@front/apps/features/hierarchy/useLoad';
 import { calculateQualifiedPa, EMPTY_QUALIFYING, isQualifyingValid, toQualifyingInput, toQualifyingRule, type QualifyingInput } from '@front/apps/features/league/qualifying';
 import { openLoginModal } from '@front/apps/services/authModal';
-import { DEFAULT_RUNNER_STATS } from '@front/apps/services/commonRunnerStats';
+import { DEFAULT_RUNNER_STATS, findRunnerStatsError } from '@front/apps/services/commonRunnerStats';
 
 const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr: 56, bb: 111, so: 89, go: 117, fo: 135, sf: 6, sh: 0, hbp: 0 };
 
@@ -126,11 +126,16 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     setIsToolMenuOpen(false);
   }, []);
 
-  const analysisInput = useMemo(() => ({
+  const runnerStatsError = useMemo(
+    () => findRunnerStatsError(yearlyLeagueData?.runnerStats ?? DEFAULT_RUNNER_STATS, leagueRunnerStats),
+    [leagueRunnerStats, yearlyLeagueData],
+  );
+  /** 주루값이 올바르지 않으면 계산하지 않고 마지막 결과를 유지한다. */
+  const analysisInput = useMemo(() => runnerStatsError ? null : ({
     batterStats: leagueBatterStats,
     request: { type: 'calculate-re' as const, batterAbility: calculateBatterAbility(new BatterStats(leagueBatterStats)), runnerAbility: leagueRunnerStats },
-  }), [leagueBatterStats, leagueRunnerStats]);
-  const { settled, isLoading: isAnalysisLoading, error: analysisError } = useAnalysis<RECalculationResult, typeof analysisInput>(analysisInput);
+  }), [leagueBatterStats, leagueRunnerStats, runnerStatsError]);
+  const { settled, isLoading: isAnalysisLoading, error: analysisError } = useAnalysis<RECalculationResult, NonNullable<typeof analysisInput>>(analysisInput);
 
   const vizData = useMemo<LeagueVizData>(() => {
     if (!settled?.result) return null;
@@ -205,10 +210,11 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
     setActiveTools,
     addTool,
     vizData,
-    analysisError,
+    analysisError: runnerStatsError || analysisError,
+    runnerStatsError,
     isAnalysisLoading,
     handleSave,
     canEdit: id === 'new' || Boolean(userId && yearlyLeagueData?.creatorId === userId),
-    isMetaValid: Boolean(leagueIdInput || newLeagueName) && renamedLeagueName !== '' && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying),
+    isMetaValid: Boolean(leagueIdInput || newLeagueName) && renamedLeagueName !== '' && !isNaN(selectedYear) && selectedYear > 0 && isQualifyingValid(qualifying) && !runnerStatsError,
   };
 }

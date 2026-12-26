@@ -10,7 +10,7 @@ import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { useAnalysis } from './useAnalysis';
 import type { LineupCalculationResult } from '@sit-val-core/analysis';
 import { openLoginModal } from '@front/apps/services/authModal';
-import { DEFAULT_COMMON_RUNNER, findRunnerOverrideError, type CommonRunner } from '@front/apps/services/commonRunnerStats';
+import { DEFAULT_COMMON_RUNNER, findRunnerStatsError, type CommonRunner } from '@front/apps/services/commonRunnerStats';
 import { db } from '@front/apps/services/db';
 import { BasicStats } from '@front/apps/types/BasicStats';
 import { useNavigate } from 'react-router-dom';
@@ -166,7 +166,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     }
   }, []);
 
-  const runnerOverrideError = useMemo(() => findRunnerOverrideError(baseRunner.runnerStats, runnerOverrides), [baseRunner, runnerOverrides]);
+  const runnerOverrideError = useMemo(() => findRunnerStatsError(baseRunner.runnerStats, { ...baseRunner.runnerStats, ...runnerOverrides }), [baseRunner, runnerOverrides]);
   /** 바꾼 값이 올바르지 않으면 기준값으로 분석한다. */
   const lineupRunnerStats = useMemo<RunnerStats>(
     () => runnerOverrideError ? baseRunner.runnerStats : { ...baseRunner.runnerStats, ...runnerOverrides },

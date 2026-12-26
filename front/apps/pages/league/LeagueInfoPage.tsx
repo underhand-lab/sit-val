@@ -13,6 +13,7 @@ import { RunnerStats } from '@sit-val-core/types/RunnerStats';
 import { BatterStats } from '@sit-val-core/types/BatterStats';
 import type { League } from '@packages/sit-val/types/Database';
 import { db } from '../../services/db';
+import { StatusMessage } from '../../common/components/StatusMessage';
 import { useLoad } from '../../features/hierarchy/useLoad';
 import { VisualizerList } from '../../features/visualizer/components/VisualizerList';
 
@@ -36,6 +37,8 @@ interface LeagueInfoPageProps {
 	setLeagueBatterStats: (val: BatterStatsData) => void;
 	leagueRunnerStats: RunnerStats;
 	setLeagueRunnerStats: (val: RunnerStats) => void;
+	/** 있으면 저장할 수 없다. */
+	runnerStatsError: string;
 	activeTools: Array<{ type: string, name: string, Component: React.ComponentType<any>, props?: any }>;
 	setActiveTools: (tools: any) => void;
 	vizData: any;
@@ -55,7 +58,7 @@ interface LeagueInfoPageProps {
 
 const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
 	id, leagueIdInput, leagues, newLeagueName, setLeagueChoice, canRenameLeague, leagueRename, setLeagueRename, selectedYear, setSelectedYear, qualifying, setQualifying, qualifiedPa,
-	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats,
+	leagueBatterStats, setLeagueBatterStats, leagueRunnerStats, setLeagueRunnerStats, runnerStatsError,
 	activeTools, setActiveTools, vizData, isToolMenuOpen, setIsToolMenuOpen, addTool, toolOptions,
 	handleSave, canEdit, isMetaValid, analysisError = '', isAnalysisLoading = false, startInEditMode = false, isLoading = false
 }) => {
@@ -84,11 +87,14 @@ const LeagueInfoPage: React.FC<LeagueInfoPageProps> = ({
     return [{ type: 'league-editor', name: '리그 편집', Component: AbilityEditorTabs, liveProps: {
       label: '리그 편집', infoContent,
       batterContent: <BatterInput initialStats={leagueBatterStats} onDataChange={setLeagueBatterStats} />,
-      runnerContent: <RunnerAbilityInput runnerStats={leagueRunnerStats} includePassedball
-        onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />,
+      runnerContent: <>
+        {runnerStatsError && <StatusMessage title="고칠 때까지 저장할 수 없고, 분석은 이전 결과를 보여줍니다." description={runnerStatsError} tone="error" />}
+        <RunnerAbilityInput runnerStats={leagueRunnerStats} includePassedball
+          onRunnerChange={stats => setLeagueRunnerStats({ ...leagueRunnerStats, ...stats })} />
+      </>,
       onSave: canEdit ? handleEditorSave : undefined, canSave: isMetaValid,
     } }];
-	}, [canEdit, canRenameLeague, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRename, leagueRunnerStats, leagues, newLeagueName, qualifying, selectedYear, setLeagueBatterStats, setLeagueChoice, setLeagueRename, setLeagueRunnerStats, setQualifying, setSelectedYear]);
+	}, [canEdit, canRenameLeague, handleEditorSave, isMetaValid, leagueBatterStats, leagueIdInput, leagueRename, leagueRunnerStats, leagues, newLeagueName, qualifying, runnerStatsError, selectedYear, setLeagueBatterStats, setLeagueChoice, setLeagueRename, setLeagueRunnerStats, setQualifying, setSelectedYear]);
 
 	const allToolOptions = React.useMemo(
 		() => [...toolOptions, ...editorToolOptions],

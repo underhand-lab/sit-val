@@ -48,12 +48,12 @@ const PROBABILITY_GROUPS: { label: string; keys: (keyof RunnerStats)[]; exact?: 
 // 분석 엔진이 허용하는 오차와 같다.
 const TOLERANCE = 1e-12;
 
-/** 바꾼 항목이 든 묶음만 검사한다. 문제가 없으면 빈 문자열이다. */
-export function findRunnerOverrideError(base: RunnerStats, overrides: Partial<RunnerStats>): string {
-  const stats = { ...base, ...overrides };
+/** base에서 바뀐 항목이 든 묶음만 검사한다. 문제가 없으면 빈 문자열이다. */
+export function findRunnerStatsError(base: RunnerStats, stats: RunnerStats): string {
   for (const { label, keys, exact } of PROBABILITY_GROUPS) {
-    if (!keys.some((key) => key in overrides)) continue;
-    const values = keys.map((key) => stats[key] ?? 0);
+    if (keys.every((key) => stats[key] === base[key])) continue;
+    // DB의 빈 값은 null로 온다.
+    const values = keys.map((key) => stats[key] ?? NaN);
     if (values.some((value) => !(value >= 0 && value <= 1))) return `${label} 확률은 0과 1 사이여야 합니다.`;
     const sum = values.reduce((total, value) => total + value, 0);
     if (sum > 1 + TOLERANCE || (exact && sum < 1 - TOLERANCE)) {
