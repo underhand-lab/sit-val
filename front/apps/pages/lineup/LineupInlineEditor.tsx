@@ -9,6 +9,7 @@ import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { FormRow } from '../../common/components/FormRow';
 import { ListItemCard } from '../../common/components/ListItemCard';
 import { swapItems, useDragSwap } from './useDragSwap';
+import { LineupCommonRunner, type CommonRunnerEditing } from './LineupCommonRunner';
 import { LineupTeamSelect } from './LineupTeamSelect';
 import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
@@ -33,6 +34,7 @@ interface LineupInlineEditorProps {
   lineupOrder: string[];
   setLineupOrder: React.Dispatch<React.SetStateAction<string[]>>;
   lineupRunnerStats: RunnerStats;
+  commonRunner: CommonRunnerEditing;
   runnerProfiles: Record<string, IndividualRunnerStats>;
   handleSave: () => Promise<void>;
   isSaveDisabled: boolean;
@@ -52,6 +54,7 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
   lineupOrder,
   setLineupOrder,
   lineupRunnerStats,
+  commonRunner,
   runnerProfiles,
   handleSave,
   isSaveDisabled,
@@ -223,6 +226,9 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
           {optimizer.outcome}
           {lineupContent}
         </Div>
+      ) },
+      { label: '공통 주루', content: <LineupCommonRunner {...commonRunner} />, action: (
+        <Button onClick={() => commonRunner.setOverrides({})} disabled={Object.keys(commonRunner.overrides).length === 0}>기준값으로 되돌리기</Button>
       ) },
     ]} />
   );

@@ -20,8 +20,8 @@ export interface TeamOverview {
 export async function loadTeam(id: string): Promise<TeamOverview | null> {
   const ref = await db.getYearlyTeamRef(id);
   if (!ref) return null;
-  const [roster, lineups, runnerStats, league] = await Promise.all([
-    db.getTeamWithPlayers(ref.teamId, ref.year), db.getLineupsByTeam(id), db.getTeamRunnerStats(id),
+  const [roster, lineups, commonRunner, league] = await Promise.all([
+    db.getTeamWithPlayers(ref.teamId, ref.year), db.getLineupsByTeam(id), db.getTeamCommonRunner(id),
     ref.league ? db.getYearlyLeagueById(ref.league.id) : null,
   ]);
   const players = roster.players as NamedYearlyPlayer[];
@@ -31,7 +31,7 @@ export async function loadTeam(id: string): Promise<TeamOverview | null> {
 
   const regulars = pickRegulars(players);
   const draft: LineupDraft = {
-    name: `${ref.name} 라인업`, year: ref.year, yearlyTeamId: id, runnerStats,
+    name: `${ref.name} 라인업`, year: ref.year, yearlyTeamId: id, ...commonRunner,
     playerIds: regulars.map((player) => player.id), players: regulars,
   };
   return { ref, players, lineups, qualifiedPa, draft };

@@ -7,15 +7,16 @@ import type { TeamPanelContext } from '../../features/team/TeamPanels';
 import { TEAM_EDITOR_TOOL, TEAM_TOOLS } from '../../features/team/teamTools';
 import { useNewTeamLineup } from '../../features/team/useNewTeamLineup';
 import type { TeamForm } from '../../features/team/useTeamForm';
+import { DEFAULT_COMMON_RUNNER } from '../../services/commonRunnerStats';
 import type { TeamSheetSaved } from '../../services/db/playerSheetRepository';
 import { isLineupPlayerId } from '../../services/lineupPlayerId';
-import { INITIAL_LINEUP_NAME, INITIAL_RUNNER_STATS, INITIAL_YEAR, useLineupPageModel, type LineupDraft } from '../hooks/useLineupPageModel';
+import { INITIAL_LINEUP_NAME, INITIAL_YEAR, useLineupPageModel, type LineupDraft } from '../hooks/useLineupPageModel';
 import LineupInfoPage from '../lineup/LineupInfoPage';
 import { createPageTool, type PageToolOption } from '../types/pageTools';
 
 const TOOLS = [TEAM_EDITOR_TOOL, ...TEAM_TOOLS];
 const EMPTY_DRAFT: LineupDraft = {
-  name: INITIAL_LINEUP_NAME, year: INITIAL_YEAR, runnerStats: INITIAL_RUNNER_STATS, playerIds: [], players: [],
+  name: INITIAL_LINEUP_NAME, year: INITIAL_YEAR, ...DEFAULT_COMMON_RUNNER, playerIds: [], players: [],
 };
 
 /** 저장하기 전에도 팀 화면과 같은 패널에서 분석해 본다. 저장하면 바꾼 타순도 함께 남긴다. */

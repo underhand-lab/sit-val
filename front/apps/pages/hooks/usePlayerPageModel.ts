@@ -17,16 +17,9 @@ import { YearlyLeague, YearlyPlayer } from '@front/apps/types/Database';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 import { useNavigate } from 'react-router-dom';
 import { openLoginModal } from '@front/apps/services/authModal';
+import { DEFAULT_RUNNER_STATS } from '@front/apps/services/commonRunnerStats';
 
 export const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
-const INITIAL_RUNNER_STATS: RunnerStats = {
-  passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03,
-  s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40,
-  '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30,
-  '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7,
-  '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85,
-  fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3
-};
 
 const INITIAL_YEAR = 2024;
 
@@ -50,7 +43,7 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [yearlyTeamIds, setYearlyTeamIds] = useState<string[]>([]);
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
   const [currentRunnerStats, setCurrentRunnerStats] = useState<IndividualRunnerStats>({});
-  const commonRunnerStats = leagueData?.runnerStats ?? INITIAL_RUNNER_STATS;
+  const commonRunnerStats = leagueData?.runnerStats ?? DEFAULT_RUNNER_STATS;
   const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [playerName, setPlayerName] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);

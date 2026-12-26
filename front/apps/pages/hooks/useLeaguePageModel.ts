@@ -17,9 +17,9 @@ import { createPageTool, identifyInitialTools, type PageToolOption } from '@fron
 import { useLoad } from '@front/apps/features/hierarchy/useLoad';
 import { calculateQualifiedPa, EMPTY_QUALIFYING, isQualifyingValid, toQualifyingInput, toQualifyingRule, type QualifyingInput } from '@front/apps/features/league/qualifying';
 import { openLoginModal } from '@front/apps/services/authModal';
+import { DEFAULT_RUNNER_STATS } from '@front/apps/services/commonRunnerStats';
 
 const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 65, '2B': 23, '3B': 0, hr: 56, bb: 111, so: 89, go: 117, fo: 135, sf: 6, sh: 0, hbp: 0 };
-const INITIAL_RUNNER_STATS: RunnerStats = { passedball: 0.03, s_r1_r2_safe: 0.10, s_r1_r2_out: 0.03, s_r2_r3_safe: 0.004, s_r2_r3_out: 0.001, '1B_r2_home_safe': 0.40, '1B_r2_home_out': 0.05, '1B_r2_r3_safe': 0.55, '1B_r1_r3_safe': 0.30, '1B_r1_r3_out': 0.05, '1B_r1_r2_safe': 0.65, '2B_r1_home_safe': 0.7, '2B_r1_home_out': 0.05, '2B_r1_r3_safe': 0.25, fo_r3_home_safe: 0.85, fo_r3_home_out: 0.05, fo_r3_r3_safe: 0.10, go_r1_r2_out: 0.3, go_b_r1_out: 0.3 };
 
 const INITIAL_YEAR = 2024;
 const loadLeagues = () => db.getLeagues();
@@ -45,7 +45,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
   const [isLoading, setIsLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [leagueBatterStats, setLeagueBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
-  const [leagueRunnerStats, setLeagueRunnerStats] = useState(INITIAL_RUNNER_STATS);
+  const [leagueRunnerStats, setLeagueRunnerStats] = useState(DEFAULT_RUNNER_STATS);
   const [isToolMenuOpen, setIsToolMenuOpen] = useState(false);
   const [selectedYear, setSelectedYear] = useState<number>(INITIAL_YEAR);
   const [leagueIdInput, setLeagueIdInput] = useState('');
@@ -69,7 +69,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
       if (cached) {
         setYearlyLeagueData(cached);
         setLeagueBatterStats(cached.stats);
-        setLeagueRunnerStats(cached.runnerStats || INITIAL_RUNNER_STATS);
+        setLeagueRunnerStats(cached.runnerStats || DEFAULT_RUNNER_STATS);
         setSelectedYear(cached.year);
         setLeagueIdInput(cached.leagueId);
         setNewLeagueName('');
@@ -79,7 +79,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
         setIsLoading(true);
         setYearlyLeagueData(null);
         setLeagueBatterStats(INITIAL_BATTER_STATS);
-        setLeagueRunnerStats(INITIAL_RUNNER_STATS);
+        setLeagueRunnerStats(DEFAULT_RUNNER_STATS);
         setSelectedYear(INITIAL_YEAR);
         setLeagueIdInput('');
         setNewLeagueName('');
@@ -91,7 +91,7 @@ export function useLeaguePageModel(id: string | undefined, initialTools: PageToo
       if (data) {
         setYearlyLeagueData(data);
         setLeagueBatterStats(data.stats);
-        setLeagueRunnerStats(data.runnerStats || INITIAL_RUNNER_STATS);
+        setLeagueRunnerStats(data.runnerStats || DEFAULT_RUNNER_STATS);
         setSelectedYear(data.year);
         setLeagueIdInput(data.leagueId);
         setQualifying(toQualifyingInput(data));

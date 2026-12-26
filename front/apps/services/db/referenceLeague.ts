@@ -24,8 +24,8 @@ function isComparable(stats: ExtendedBatterStats) {
 }
 
 async function loadTeamAverage(yearlyTeamId: string, teamId: string, year: number): Promise<ReferenceLeague | null> {
-  const [{ players }, runnerStats] = await Promise.all([
-    playerRepository.getTeamWithPlayers(teamId, year), lineupRepository.getTeamRunnerStats(yearlyTeamId),
+  const [{ players }, { runnerStats }] = await Promise.all([
+    playerRepository.getTeamWithPlayers(teamId, year), lineupRepository.getTeamCommonRunner(yearlyTeamId),
   ]);
   const stats = sumStats(players);
   if (!isComparable(stats)) return null;
