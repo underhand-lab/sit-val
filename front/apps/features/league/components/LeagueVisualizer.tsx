@@ -2,7 +2,7 @@ import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { RECalculationResult } from '../api/re-league';
-import { WOBAWeights } from '@sit-val/lib/sabermetrics/calc';
+import { WOBAWeights } from '@sit-val-core/lib/sabermetrics/calc';
 import { BasicStats } from '../../../types/BasicStats';
 
 interface LeagueVisualizerProps {

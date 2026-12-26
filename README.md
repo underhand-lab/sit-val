@@ -30,8 +30,8 @@
 ## 📂 프로젝트 구조
 ```text
 front/apps/          # React/Vite 앱과 브라우저 어댑터
-backend/analysis/    # UI 비종속 분석 로직
-@packages/sit-val/   # Markov 계산 엔진과 도메인 타입
+@packages/sit-val-core/ # UI 비종속 계산 엔진과 분석 로직(별도 배포)
+@packages/sit-val/   # 입력·표 컴포넌트와 DB 타입
 @shared/             # 공용 UI와 유틸리티
 public/              # 정적 자원
 ```
@@ -50,10 +50,12 @@ public/              # 정적 자원
 npm run dev
 ```
 
-앱은 브라우저에서 Supabase에 직접 연결하고, 분석 계산은 `backend/analysis` 모듈을 Web Worker에서 실행합니다. 별도 API 서버는 필요하지 않습니다.
+앱은 브라우저에서 Supabase에 직접 연결하고, 분석 계산은 `@packages/sit-val-core` 모듈을 Web Worker에서 실행합니다. 별도 API 서버는 필요하지 않습니다.
 
 ## Deployment
-GitHub Actions를 통해 태그 푸시 시 프론트엔드를 GitHub Pages로 빌드 및 배포합니다. 저장소 secret에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`가 필요합니다.
+GitHub Actions를 통해 `v*` 태그 푸시 시 프론트엔드를 GitHub Pages로 빌드 및 배포합니다. 저장소 secret에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`가 필요합니다.
+
+계산 엔진 패키지는 `sit-val-core-v*` 태그로 따로 릴리스합니다. 자세한 내용은 [sit-val-core README](@packages/sit-val-core/README.md)를 참고하세요.
 
 ---
 © 2026 Underland Lab. All rights reserved.

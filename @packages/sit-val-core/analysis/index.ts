@@ -4,15 +4,15 @@ export { calculateLineupRE } from './calculate-lineup-re';
 export type { LineupCalculationResult } from './calculate-lineup-re';
 export type { LineupGoal, LineupOptimizationResult } from './optimize-lineup';
 
-import * as TransitionEngine from '@sit-val/lib/transition-engine';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import * as TransitionEngine from '../lib/transition-engine';
+import type { RunnerStats } from '../types/RunnerStats';
+import type { IndividualRunnerStats } from '../types/IndividualRunnerStats';
 import { calculateIndividualLineup } from './calculate-individual-lineup';
 import { calculateRE } from './calculate-re';
 import { calculateLineupRE } from './calculate-lineup-re';
 import { optimizeLineup, type LineupGoal } from './optimize-lineup';
-import { selectMatrixCalculator } from '@sit-val/lib/markov/select-matrix-calculator';
-import type { MatrixCalculator } from '@sit-val/lib/markov/matrix-calculator';
+import { selectMatrixCalculator } from '../lib/markov/select-matrix-calculator';
+import type { MatrixCalculator } from '../lib/markov/matrix-calculator';
 
 export type AnalysisInput =
   | { type: 'calculate-re'; batterAbility: Record<string, number>; runnerAbility: RunnerStats }

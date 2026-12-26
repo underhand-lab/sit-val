@@ -1,9 +1,9 @@
 import { createTransientSystem, solveExpectedRewards, solveExpectedVisits, getVariance }
-    from "@sit-val/lib/markov/markov-mrp";
-import { matrixBuilder, StateManager } from "@sit-val/lib/matrix-builder";
-import { ActionType, ITransitionEngine } from "@sit-val/lib/transition-engine/types";
-import { RunnerStats } from "@sit-val/types/RunnerStats";
-import type { MatrixCalculator } from "@sit-val/lib/markov/matrix-calculator";
+    from "../lib/markov/markov-mrp";
+import { matrixBuilder, StateManager } from "../lib/matrix-builder";
+import { ActionType, ITransitionEngine } from "../lib/transition-engine/types";
+import { RunnerStats } from "../types/RunnerStats";
+import type { MatrixCalculator } from "../lib/markov/matrix-calculator";
 
 const stateManager: StateManager = {
     getIndex(b_idx: number, out: number, b3: number, b2: number, b1: number): number {

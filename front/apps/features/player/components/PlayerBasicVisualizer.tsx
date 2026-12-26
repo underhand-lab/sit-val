@@ -1,7 +1,7 @@
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
-import { BatterStatsData } from '@sit-val/types/BatterStats';
+import { BatterStatsData } from '@sit-val-core/types/BatterStats';
 import { calculateBasicStats } from '../../../common/api/baseball';
 import type { BasicStats } from '@sit-val/types/BasicStats';
 

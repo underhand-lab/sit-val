@@ -1,4 +1,4 @@
-import type { AnalysisInput, AnalysisRequest, AnalysisResponse } from '../../../backend/analysis';
+import type { AnalysisInput, AnalysisRequest, AnalysisResponse } from '@sit-val-core/analysis';
 
 let worker: Worker | null = null;
 let nextId = 0;

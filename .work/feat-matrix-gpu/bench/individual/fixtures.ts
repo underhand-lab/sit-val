@@ -1,4 +1,4 @@
-import type { RunnerStats } from '../../../../@packages/sit-val/types/RunnerStats';
+import type { RunnerStats } from '../../../../@packages/sit-val-core/types/RunnerStats';
 
 export const common: RunnerStats = {
     passedball: .03, s_r1_r2_safe: .1, s_r1_r2_out: .03, s_r2_r3_safe: .004, s_r2_r3_out: .001,

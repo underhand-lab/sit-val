@@ -1,6 +1,6 @@
 import React, { useState, useImperativeHandle, forwardRef, useEffect, ChangeEvent } from 'react';
 import { InputNumber } from '@shared/bridges/UIBridge';
-import { RunnerStats } from '../types/RunnerStats';
+import { RunnerStats } from '@sit-val-core/types/RunnerStats';
 
 export interface RunnerInputHandle {
   getAbility: () => RunnerStats;

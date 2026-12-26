@@ -2,8 +2,8 @@ import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { Div, vars, H3 } from '@shared/bridges/UIBridge';
 import React from 'react';
 import { RECalculationResult } from '../../league/api/re-league';
-import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '@sit-val/lib/sabermetrics/calc';
-import { BatterStatsData, BatterStats } from '@sit-val/types/BatterStats';
+import { calculateCustomWOBA, calculateCustomWRAAPlus, type WOBAWeights } from '@sit-val-core/lib/sabermetrics/calc';
+import { BatterStatsData, BatterStats } from '@sit-val-core/types/BatterStats';
 
 interface PlayerPersonalVisualizerProps {
   data: [RECalculationResult, WOBAWeights, number, number, number] | null;

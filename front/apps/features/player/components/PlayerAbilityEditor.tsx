@@ -2,9 +2,9 @@ import { RunnerAbilityInput } from '../../visualizer/components/RunnerAbilityInp
 import { type ReactNode } from 'react';
 import { AbilityEditorTabs } from '../../visualizer/components/AbilityEditorTabs';
 import BatterInput from '@sit-val/components/BatterInput';
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
+import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
 
 
 interface PlayerAbilityEditorProps {

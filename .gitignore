@@ -4,3 +4,5 @@ node_modules
 .working.md
 
 dist/*
+@packages/sit-val-core/dist
+*.tgz

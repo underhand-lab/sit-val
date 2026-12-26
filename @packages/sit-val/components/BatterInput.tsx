@@ -2,7 +2,8 @@ import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import React, { useState, useImperativeHandle, forwardRef, useEffect, ChangeEvent, useMemo } from 'react';
 import { InputNumber } from '@shared/bridges/UIBridge';
 
-import { BatterStatsData, BatterStats } from '../types/BatterStats';
+import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
+import { BatterStatsData, BatterStats } from '@sit-val-core/types/BatterStats';
 
 export interface BatterInputHandle {
   setData: (newData: BatterStatsData) => void;
@@ -50,19 +51,7 @@ const BatterInput = forwardRef<BatterInputHandle, BatterInputProps>(({ onDataCha
   useImperativeHandle(ref, (): BatterInputHandle => ({
     setData: (newData) => setStats(newData),
     getAbilityRaw: () => statsInstance,
-    getAbility: () => {
-      const validPa = Math.max(1, statsInstance.pa);
-      return {
-        '1B': (statsInstance['1B'] || 0) / validPa,
-        '2B': (statsInstance['2B'] || 0) / validPa,
-        '3B': (statsInstance['3B'] || 0) / validPa,
-        hr: (statsInstance.hr || 0) / validPa,
-        bb: (statsInstance.bb || 0) / validPa,
-        so: (statsInstance.so || 0) / validPa,
-        go: (statsInstance.go || 0) / validPa,
-        fo: (statsInstance.fo || 0) / validPa,
-      };
-    }
+    getAbility: () => calculateBatterAbility(statsInstance),
   }));
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {

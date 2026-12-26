@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AnalysisInput } from '../../../../backend/analysis';
+import type { AnalysisInput } from '@sit-val-core/analysis';
 import { requestAnalysis } from '../../services/analysisWorkerClient';
 
 interface Settled<I, T> { input: I; result?: T; error?: string }

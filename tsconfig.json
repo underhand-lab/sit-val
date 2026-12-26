@@ -21,6 +21,7 @@
     "paths": {
       "@mediapipe/tasks-vision": ["./node_modules/@mediapipe/tasks-vision"],
       "@packages/*": ["./@packages/*"],
+      "@sit-val-core/*": ["./@packages/sit-val-core/*"],
       "@sit-val/*": ["./@packages/sit-val/*"],
       "@front/apps/*": ["./front/apps/*"],
       "@shared/*": ["./@shared/*"]
@@ -30,7 +31,6 @@
     "src/**/*",
     "@packages/**/*",
     "front/apps/**/*",
-    "backend/**/*",
     "@shared/**/*",
   ]
 }

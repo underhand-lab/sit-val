@@ -2,15 +2,15 @@ import { recordAnalysisEdit } from '../../services/recentAnalysisEdits';
 import { TableScrollFade } from '@sit-val/components/TableScrollFade';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Div } from '@shared/bridges/UIBridge';
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
-import type { RunnerStats } from '@sit-val/types/RunnerStats';
-import type { IndividualRunnerStats } from '@sit-val/types/IndividualRunnerStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
+import type { RunnerStats } from '@sit-val-core/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 import { PlayerAbilityEditor } from '../../features/player/components/PlayerAbilityEditor';
 import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { SearchSelect } from '../../features/search/SearchSelect';
 import { db } from '../../services/db';
 import type { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
-import { BatterStats } from '@sit-val/types/BatterStats';
+import { BatterStats } from '@sit-val-core/types/BatterStats';
 
 export interface LineupPlayerAbilityEditorProps {
   currentLineupPlayers: LineupPlayerDisplay[];

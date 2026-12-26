@@ -1,2 +1,2 @@
-export { calculateLineupRE } from '../../../../../backend/analysis/calculate-lineup-re';
-export type { LineupCalculationResult } from '../../../../../backend/analysis/calculate-lineup-re';
+export { calculateLineupRE } from '@sit-val-core/analysis/calculate-lineup-re';
+export type { LineupCalculationResult } from '@sit-val-core/analysis/calculate-lineup-re';

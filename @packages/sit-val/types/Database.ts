@@ -1,6 +1,6 @@
-import { BatterStatsData } from './BatterStats';
-import { RunnerStats } from './RunnerStats';
-import type { IndividualRunnerStats } from './IndividualRunnerStats';
+import { BatterStatsData } from '@sit-val-core/types/BatterStats';
+import { RunnerStats } from '@sit-val-core/types/RunnerStats';
+import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
 
 export interface ExtendedBatterStats extends BatterStatsData {
   r: number;

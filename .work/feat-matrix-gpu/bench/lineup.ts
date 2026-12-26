@@ -1,7 +1,7 @@
-import { calculateLineupRE } from '../../../backend/analysis/calculate-lineup-re';
-import { CpuMatrixCalculator } from '../../../@packages/sit-val/lib/markov/cpu-matrix-calculator';
-import { ParallelGpuMatrixCalculator } from '../../../@packages/sit-val/lib/markov/parallel-gpu-matrix-calculator';
-import { calculateBatterAbility } from '../../../front/apps/common/api/stats';
+import { calculateLineupRE } from '../../../@packages/sit-val-core/analysis/calculate-lineup-re';
+import { CpuMatrixCalculator } from '../../../@packages/sit-val-core/lib/markov/cpu-matrix-calculator';
+import { ParallelGpuMatrixCalculator } from '../../../@packages/sit-val-core/lib/markov/parallel-gpu-matrix-calculator';
+import { calculateBatterAbility } from '../../../@packages/sit-val-core/lib/batter-ability';
 
 const batter = calculateBatterAbility({'1B':65,'2B':23,'3B':0,hr:56,bb:111,so:89,go:117,fo:135,sf:6,sh:0,hbp:0});
 const lineup = Array.from({length:9}, () => batter);

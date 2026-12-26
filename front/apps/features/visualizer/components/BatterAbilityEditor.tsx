@@ -1,6 +1,6 @@
 import React from 'react';
 import BatterInput from '@sit-val/components/BatterInput';
-import type { BatterStatsData } from '@sit-val/types/BatterStats';
+import type { BatterStatsData } from '@sit-val-core/types/BatterStats';
 import { Button, Div } from '@shared/bridges/UIBridge';
 
 interface BatterAbilityEditorProps {

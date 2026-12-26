@@ -1,0 +1,24 @@
+{
+  "name": "@underhand-lab/sit-val-core",
+  "version": "0.1.0",
+  "description": "흡수 마르코프 연쇄 기반 야구 기대 득점 계산 엔진",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/underhand-lab/sit-val.git",
+    "directory": "@packages/sit-val-core"
+  },
+  "type": "module",
+  "files": ["dist", "README.md"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./webgpu": { "types": "./dist/webgpu.d.ts", "import": "./dist/webgpu.js" }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "test": "node --test test/regression.test.mjs"
+  },
+  "dependencies": {
+    "mathjs": "15.2.0"
+  }
+}
