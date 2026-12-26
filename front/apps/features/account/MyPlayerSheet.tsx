@@ -7,13 +7,12 @@ import { parsePlayerSheet, PLAYER_TEMPLATE } from '../sheet/playerSheet';
 import { describeSaved, downloadCsv, SheetUpload } from '../sheet/SheetUpload';
 
 interface Props {
-  heading: ReactNode;
   createButton: ReactNode;
   onSaved: () => void;
 }
 
 /** 팀 없이 선수 기록만 파일로 등록한다. */
-export function MyPlayerSheet({ heading, createButton, onSaved }: Props) {
+export function MyPlayerSheet({ createButton, onSaved }: Props) {
   const [isPrivate, setIsPrivate] = useState(false);
 
   const upload = async (rows: string[][]) => {
@@ -27,7 +26,7 @@ export function MyPlayerSheet({ heading, createButton, onSaved }: Props) {
   };
 
   return (
-    <SheetUpload heading={heading} onUpload={upload} options={<>
+    <SheetUpload onUpload={upload} options={<>
       <FormRow label="새 선수 공개 범위">
         <VisibilitySelect isPrivate={isPrivate} onChange={setIsPrivate} />
       </FormRow>

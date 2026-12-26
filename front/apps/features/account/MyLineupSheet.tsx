@@ -7,7 +7,6 @@ import { LINEUP_TEMPLATE, parsePlayerSheet } from '../sheet/playerSheet';
 import { describeSaved, downloadCsv, SheetUpload } from '../sheet/SheetUpload';
 
 interface Props {
-  heading: ReactNode;
   createButton: ReactNode;
   onSaved: () => void;
 }
@@ -19,7 +18,7 @@ const loadMyTeams = async () => {
 };
 
 /** 고른 내 팀에 파일의 선수와 타순으로 새 라인업을 만든다. */
-export function MyLineupSheet({ heading, createButton, onSaved }: Props) {
+export function MyLineupSheet({ createButton, onSaved }: Props) {
   const [teamId, setTeamId] = useState('');
   const { data: teams, error } = useLoad('my-teams', loadMyTeams);
 
@@ -46,7 +45,7 @@ export function MyLineupSheet({ heading, createButton, onSaved }: Props) {
   const teamOptions = [{ value: '', label: '팀 선택' }, ...(teams ?? []).map(({ id, name, year }) => ({ value: id, label: `${name} ${year}` }))];
 
   return (
-    <SheetUpload heading={heading} onUpload={upload} options={<>
+    <SheetUpload onUpload={upload} options={<>
       <FormRow label="추가할 팀">
         <Select aria-label="라인업을 추가할 팀" options={teamOptions} value={teamId} onChange={(event) => setTeamId(event.target.value)} />
       </FormRow>

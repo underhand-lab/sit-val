@@ -46,19 +46,16 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
     setRevision((previous) => previous + 1);
   };
 
-  const heading = <strong style={{ fontSize: '15px' }}>내 {label}{limit ? ` ${used}/${limit}` : ''}</strong>;
-  const createButton = <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>새 {label}</Button>;
+  const createButton = <>
+    <Button onClick={() => navigate(`/${kind}`)} style={{ margin: 0 }}>+ {label}</Button>
+    {limit ? <span aria-label={`등록한 ${label} 수`}>{used}/{limit}</span> : null}
+  </>;
 
   return (
     <Div style={{ display: 'grid', gap: '10px' }}>
-      {kind === 'player' ? <MyPlayerSheet heading={heading} createButton={createButton} onSaved={refresh} />
-        : kind === 'lineup' ? <MyLineupSheet heading={heading} createButton={createButton} onSaved={refresh} />
-        : (
-          <Div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-            {heading}
-            {createButton}
-          </Div>
-        )}
+      {kind === 'player' ? <MyPlayerSheet createButton={createButton} onSaved={refresh} />
+        : kind === 'lineup' ? <MyLineupSheet createButton={createButton} onSaved={refresh} />
+        : <Div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>{createButton}</Div>}
       {error ? <StatusMessage title={`${label} 목록을 불러오지 못했습니다.`} description={error} tone="error" />
         : !data ? <StatusMessage title="불러오는 중..." isDelayed />
         : data.total === 0 ? <StatusMessage title={`아직 만든 ${subject} 없습니다.`} />

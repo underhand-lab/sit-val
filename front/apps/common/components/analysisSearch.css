@@ -181,18 +181,18 @@
 
 /* 포커스는 운영체제마다 다른 기본 윤곽선 대신 굵기가 같은 테두리의 색으로 표시한다.
    투명한 윤곽선은 고대비 모드에서만 보인다. */
-:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(input, button, a) {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel, .recent-views) :is(input, button, a) {
   outline: 2px solid transparent;
   outline-offset: -2px;
 }
 
-:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(button, a) {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel, .recent-views) :is(button, a) {
   border: 1px solid transparent;
   border-radius: 8px;
   box-shadow: none;
 }
 
-:is(.analysis-search, .search-popup, .search-select, .search-select-panel) :is(input:focus, button:focus-visible, a:focus-visible) {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel, .recent-views) :is(input:focus, button:focus-visible, a:focus-visible) {
   border-color: var(--panel-primary);
 }
 
@@ -266,7 +266,7 @@
   height: var(--search-row-height);
 }
 
-:is(.analysis-search, .search-popup, .search-select, .search-select-panel) .analysis-search-result {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel, .recent-views) .analysis-search-result {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -280,7 +280,7 @@
   text-align: start;
 }
 
-:is(.analysis-search, .search-popup, .search-select, .search-select-panel) .analysis-search-result:not(:focus-visible) {
+:is(.analysis-search, .search-popup, .search-select, .search-select-panel, .recent-views) .analysis-search-result:not(:focus-visible) {
   border-radius: 0;
   border-bottom-color: var(--panel-surface);
 }

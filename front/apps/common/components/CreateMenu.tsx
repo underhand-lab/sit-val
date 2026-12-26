@@ -26,7 +26,7 @@ function CreateList({ id, opener, onClose }: { id: string; opener: HTMLElement |
   useDismiss(rootRef, opener, onClose);
   return (
     <div ref={rootRef} id={id} className="navigation-create-list">
-      {CREATE_OPTIONS.map(({ label, to }) => <Link key={to} to={to} onClick={onClose}>{label}</Link>)}
+      {CREATE_OPTIONS.map(({ name, to }) => <Link key={to} to={to} onClick={onClose}>새 {name}</Link>)}
     </div>
   );
 }
