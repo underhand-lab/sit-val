@@ -3,7 +3,7 @@ import { pendingEditTarget, savePendingEdit, takePendingEdit } from '../../servi
 import { buildPlayerVizData, type PlayerVizData } from '../../features/player/playerVizData';
 import { BatterStats, BatterStatsData } from '@sit-val-core/types/BatterStats';
 import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
-import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { checkRunnerProfile, resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
 import { RunnerStats } from '@sit-val-core/types/RunnerStats';
 import type { ResolveConnection } from '../../features/connect/ConnectPicker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,7 +17,7 @@ import { YearlyLeague, YearlyPlayer } from '@front/apps/types/Database';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 import { useNavigate } from 'react-router-dom';
 import { openLoginModal } from '@front/apps/services/authModal';
-import { DEFAULT_RUNNER_STATS } from '@front/apps/services/commonRunnerStats';
+import { resolveCommonRunner } from '@front/apps/services/commonRunnerStats';
 
 export const INITIAL_BATTER_STATS: BatterStatsData = { '1B': 0, '2B': 0, '3B': 0, hr: 0, bb: 0, so: 0, go: 0, fo: 0, sf: 0, sh: 0, hbp: 0 };
 
@@ -43,7 +43,11 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
   const [yearlyTeamIds, setYearlyTeamIds] = useState<string[]>([]);
   const [currentBatterStats, setCurrentBatterStats] = useState<BatterStatsData>(INITIAL_BATTER_STATS);
   const [currentRunnerStats, setCurrentRunnerStats] = useState<IndividualRunnerStats>({});
-  const commonRunnerStats = leagueData?.runnerStats ?? DEFAULT_RUNNER_STATS;
+  const commonRunnerStats = useMemo(() => resolveCommonRunner({ league: { ...leagueData?.runnerStats } }).runnerStats, [leagueData]);
+  const { error: runnerStatsError } = useMemo(
+    () => checkRunnerProfile(playerYearlyStats, currentRunnerStats, commonRunnerStats),
+    [commonRunnerStats, currentRunnerStats, playerYearlyStats],
+  );
   const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [playerName, setPlayerName] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
@@ -231,7 +235,8 @@ export function usePlayerPageModel(id: string | undefined, fromId: string | null
     setActiveTools,
     addTool,
     vizData,
-    analysisError,
+    analysisError: runnerStatsError || analysisError,
+    runnerStatsError,
     isAnalysisLoading,
     handleSave,
     isMetaValid: (playerName || '').trim() !== '' && !isNaN(selectedYear) && selectedYear > 0,

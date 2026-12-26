@@ -38,6 +38,7 @@ const PlayerPage: React.FC = () => {
         currentRunnerStats={model.currentRunnerStats}
         setCurrentRunnerStats={model.setCurrentRunnerStats}
         commonRunnerStats={model.commonRunnerStats}
+        runnerStatsError={model.runnerStatsError}
         yearlyLeagueId={model.yearlyLeagueId}
         setYearlyLeagueId={model.setYearlyLeagueId}
         yearlyTeamIds={model.yearlyTeamIds}

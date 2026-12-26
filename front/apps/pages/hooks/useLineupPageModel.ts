@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { createPageTool, identifyInitialTools, type PageToolOption } from '@front/apps/pages/types/pageTools';
 
 import type { IndividualRunnerStats } from '@sit-val-core/types/IndividualRunnerStats';
-import { resolvePlayerRunnerStats } from '../../features/player/playerRunnerProfiles';
+import { checkRunnerProfile } from '../../features/player/playerRunnerProfiles';
 
 export interface LineupPlayerDisplay extends YearlyPlayer {
   name: string;
@@ -216,11 +216,16 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     return { abilities, teamStats };
   }, [currentLineupPlayers, normalizedLineupOrder]);
 
+  const runnerProfileError = useMemo(() => currentLineupPlayers.flatMap((player, index) => {
+    const { error } = checkRunnerProfile(player, runnerProfiles[player.id], lineupRunnerStats);
+    return error ? [`${index + 1}번 ${player.name}: ${error}`] : [];
+  })[0] ?? '', [currentLineupPlayers, lineupRunnerStats, runnerProfiles]);
+
   const analysisInput = useMemo(() => {
     if (!lineupInputs) return null;
     const individualRunnerStats = normalizedLineupOrder.map(playerId => {
       const player = currentLineupPlayers.find(candidate => candidate.id === playerId);
-      return runnerProfiles[playerId] ?? (player && resolvePlayerRunnerStats(player)) ?? null;
+      return checkRunnerProfile(player, runnerProfiles[playerId], lineupRunnerStats).applied;
     });
     return {
       teamStats: lineupInputs.teamStats,
@@ -281,7 +286,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     activeTools,
     setActiveTools,
     vizData,
-    analysisError: runnerOverrideError || analysisError,
+    analysisError: runnerOverrideError || runnerProfileError || analysisError,
     isAnalysisLoading,
     availablePlayers,
     setAvailablePlayers,
