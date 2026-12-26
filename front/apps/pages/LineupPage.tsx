@@ -39,6 +39,7 @@ const NewLineupPage: React.FC = () => {
 		<LineupInfoPage
 			id={pageId}
 			yearlyTeamId={model.yearlyTeamId}
+			onSelectTeam={id ? undefined : model.selectTeam}
 			lineupName={model.lineupName}
 			setLineupName={model.setLineupName}
 			selectedYear={model.selectedYear}

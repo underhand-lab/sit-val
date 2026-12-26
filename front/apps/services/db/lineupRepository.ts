@@ -134,27 +134,17 @@ const resolveTeamSeasonId = async (lineup: Omit<YearlyLineup, 'creatorId'>, exis
 
   const firstPlayerId = lineup.playerIds.find(isLineupPlayerId);
   if (firstPlayerId) {
-    const { data: joinRow, error } = await supabase
+    const { data: joinRows, error } = await supabase
       .from('player_team_seasons')
       .select('team_season_id')
       .eq('player_season_id', firstPlayerId)
-      .maybeSingle();
+      .limit(2);
     if (error) throw error;
-    if (joinRow?.team_season_id) return joinRow.team_season_id;
+    // 소속팀이 여럿이면 어느 팀의 라인업인지 알 수 없다.
+    if (joinRows?.length === 1) return joinRows[0].team_season_id;
   }
 
-  const { data: fallbackTeamSeason, error } = await supabase
-    .from('team_seasons')
-    .select('id')
-    .eq('year', lineup.year)
-    .order('id', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (!fallbackTeamSeason?.id) {
-    throw new Error('해당 연도에 사용할 team season을 찾을 수 없습니다.');
-  }
-  return fallbackTeamSeason.id;
+  throw new Error('라인업을 저장할 팀을 정할 수 없습니다. 라인업 정보 편집의 기본 정보에서 팀을 선택해주세요.');
 };
 
 export const lineupRepository = {

@@ -4,10 +4,12 @@ import { Button, Div, InputNumber, vars } from '@shared/bridges/UIBridge';
 import { SearchSelect } from '../../features/search/SearchSelect';
 import { EditorTabs } from '../../features/visualizer/components/AbilityEditorTabs';
 import { db } from '../../services/db';
+import type { YearlyTeamRef } from '../../services/db/hierarchyRepository';
 import { getPlayerAffiliations } from '../../services/playerAffiliation';
 import { FormRow } from '../../common/components/FormRow';
 import { ListItemCard } from '../../common/components/ListItemCard';
 import { swapItems, useDragSwap } from './useDragSwap';
+import { LineupTeamSelect } from './LineupTeamSelect';
 import { useLineupOrderOptimizer } from './useLineupOrderOptimizer';
 import { LineupPlayerDisplay } from '../hooks/useLineupPageModel';
 import { BatterStatsData } from '@sit-val-core/types/BatterStats';
@@ -17,6 +19,9 @@ import { ExtendedBatterStats, Player, YearlyPlayer } from '@packages/sit-val/typ
 
 
 interface LineupInlineEditorProps {
+  yearlyTeamId?: string;
+  /** 있으면 저장할 팀을 고를 수 있다. */
+  onSelectTeam?: (team: YearlyTeamRef) => void;
   lineupName: string;
   setLineupName: (val: string) => void;
   selectedYear: number;
@@ -34,6 +39,8 @@ interface LineupInlineEditorProps {
 }
 
 export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
+  yearlyTeamId,
+  onSelectTeam,
   lineupName,
   setLineupName,
   selectedYear,
@@ -134,6 +141,9 @@ export const LineupInlineEditor: React.FC<LineupInlineEditorProps> = ({
       <FormRow label="라인업 이름">
         <InputNumber type="text" value={lineupName} onChange={(e) => setLineupName(e.target.value)} />
       </FormRow>
+      {onSelectTeam && <FormRow label="팀">
+        <LineupTeamSelect value={yearlyTeamId ?? ''} onSelect={onSelectTeam} />
+      </FormRow>}
       <FormRow label="연도">
         <InputNumber value={selectedYear} onChange={(e) => setSelectedYear(parseInt(e.target.value))} />
       </FormRow>

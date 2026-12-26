@@ -4,7 +4,7 @@ import { createPlaceholderPlayerId, isLineupPlayerId } from '../../services/line
 import { BatterStats } from '@sit-val-core/types/BatterStats';
 import { YearlyPlayer } from '@packages/sit-val/types/Database';
 import { RunnerStats } from '@sit-val-core/types/RunnerStats';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calculateBasicStats } from '@front/apps/common/api/baseball';
 import { calculateBatterAbility } from '@sit-val-core/lib/batter-ability';
 import { useAnalysis } from './useAnalysis';
@@ -39,6 +39,7 @@ interface PendingLineupEdit {
   lineupRunnerStats: RunnerStats;
   lineupName: string;
   selectedYear: number;
+  yearlyTeamId?: string;
 }
 
 export const INITIAL_RUNNER_STATS: RunnerStats = {
@@ -84,6 +85,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   const [lineupName, setLineupName] = useState(INITIAL_LINEUP_NAME);
   const [selectedYear, setSelectedYear] = useState(INITIAL_YEAR);
   const [yearlyTeamId, setYearlyTeamId] = useState<string>();
+  const teamRequest = useRef(0);
   const [isEditMode, setIsEditMode] = useState(false);
   const [lineupRunnerStats, setLineupRunnerStats] = useState<RunnerStats>(INITIAL_RUNNER_STATS);
   const [runnerProfiles, setRunnerProfiles] = useState<Record<string, IndividualRunnerStats>>({});
@@ -91,6 +93,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
 
   useEffect(() => {
     let active = true;
+    teamRequest.current += 1;
     const fetchData = async () => {
       const targetId = draft ? null : id === 'new' ? fromId : id;
       if (!id) return;
@@ -139,6 +142,7 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
         setLineupRunnerStats(pendingData.lineupRunnerStats);
         setLineupName(pendingData.lineupName);
         setSelectedYear(pendingData.selectedYear);
+        if (pendingData.yearlyTeamId) setYearlyTeamId(pendingData.yearlyTeamId);
       }
       setIsLoading(false);
     };
@@ -147,6 +151,22 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
     fetchData();
     return () => { active = false; };
   }, [draft, fromId, id, revision]);
+
+  /** 저장하지 않은 라인업의 팀을 정하고 그 팀의 주루값과 연도를 쓴다. */
+  const selectTeam = useCallback(async (team: { id: string; year: number }) => {
+    const request = ++teamRequest.current;
+    setYearlyTeamId(team.id);
+    try {
+      const runnerStats = await db.getTeamRunnerStats(team.id);
+      if (request !== teamRequest.current) return;
+      setLineupRunnerStats(runnerStats);
+      setSelectedYear(team.year);
+    } catch (error) {
+      if (request !== teamRequest.current) return;
+      setYearlyTeamId(undefined);
+      alert(error instanceof Error ? error.message : '팀의 주루값을 불러오지 못했습니다.');
+    }
+  }, []);
 
   const syncedLineupPlayers = useMemo(() => {
     if (isLoading) return [];
@@ -215,9 +235,9 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
   }, []);
 
   const keepPendingEdit = useCallback(() => {
-    const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear };
+    const pendingData: PendingLineupEdit = { lineupOrder, lineupRunnerStats, lineupName, selectedYear, yearlyTeamId };
     savePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId), pendingData);
-  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
+  }, [fromId, id, lineupName, lineupOrder, lineupRunnerStats, selectedYear, yearlyTeamId]);
   const dropPendingEdit = useCallback(() => { takePendingEdit('pending_lineup_edit', pendingEditTarget(id, fromId)); }, [fromId, id]);
 
   /** changes는 저장할 때만 바꿀 값이다. */
@@ -237,18 +257,19 @@ export function useLineupPageModel(id: string | undefined, fromId: string | null
       year: selectedYear,
       playerIds: lineupOrder,
       runnerStats: lineupRunnerStats,
-      yearlyTeamId: draft?.yearlyTeamId,
+      yearlyTeamId: draft?.yearlyTeamId ?? yearlyTeamId,
       ...changes,
     });
 
     dropPendingEdit();
     recordAnalysisEdit('/lineup', result.id);
     return result.id;
-  }, [draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, lineupRunnerStats, selectedYear]);
+  }, [draft, dropPendingEdit, id, keepPendingEdit, lineupName, lineupOrder, lineupRunnerStats, selectedYear, yearlyTeamId]);
 
   return {
     isLoading,
     yearlyTeamId,
+    selectTeam,
     activeTools,
     setActiveTools,
     vizData,
