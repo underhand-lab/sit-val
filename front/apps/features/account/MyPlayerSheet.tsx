@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@shared/bridges/UIBridge';
+import { FormRow } from '../../common/components/FormRow';
 import { VisibilitySelect } from '../../common/components/VisibilitySelect';
 import { db } from '../../services/db';
 import { parsePlayerSheet, PLAYER_TEMPLATE } from '../sheet/playerSheet';
@@ -26,12 +27,12 @@ export function MyPlayerSheet({ heading, createButton, onSaved }: Props) {
   };
 
   return (
-    <SheetUpload heading={heading} onUpload={upload}>
-      <Button onClick={() => downloadCsv(PLAYER_TEMPLATE, '선수 양식.csv')} style={{ margin: 0 }}>양식 받기</Button>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
-        추가할 선수
+    <SheetUpload heading={heading} onUpload={upload} options={<>
+      <FormRow label="새 선수 공개 범위">
         <VisibilitySelect isPrivate={isPrivate} onChange={setIsPrivate} />
-      </label>
+      </FormRow>
+      <Button onClick={() => downloadCsv(PLAYER_TEMPLATE, '선수 양식.csv')} style={{ margin: 0, justifySelf: 'start' }}>양식 받기</Button>
+    </>}>
       {createButton}
     </SheetUpload>
   );

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Select } from '@shared/bridges/UIBridge';
+import { FormRow } from '../../common/components/FormRow';
 import { db } from '../../services/db';
 import { useLoad } from '../hierarchy/useLoad';
 import { LINEUP_TEMPLATE, parsePlayerSheet } from '../sheet/playerSheet';
@@ -42,15 +43,15 @@ export function MyLineupSheet({ heading, createButton, onSaved }: Props) {
     onSaved();
   };
 
-  const options = [{ value: '', label: '팀 선택' }, ...(teams ?? []).map(({ id, name, year }) => ({ value: id, label: `${name} ${year}` }))];
+  const teamOptions = [{ value: '', label: '팀 선택' }, ...(teams ?? []).map(({ id, name, year }) => ({ value: id, label: `${name} ${year}` }))];
 
   return (
-    <SheetUpload heading={heading} onUpload={upload}>
-      <Button onClick={() => downloadCsv(LINEUP_TEMPLATE, '라인업 양식.csv')} style={{ margin: 0 }}>양식 받기</Button>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}>
-        추가할 팀
-        <Select aria-label="라인업을 추가할 팀" options={options} value={teamId} onChange={(event) => setTeamId(event.target.value)} />
-      </label>
+    <SheetUpload heading={heading} onUpload={upload} options={<>
+      <FormRow label="추가할 팀">
+        <Select aria-label="라인업을 추가할 팀" options={teamOptions} value={teamId} onChange={(event) => setTeamId(event.target.value)} />
+      </FormRow>
+      <Button onClick={() => downloadCsv(LINEUP_TEMPLATE, '라인업 양식.csv')} style={{ margin: 0, justifySelf: 'start' }}>양식 받기</Button>
+    </>}>
       {createButton}
     </SheetUpload>
   );

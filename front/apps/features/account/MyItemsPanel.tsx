@@ -7,6 +7,7 @@ import { MY_ITEMS_PAGE_SIZE, type MyItem, type MyItemKind } from '../../services
 import { Pagination } from '../hierarchy/Pagination';
 import { useLoad } from '../hierarchy/useLoad';
 import { MyItemActions } from './MyItemActions';
+import { MyItemVisibility } from './MyItemVisibility';
 import { MyLineupSheet } from './MyLineupSheet';
 import { MyPlayerSheet } from './MyPlayerSheet';
 
@@ -68,6 +69,9 @@ export function MyItemsPanel({ kind }: { kind: MyItemKind }) {
             <Div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <InputCheckbox aria-label={`${item.name} 선택`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} />
               <MyItemLink kind={kind} item={item} />
+              {(kind === 'player' || kind === 'team') && (
+                <MyItemVisibility kind={kind} item={item} onChanged={() => setRevision((previous) => previous + 1)} />
+              )}
             </Div>
           ))}
           <Pagination page={page} pageCount={Math.ceil(data.total / MY_ITEMS_PAGE_SIZE)} onChange={setPage} />
@@ -84,7 +88,7 @@ function MyItemLink({ kind, item }: { kind: MyItemKind; item: MyItem }) {
       textDecoration: 'none', color: 'inherit',
     }}>
       <span>{item.name}</span>
-      <span style={{ opacity: 0.6, fontSize: '12px', whiteSpace: 'nowrap' }}>{[item.isPrivate && '비공개', item.year, item.leagueName].filter(Boolean).join(' ')}</span>
+      <span style={{ opacity: 0.6, fontSize: '12px', whiteSpace: 'nowrap' }}>{[item.isPrivate && kind !== 'player' && kind !== 'team' && '비공개', item.year, item.leagueName].filter(Boolean).join(' ')}</span>
     </Link>
   );
 }
