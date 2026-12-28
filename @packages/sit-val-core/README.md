@@ -104,11 +104,6 @@ npm test      # 빌드 결과가 test/baseline.json과 같은 값을 내는지 �
 ## 릴리스
 
 1. `package.json`의 `version`을 올리고 커밋한다. 계산 결과가 달라지는 변경이면 `test/baseline.json`도 함께 갱신한다.
-2. 같은 버전으로 `sit-val-core-v<버전>` 태그를 push한다.
+2. `main`에 병합한다. `sit-val-core-v<버전>` 태그는 직접 만들지 않는다.
 
-```sh
-git tag sit-val-core-v0.1.0
-git push origin sit-val-core-v0.1.0
-```
-
-`release-sit-val-core.yml` 액션이 버전 일치, 빌드, 회귀 테스트를 확인하고 tgz를 GitHub Release에 올린다. 앱 배포 태그(`v*`)와는 서로 영향을 주지 않는다.
+`release-sit-val-core.yml` 액션은 해당 태그가 없을 때만 빌드와 회귀 테스트를 확인하고, 태그를 만들며 tgz를 GitHub Release에 올린다. 앱 릴리스(`v<버전>`)와는 서로 영향을 주지 않는다.

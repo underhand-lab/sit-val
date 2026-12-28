@@ -53,9 +53,9 @@ npm run dev
 앱은 브라우저에서 Supabase에 직접 연결하고, 분석 계산은 `@packages/sit-val-core` 모듈을 Web Worker에서 실행합니다. 별도 API 서버는 필요하지 않습니다.
 
 ## Deployment
-GitHub Actions를 통해 `v*` 태그 푸시 시 프론트엔드를 GitHub Pages로 빌드 및 배포합니다. 저장소 secret에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`가 필요합니다.
+`main`에 push할 때 `package.json` 버전의 `v<버전>` 태그가 없으면, GitHub Actions가 프론트엔드를 GitHub Pages로 빌드 및 배포한 뒤 태그와 Release를 만듭니다. 태그는 직접 만들지 않습니다. 저장소 secret에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`가 필요합니다.
 
-계산 엔진 패키지는 `sit-val-core-v*` 태그로 따로 릴리스합니다. 자세한 내용은 [sit-val-core README](@packages/sit-val-core/README.md)를 참고하세요.
+계산 엔진 패키지는 자체 `package.json` 버전으로 따로 릴리스합니다. 자세한 내용은 [sit-val-core README](@packages/sit-val-core/README.md)를 참고하세요.
 
 ---
 © 2026 Underland Lab. All rights reserved.
